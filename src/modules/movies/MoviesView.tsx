@@ -42,7 +42,7 @@ export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal
     setFocus(next);
   }, []);
 
-  const wide = width >= 96;
+  const wide = width >= 80;
   const compact = !wide || height < 28;
   const veryCompact = height < 26;
   const collection = MOVIE_COLLECTIONS[collectionIndex] ?? MOVIE_COLLECTIONS[0]!;
@@ -140,7 +140,8 @@ export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal
         return;
       }
 
-      const pane = workspace.openCommand("flix-cli", plan.args, {
+      const flixCli = Bun.which("flix-cli") ?? "flix-cli";
+      const pane = workspace.openCommand(flixCli, plan.args, {
         cwd: homedir(),
         title: `Movies · ${target}`.slice(0, 60),
         splitAxis: "row",
@@ -226,24 +227,32 @@ export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal
     }
   });
 
-  const shelfWidth = wide ? Math.max(42, Math.floor(width * 0.54)) : width - 4;
-  const sideWidth = wide ? Math.max(34, width - shelfWidth - 8) : width - 4;
+  const shelfWidth = wide ? Math.max(38, Math.floor(width * 0.5)) : width - 4;
+  const sideWidth = wide ? Math.max(30, width - shelfWidth - 8) : width - 4;
+  const targetTitle = query.trim() || currentPick?.title || "Your search";
+  const targetYear = query.trim() ? null : currentPick?.year;
+  const targetKind = query.trim() ? (series ? "Series" : "Film") : currentPick?.kind;
 
   return (
     <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
       <box flexDirection="row" height={1} flexShrink={0}>
-        <text fg={theme.accent}>MOVIES & TV</text>
+        <text fg={theme.accent}>MIMIR CINEMA</text>
+        <text fg={theme.dim}> · stream night</text>
         <box flexGrow={1} />
         <text fg={missing.length > 0 ? theme.danger : theme.accent}>●</text>
         <text fg={theme.muted}> {missing.length > 0 ? `${missing.length} missing` : "ready"}</text>
       </box>
-      <text fg={theme.fgStrong}>What are we watching?</text>
+      <box height={1} />
+      <box flexDirection="row" height={1} flexShrink={0}>
+        <text fg={theme.fgStrong}>What are we watching?</text>
+        <box flexGrow={1} />
+        <text fg={theme.dim}>{targetKind === "Series" ? "series night" : "feature presentation"}</text>
+      </box>
       {veryCompact ? null : (
-        <text fg={theme.muted}>Any title, any era. Search here; flix-cli finds it and mpv screens it.</text>
+        <text fg={theme.muted}>One search. flix-cli finds the stream; mpv opens the screen.</text>
       )}
 
       <box height={1} flexShrink={0} />
-
       <box
         border
         borderStyle="single"
@@ -255,7 +264,7 @@ export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal
         flexShrink={0}
       >
         <box flexDirection="row" height={1} alignItems="center">
-          <text fg={theme.accent}>› </text>
+          <text fg={theme.accent}>⌕ </text>
           <input
             ref={queryRef}
             flexGrow={1}
@@ -272,19 +281,18 @@ export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal
             focusedTextColor={theme.fgStrong}
             cursorColor={theme.accent}
           />
-          <text fg={theme.dim}> enter</text>
+          <text fg={theme.dim}>{query.trim() ? "Enter play" : "search"}</text>
         </box>
       </box>
 
       {error ? <text fg={theme.danger}>{clip(error, width - 4)}</text> : null}
-
       <box flexDirection="row" height={1} flexShrink={0}>
         <box flexDirection="row" onMouseDown={toggleSeries}>
           <text fg={series ? theme.accent : theme.muted}>{series ? "▣ " : "▢ "}</text>
           <text fg={series ? theme.fgStrong : theme.muted}>TV episode options</text>
         </box>
         <box flexGrow={1} />
-        <text fg={theme.dim}>{series ? "optional — flix-cli asks when blank" : "s toggles"}</text>
+        <text fg={theme.dim}>{series ? "season / episodes optional" : "s toggles"}</text>
       </box>
 
       {series ? (
@@ -328,7 +336,6 @@ export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal
       ) : null}
 
       <box height={1} flexShrink={0} />
-
       <box flexGrow={1} minHeight={1} flexDirection={wide ? "row" : "column"}>
         <box flexDirection="column" width={wide ? shelfWidth : "100%"} paddingRight={wide ? 2 : 0}>
           <Shelf
@@ -338,66 +345,34 @@ export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal
             width={shelfWidth}
             compact={compact}
             onCollection={chooseCollection}
-            onPick={(index) => {
-              choosePick(index);
-              launch(collection.picks[index]);
-            }}
+            onPick={choosePick}
           />
         </box>
-
         <box flexDirection="column" flexGrow={1} minWidth={1}>
-          {compact ? (
-            <box flexDirection="row" height={1}>
-              <DependencyBadge label="flix-cli" ok={deps.flixCli} />
-              <box width={2} />
-              <DependencyBadge label="mpv" ok={deps.mpv} />
-              <box width={2} />
-              <DependencyBadge label="fzf" ok={deps.fzf} />
-            </box>
-          ) : (
-            <>
-              <box flexDirection="row" height={1}>
-                <text fg={theme.fgStrong}>Session</text>
-                <box flexGrow={1} />
-                <text fg={theme.dim}>flix-cli → fzf → mpv</text>
-              </box>
-              <box flexDirection="row" height={1}>
-                <text fg={theme.muted}>Tools</text>
-                <box width={2} />
-                <DependencyBadge label="flix-cli" ok={deps.flixCli} />
-                <box width={2} />
-                <DependencyBadge label="mpv" ok={deps.mpv} />
-                <box width={2} />
-                <DependencyBadge label="fzf" ok={deps.fzf} />
-              </box>
-            </>
-          )}
-          {missing.length > 0 ? (
-            <>
-              <text fg={theme.danger}>{clip(`Missing ${missing.join(", ")}`, sideWidth)}</text>
-              <text fg={theme.dim}>pipx install flix-cli · add mpv + fzf</text>
-            </>
-          ) : (
-            <text fg={theme.muted}>Ready. fzf picks the result; mpv plays it.</text>
-          )}
-
-          {compact ? null : <box height={1} />}
-          {compact ? null : <text fg={theme.dim}>1  flix-cli searches FLIXHQ</text>}
-          {compact ? null : <text fg={theme.dim}>2  fzf picks a title or episode</text>}
-          {compact ? null : <text fg={theme.dim}>3  mpv opens the stream</text>}
-          {compact ? null : <box height={1} />}
-          <text fg={theme.dim}>Command</text>
-          <text fg={theme.fg}>{clip(preview, sideWidth)}</text>
-          {compact ? null : <text fg={theme.dim}>Playback opens in its own mpv window.</text>}
+          <FeaturePanel
+            title={targetTitle}
+            year={targetYear}
+            kind={targetKind}
+            series={series}
+            query={query}
+            preview={preview}
+            width={sideWidth}
+            compact={compact}
+            deps={deps}
+            missing={missing}
+            onPlay={() => launch()}
+          />
         </box>
       </box>
 
       <box height={1} flexShrink={0} />
-      <text fg={theme.dim}>
-        {focus === "query"
-          ? "type to search · Tab for picks · Enter play · Esc leave"
-          : "j k choose · Tab shelf · / search · s series · Enter play · ? keys"}
-      </text>
+      <box flexDirection="row" height={1} flexShrink={0}>
+        <text fg={theme.dim}>
+          {focus === "query" ? "type to search · Enter play · Esc leave" : "j k choose · Tab shelf · / search · s series · Enter play"}
+        </text>
+        <box flexGrow={1} />
+        <text fg={theme.dim}>?</text>
+      </box>
       <box height={1} />
     </box>
   );
@@ -422,7 +397,9 @@ function Shelf({
 }) {
   return (
     <>
-      <text fg={theme.fgStrong}>Try a search</text>
+      <text fg={theme.fgStrong}>BROWSE</text>
+      <text fg={theme.dim}>Starting points, or search anything.</text>
+      <box height={1} />
       <box flexDirection="row" height={1}>
         {MOVIE_COLLECTIONS.map((item, index) => (
           <box key={item.id} paddingRight={2} onMouseDown={() => onCollection(index)}>
@@ -452,8 +429,116 @@ function Shelf({
           </box>
         );
       })}
-      {compact ? null : <text fg={theme.dim}>Starting points — search anything else.</text>}
+      {compact ? null : <text fg={theme.dim}>Enter plays the selected search.</text>}
     </>
+  );
+}
+
+function FeaturePanel({
+  title,
+  year,
+  kind,
+  series,
+  query,
+  preview,
+  width,
+  compact,
+  deps,
+  missing,
+  onPlay,
+}: {
+  title: string;
+  year: number | null | undefined;
+  kind: string | undefined;
+  series: boolean;
+  query: string;
+  preview: string;
+  width: number;
+  compact: boolean;
+  deps: MovieDependencyStatus;
+  missing: string[];
+  onPlay: () => void;
+}) {
+  const label = query.trim() ? "YOUR SEARCH" : "NOW SHOWING";
+  return (
+    <box
+      border
+      borderStyle="single"
+      borderColor={theme.border}
+      backgroundColor={theme.surfaceSoft}
+      flexDirection="column"
+      flexGrow={1}
+      minHeight={1}
+      paddingLeft={1}
+      paddingRight={1}
+    >
+      <box flexDirection="row" height={1}>
+        <text fg={theme.accent}>{label}</text>
+        <box flexGrow={1} />
+        <text fg={theme.dim}>{series ? "series" : "film"}</text>
+      </box>
+      <text fg={theme.fgStrong}>{clip(title.toUpperCase(), width - 2)}</text>
+      <text fg={theme.muted}>
+        {year ?? "—"} · {kind ?? "Film"}
+        {series ? " · episode options" : ""}
+      </text>
+      <box height={1} />
+      {compact ? null : (
+        <>
+          <box
+            backgroundColor={theme.accentSoft}
+            border
+            borderStyle="single"
+            borderColor={theme.borderActive}
+            height={5}
+            flexDirection="column"
+            justifyContent="center"
+            paddingLeft={1}
+            paddingRight={1}
+            flexShrink={0}
+          >
+            <text fg={theme.accent}>▶ FEATURE</text>
+            <text fg={theme.fgStrong}>{clip(title, width - 4)}</text>
+            <text fg={theme.dim}>flix-cli → fzf → mpv</text>
+          </box>
+          <box height={1} />
+        </>
+      )}
+      <box flexDirection="row" height={1} flexShrink={0} onMouseDown={onPlay}>
+        <box backgroundColor={missing.length > 0 ? theme.surface : theme.accent} paddingLeft={1} paddingRight={1}>
+          <text fg={missing.length > 0 ? theme.muted : theme.bg}>
+            {missing.length > 0 ? "TOOLS MISSING" : "▶  PLAY"}
+          </text>
+        </box>
+        <box width={2} />
+        <text fg={theme.dim}>Enter</text>
+      </box>
+      <box height={1} />
+      <box flexDirection="row" height={1}>
+        <DependencyBadge label="flix-cli" ok={deps.flixCli} />
+        <box width={2} />
+        <DependencyBadge label="mpv" ok={deps.mpv} />
+        <box width={2} />
+        <DependencyBadge label="fzf" ok={deps.fzf} />
+      </box>
+      {missing.length > 0 ? (
+        <>
+          <text fg={theme.danger}>{clip(`Missing ${missing.join(", ")}`, width - 2)}</text>
+          <text fg={theme.dim}>pipx install flix-cli</text>
+          <text fg={theme.dim}>sudo apt install mpv fzf</text>
+        </>
+      ) : (
+        <text fg={theme.muted}>Ready. fzf picks the result; mpv plays it.</text>
+      )}
+      <box flexGrow={1} />
+      {compact ? null : (
+        <>
+          <text fg={theme.dim}>Command</text>
+          <text fg={theme.fg}>{clip(preview, width - 2)}</text>
+          <text fg={theme.dim}>Playback opens in its own mpv window.</text>
+        </>
+      )}
+    </box>
   );
 }
 
