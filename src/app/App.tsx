@@ -786,6 +786,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     system: "/proc",
     network: "interfaces · live throughput",
     movies: "flix-cli · mpv",
+    profile: "accounts · models · settings",
   };
   const waiting = snapshot.sessions.filter((session) => session.attention !== "none").length;
   const right =
@@ -805,7 +806,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         ]
       : [
           { keys: formatChord(config.keyboard.help), label: "shortcuts" },
-          { keys: "Alt+1…8", label: "tabs" },
+          { keys: "Alt+1…9", label: "tabs" },
           { keys: formatChord(config.keyboard.quit), label: "quit" },
         ];
 

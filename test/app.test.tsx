@@ -39,6 +39,7 @@ test.skipIf(!hasShell)(
     try {
       const shell = await waitFor((frame) => frame.includes("❯") || frame.includes("$"));
       expect(shell).toContain("Terminal");
+      expect(shell).toContain("Profile");
       expect(workspace.getSnapshot().paneCount).toBe(1);
 
       await mockInput.pressKey("p", { meta: true });

@@ -9,6 +9,7 @@ import { FilesView } from "../../modules/files/FilesView";
 import { MoviesView } from "../../modules/movies/MoviesView";
 import { NotesView } from "../../modules/notes/NotesView";
 import { NetworkView } from "../../modules/network/NetworkView";
+import { ProfileView } from "../../modules/profile/ProfileView";
 import { SystemView } from "../../modules/system/SystemView";
 import type { TabId } from "../../types/tab";
 
@@ -73,6 +74,9 @@ export function Workspace(props: WorkspaceProps) {
       </Layer>
       <Layer visible={activeTab === "movies"}>
         <MoviesView active={activeTab === "movies"} {...moduleProps} />
+      </Layer>
+      <Layer visible={activeTab === "profile"}>
+        <ProfileView active={activeTab === "profile"} {...moduleProps} />
       </Layer>
     </box>
   );

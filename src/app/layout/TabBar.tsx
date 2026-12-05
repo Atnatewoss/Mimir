@@ -11,6 +11,8 @@ export interface TabBarProps {
 
 export function TabBar({ activeTab, onSelect, attention }: TabBarProps) {
   const { width } = useTerminalDimensions();
+  const compact = width < 104;
+  const narrow = width < 92;
 
   return (
     <box flexDirection="column" flexShrink={0}>
@@ -28,7 +30,27 @@ export function TabBar({ activeTab, onSelect, attention }: TabBarProps) {
               onMouseDown={() => onSelect(tab.id)}
             >
               <text fg={active ? theme.fgStrong : theme.muted}>
-                <span fg={active ? theme.accent : theme.dim}>{index + 1}</span> {tab.label}
+                {narrow ? (
+                  active ? (
+                    <>
+                      <span fg={theme.accent}>{index + 1}</span> {tab.label}
+                    </>
+                  ) : (
+                    <span fg={theme.dim}>{index + 1}</span>
+                  )
+                ) : compact ? (
+                  active ? (
+                    <>
+                      <span fg={theme.accent}>{index + 1}</span> {tab.label}
+                    </>
+                  ) : (
+                    tab.label
+                  )
+                ) : (
+                  <>
+                    <span fg={active ? theme.accent : theme.dim}>{index + 1}</span> {tab.label}
+                  </>
+                )}
                 {attention?.[tab.id] ? <span fg={theme.accent}> ●</span> : null}
               </text>
             </box>

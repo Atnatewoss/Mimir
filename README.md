@@ -14,7 +14,8 @@ stays opt-in.
 - **Native modules** render themselves: Notes (Markdown on disk), System
   (`/proc`, `/sys`), the Browser reader around tinybrowser, and Files with
   image and video previews. Network shows interfaces and live throughput from
-  the same local kernel state.
+  the same local kernel state. Profile inventories accounts, AI models and
+  their detection settings.
 - **Integrations** launch or drive real tools: Terminal (PTY + your shell),
   Editor (Neovim) and Movies (flix-cli + fzf + mpv). Browser can hand a page to
   your desktop browser only when you ask it to.
@@ -29,6 +30,7 @@ stays opt-in.
 | Files | native | device files, image previews, MP4/H.264 video, text previews |
 | Network | native | `/proc/net`, `/sys/class/net`, live interface throughput |
 | Movies | integration | flix-cli search, fzf picker, mpv playback |
+| Profile | native | local/remote account metadata, AI inventory, detection settings |
 
 ## Browser
 
@@ -114,15 +116,52 @@ Mimir keeps the flix-cli integration because that is the requested tool.
 
 `Alt+8` opens Movies; older configs gain the slot on load.
 
+## Profile
+
+Profile is a local inventory for the identities you already have. It keeps
+**metadata only** in `profiles.json` next to `config.json`: name, provider,
+handle, URL, note, category, local/remote scope and a favorite flag. Mimir never
+stores passwords, OAuth tokens or API-key values, and it does not sign in to or
+poll remote services. Opening a remote account is a normal URL or `mailto:` open
+through your desktop handler.
+
+The **Accounts** view groups manual entries by local and remote scope and adds
+read-only detections from the machine:
+
+- the global git `user.name` / `user.email` identity;
+- accounts reported by `gh auth status` (the token line is never copied);
+- email identities found in Thunderbird profiles;
+- whether the matching account is local or remote.
+
+Manual accounts support `n` new, `e` edit, `f` favorite, `o` open, `c` copy the
+handle, and `d` delete. Detected accounts are read-only; add a manual account if
+you want an editable copy. `/` filters by name, provider, handle, note, category
+or scope.
+
+The **AI Models** view lists models reported by `ollama list` and shows which
+known provider environment variables are set. It checks variable names only;
+values are never read. Provider rows are an inventory, not a chat client.
+
+**Settings** controls each detector, the default scope for new accounts, and
+refreshes detection immediately when changed. Detection runs only while the
+tab is visible or after an explicit refresh, and every detector can be turned
+off. The tab itself is native: no extra process is started except the short
+`git`, `gh` and `ollama` queries used for detection.
+
+`Alt+9` opens Profile; older configs gain the slot on load. Use `Tab` to move
+between Accounts, AI Models and Settings, or `1` / `2` / `3`. In a form, Enter
+moves to the next field, `Ctrl+S` saves and `Esc` cancels.
+
 ## Requirements
 
 - Linux (process probes read `/proc`; the system tab reads `/sys`)
 - Bun 1.4 or newer
 - A shell (`zsh`, `bash` or `sh`)
 - For optional integrations: Neovim; `xdg-open` + a browser for the explicit
-  Firefox action; and `flix-cli`, `mpv` + `fzf` for Movies. Missing tools are
-  reported in the tab, not faked. Browser's tinybrowser engine ships as a project
-  dependency and needs no separate install.
+  Firefox action; `flix-cli`, `mpv` + `fzf` for Movies; and `git`, `gh`,
+  Thunderbird or Ollama for the corresponding Profile detections. Missing tools
+  are reported in the tab, not faked. Browser's tinybrowser engine ships as a
+  project dependency and needs no separate install.
 
 ## Run
 
@@ -146,7 +185,8 @@ Mimir creates its config on first start at
 `$XDG_CONFIG_HOME/mimir/config.json` (`~/.config/mimir/config.json`) and saves
 the workspace layout to `$XDG_STATE_HOME/mimir/sessions.json`
 (`~/.local/state/mimir/sessions.json`). Named layouts live next to it in
-`layouts.json`.
+`layouts.json`. Manual accounts and detector settings live beside the config in
+`profiles.json` (mode `0600`).
 
 Editing `config.json` while Mimir runs is picked up within a moment: chords,
 scrollback, browser/editor/notes settings and the theme all apply without a
@@ -159,7 +199,7 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+8` | Go to tab |
+| `Alt+1` … `Alt+9` | Go to tab |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Alt+P` | Command palette |
 | `Ctrl+N` | New terminal session (split beside the current one) |
@@ -231,7 +271,7 @@ files keep working.
     "help": "?",
     "sessionSwitcher": "alt+s",
     "commandPalette": "alt+p",
-    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8"]
+    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8", "alt+9"]
   },
   "browser": {
     "command": "xdg-open",
@@ -270,8 +310,8 @@ their own colors.
 ```
 src/app          Shell: state, tab bar, status bar, module layers, overlays
 src/core         Config, config checks, chords, keymap, prefix, session registry
-src/modules      terminal/ (PTY, layout, emulator view), browser/, files/, network/, movies/, and one directory per tab
-src/services     process (PTY, /proc), clipboard, config/state stores, browser engine, files, network, movies, integrations
+src/modules      terminal/ (PTY, layout, emulator view), browser/, files/, network/, movies/, profile/, and one directory per tab
+src/services     process (PTY, /proc), clipboard, config/state stores, browser engine, files, network, movies, profile, integrations
 src/types        Shared tab and session types
 test/            Unit tests and an in-process UI test
 ```
@@ -321,3 +361,5 @@ test/            Unit tests and an in-process UI test
   throughput and link speed; it does not contact a remote server.
 - An in-app catalogue or embedded player for Movies. flix-cli owns the search
   and fzf selection; mpv owns playback in its own window.
+- Remote Profile sync, OAuth sign-in and credential storage. Profile inventories
+  local metadata and links; authentication stays with each service.

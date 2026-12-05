@@ -103,7 +103,7 @@ export const DEFAULT_CONFIG: MimirConfig = {
     sessionSwitcher: "alt+s",
     commandPalette: "alt+p",
     toggleTheme: "alt+t",
-    tabSlots: ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8"],
+    tabSlots: ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8", "alt+9"],
   },
   browser: {
     command: "xdg-open",

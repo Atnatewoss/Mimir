@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { listProjectFiles } from "../src/services/editor/project-files";
@@ -21,6 +21,16 @@ import {
   type NetworkAdapter,
 } from "../src/services/network/sample";
 import { MOVIE_COLLECTIONS, missingMovieTools, planFlixCommand } from "../src/services/movies/flix";
+import { detectAccounts, parseGhAuthStatus, parseOllamaList, parseThunderbirdPrefs, sampleAiInventory } from "../src/services/profile/detect";
+import {
+  DEFAULT_PROFILE_SETTINGS,
+  accountSearchText,
+  createProfileAccount,
+  isDetected,
+  loadProfileState,
+  saveProfileState,
+  type ProfileState,
+} from "../src/services/profile/profile-store";
 import { cpuPercentBetween, formatBytes, formatUptime, readCpuTimes, sampleSystem } from "../src/services/system/sample";
 
 function temporaryDirectory(prefix: string): string {
@@ -253,5 +263,100 @@ describe("flix-cli integration", () => {
     expect(MOVIE_COLLECTIONS.map((collection) => collection.label)).toEqual(["Modern", "Classics", "Television"]);
     expect(MOVIE_COLLECTIONS[2]!.picks.every((pick) => pick.series)).toBe(true);
     expect(missingMovieTools({ flixCli: true, mpv: false, fzf: false })).toEqual(["mpv", "fzf"]);
+  });
+});
+
+describe("profile", () => {
+  test("parses git-hosted GitHub accounts without copying the token line", () => {
+    const raw = [
+      "github.com",
+      "  ✓ Logged in to github.com account Atnatewoss (keyring)",
+      "  - Active account: true",
+      "  - Token: gho_************************************",
+    ].join("\n");
+    const accounts = parseGhAuthStatus(raw);
+    expect(accounts).toHaveLength(1);
+    expect(accounts[0]).toMatchObject({
+      name: "@Atnatewoss",
+      handle: "Atnatewoss",
+      scope: "remote",
+      source: "github",
+      url: "https://github.com/Atnatewoss",
+    });
+    expect(JSON.stringify(accounts)).not.toContain("gho_");
+  });
+
+  test("parses Thunderbird identities and Ollama models", () => {
+    const prefs = [
+      'user_pref("mail.identity.id1.useremail", "atn@example.com");',
+      'user_pref("mail.identity.id1.fullName", "Atn");',
+      'user_pref("mail.identity.id2.useremail", "other@example.com");',
+    ].join("\n");
+    const emails = parseThunderbirdPrefs(prefs);
+    expect(emails.map((account) => account.handle)).toEqual(["atn@example.com", "other@example.com"]);
+    expect(emails[0]!.name).toBe("Atn");
+
+    const models = parseOllamaList(
+      [
+        "NAME                   ID              SIZE      MODIFIED",
+        "llama3.2:3b             a80c4f17acd5    2.0 GB    2 weeks ago",
+      ].join("\n"),
+    );
+    expect(models).toEqual([
+      { id: "ollama:llama3.2:3b", name: "llama3.2:3b", provider: "Ollama", scope: "local", detail: "2.0 GB" },
+    ]);
+  });
+
+  test("saves only manual accounts with private file mode", () => {
+    const path = join(temporaryDirectory("mimir-profile-"), "profiles.json");
+    const manual = createProfileAccount({
+      name: "Personal mail",
+      provider: "Proton",
+      handle: "me@example.com",
+      category: "email",
+      scope: "remote",
+      url: "https://mail.proton.me",
+      note: "primary",
+      favorite: true,
+    });
+    const detected = { ...manual, id: "detected:git", name: "Detected", source: "git" as const };
+    const state: ProfileState = {
+      accounts: [manual, detected],
+      settings: { ...DEFAULT_PROFILE_SETTINGS, detectOllama: false, defaultScope: "remote" },
+    };
+
+    saveProfileState(state, path);
+    const loaded = loadProfileState(path);
+    expect(loaded.accounts).toHaveLength(1);
+    expect(loaded.accounts[0]!.id).toBe(manual.id);
+    expect(loaded.accounts.some(isDetected)).toBe(false);
+    expect(loaded.settings.detectOllama).toBe(false);
+    expect(loaded.settings.defaultScope).toBe("remote");
+    expect(statSync(path).mode & 0o777).toBe(0o600);
+    expect(accountSearchText(loaded.accounts[0]!)).toContain("proton");
+  });
+
+  test("normalizes bad records and disables every detector", () => {
+    const path = join(temporaryDirectory("mimir-profile-bad-"), "profiles.json");
+    writeFileSync(
+      path,
+      JSON.stringify({
+        accounts: [{ name: "Mail", handle: "me@example.com", category: "nope", scope: "elsewhere" }],
+        settings: { detectGit: false, defaultScope: "remote" },
+      }),
+    );
+    const loaded = loadProfileState(path);
+    expect(loaded.accounts[0]).toMatchObject({ category: "other", scope: "local", source: "manual" });
+    expect(loaded.settings.detectGit).toBe(false);
+    expect(loaded.settings.defaultScope).toBe("remote");
+
+    expect(
+      detectAccounts({ ...DEFAULT_PROFILE_SETTINGS, detectGit: false, detectGithub: false, detectThunderbird: false }),
+    ).toEqual([]);
+    expect(sampleAiInventory({ ...DEFAULT_PROFILE_SETTINGS, detectOllama: false, detectProviders: false })).toEqual({
+      models: [],
+      providers: [],
+      ollamaAvailable: false,
+    });
   });
 });
