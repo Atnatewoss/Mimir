@@ -46,10 +46,8 @@ export interface BrowserConfig {
 }
 
 export interface EditorConfig {
-  /** "auto" picks $EDITOR, then nvim, vim, nano. */
+  /** "auto" picks $EDITOR, then nvim, vim, nano for note handoff. */
   command: string;
-  /** Directory the file list starts from; "auto" is the launch directory. */
-  root: string;
 }
 
 export interface NotesConfig {
@@ -114,7 +112,6 @@ export const DEFAULT_CONFIG: MimirConfig = {
       "alt+7",
       "alt+8",
       "alt+9",
-      "alt+0",
     ],
   },
   browser: {
@@ -134,7 +131,6 @@ export const DEFAULT_CONFIG: MimirConfig = {
   },
   editor: {
     command: "auto",
-    root: "auto",
   },
   notes: {
     directory: "auto",
@@ -210,7 +206,7 @@ export function normalizeConfig(raw: unknown): MimirConfig {
   const ui = isRecord(root.ui) ? root.ui : {};
   const defaults = DEFAULT_CONFIG;
 
-  const slots = [...strList(keyboard.tabSlots, defaults.keyboard.tabSlots)];
+  const slots = [...strList(keyboard.tabSlots, defaults.keyboard.tabSlots)].slice(0, TABS.length);
   // New tabs keep their default shortcut even when the config predates them.
   for (let index = slots.length; index < TABS.length; index += 1) {
     const fallback = defaults.keyboard.tabSlots[index] ?? `alt+${index + 1}`;
@@ -244,7 +240,6 @@ export function normalizeConfig(raw: unknown): MimirConfig {
     },
     editor: {
       command: str(editor.command, defaults.editor.command),
-      root: str(editor.root, defaults.editor.root),
     },
     notes: {
       directory: str(notes.directory, defaults.notes.directory),

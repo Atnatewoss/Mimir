@@ -257,7 +257,7 @@ export class TerminalWorkspace {
   }
 
   /**
-   * Run an external tool in a new pane: how Editor opens Neovim, for example.
+   * Run an external tool in a new pane: how Notes opens Neovim, for example.
    * The tool gets a real PTY, exactly like a shell does.
    */
   openCommand(command: string, args: string[], options: OpenCommandOptions = {}): PaneNode | null {

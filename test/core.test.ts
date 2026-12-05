@@ -71,7 +71,7 @@ describe("config", () => {
     expect(config.editor.command).toBe("auto");
     expect(config.notes.directory).toBe("auto");
     expect(config.keyboard.commandPalette).toBe("alt+p");
-    expect(config.keyboard.tabSlots).toHaveLength(10);
+    expect(config.keyboard.tabSlots).toHaveLength(9);
     expect(config.ui.theme).toBe("dark");
   });
 
@@ -87,7 +87,6 @@ describe("config", () => {
       "alt+7",
       "alt+8",
       "alt+9",
-      "alt+0",
     ]);
   });
 
@@ -99,7 +98,6 @@ describe("config", () => {
       "alt+7",
       "alt+8",
       "alt+9",
-      "alt+0",
     ]);
   });
 
@@ -110,7 +108,6 @@ describe("config", () => {
       "alt+7",
       "alt+8",
       "alt+9",
-      "alt+0",
     ]);
   });
 
@@ -120,7 +117,6 @@ describe("config", () => {
       ...saved,
       "alt+8",
       "alt+9",
-      "alt+0",
     ]);
   });
 
@@ -129,13 +125,17 @@ describe("config", () => {
     expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual([
       ...saved,
       "alt+9",
-      "alt+0",
     ]);
   });
 
-  test("keeps nine saved tab slots and adds the Repos slot", () => {
+  test("keeps nine saved tab slots", () => {
     const saved = ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8", "alt+9"];
-    expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual([...saved, "alt+0"]);
+    expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual(saved);
+  });
+
+  test("drops saved slots beyond the current tabs", () => {
+    const saved = ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8", "alt+9", "alt+0"];
+    expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual(saved.slice(0, 9));
   });
 
   test("accepts built-in and plugin theme ids", () => {

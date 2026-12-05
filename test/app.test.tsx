@@ -38,13 +38,13 @@ test.skipIf(!hasShell)(
 
     try {
       const shell = await waitFor((frame) => frame.includes("❯") || frame.includes("$"));
-      expect(shell).toContain("Terminal");
+      expect(shell).toContain("Workbench");
       expect(shell).toContain("Profile");
       expect(workspace.getSnapshot().paneCount).toBe(1);
 
       await mockInput.pressKey("p", { meta: true });
       let frame = await waitFor((f) => f.includes("palette"));
-      expect(frame).toContain("Go to Editor");
+      expect(frame).toContain("Go to Workbench");
 
       await mockInput.typeText("notes");
       frame = await waitFor((f) => f.includes("Go to Notes"));

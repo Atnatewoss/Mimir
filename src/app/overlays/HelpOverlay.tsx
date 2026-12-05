@@ -15,7 +15,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <text fg={theme.fgStrong}>Global</text>
       <HintRow keys={formatChord(keys.nextTab)} label="next tab" />
       <HintRow keys={formatChord(keys.prevTab)} label="previous tab" />
-      <HintRow keys="Alt+1 … Alt+9, Alt+0" label="go to tab" />
+      <HintRow keys="Alt+1 … Alt+9" label="go to tab" />
       <HintRow keys={formatChord(keys.newSession)} label="new session" />
       <HintRow keys={formatChord(keys.closeSession)} label="close session" />
       <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
@@ -24,7 +24,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys={formatChord(keys.copySelection)} label="copy selection" />
       <HintRow keys={formatChord(keys.quit)} label="quit mimir" />
       <box height={1} />
-      <text fg={theme.fgStrong}>Terminal ({prefix} prefix)</text>
+      <text fg={theme.fgStrong}>Workbench ({prefix} prefix)</text>
       <HintRow keys={`${prefix} S`} label="split horizontal" />
       <HintRow keys={`${prefix} V`} label="split vertical" />
       <HintRow keys={`${prefix} H J K L`} label="focus pane" />
@@ -36,14 +36,15 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys={`${prefix} R`} label="rename session" />
       <HintRow keys={`${prefix} Q`} label="close pane" />
       <HintRow keys="exit" label="close the shell's pane" />
+      <HintRow keys="nvim ." label="edit the current project" />
       <HintRow keys={`${prefix} ?`} label="this overlay" />
       <box height={1} />
       <text fg={theme.fgStrong}>Modules</text>
-      <HintRow keys="/" label="filter or search (Editor, Browser, Files)" />
+      <HintRow keys="/" label="filter or search (Notes, Browser, Files)" />
       <HintRow keys="j k" label="move through a list" />
       <HintRow keys="Enter" label="open the selection" />
       <HintRow keys="n" label="new note (Notes)" />
-      <HintRow keys="e" label="open in your editor (Notes, Editor)" />
+      <HintRow keys="e" label="open in your editor (Notes)" />
       <HintRow keys="l · r" label="weather location · refresh (System)" />
       <HintRow keys="s · Shift+S" label="repos local parent · GitHub owner" />
       <HintRow keys="p · d · f" label="repos PRs · diff · fork page" />

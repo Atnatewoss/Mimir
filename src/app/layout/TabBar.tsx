@@ -21,7 +21,7 @@ export function TabBar({ activeTab, onSelect, attention }: TabBarProps) {
         <box width={2} />
         {TABS.map((tab, index) => {
           const active = tab.id === activeTab;
-          const number = index === 9 ? 0 : index + 1;
+          const number = index + 1;
           return (
             <box
               key={tab.id}

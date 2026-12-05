@@ -4,7 +4,6 @@
  */
 export type TabId =
   | "terminal"
-  | "editor"
   | "browser"
   | "notes"
   | "system"
@@ -20,8 +19,7 @@ export interface TabDefinition {
 }
 
 export const TABS: readonly TabDefinition[] = [
-  { id: "terminal", label: "Terminal" },
-  { id: "editor", label: "Editor" },
+  { id: "terminal", label: "Workbench" },
   { id: "browser", label: "Browser" },
   { id: "notes", label: "Notes" },
   { id: "system", label: "System" },

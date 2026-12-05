@@ -242,7 +242,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
 
   const openSwitcher = useCallback(() => {
     if (activeTab !== "terminal") {
-      showNotice("Sessions live in the Terminal tab");
+      showNotice("Sessions live in Workbench");
       return;
     }
     const sessions = workspace.getSnapshot().sessions;
@@ -430,14 +430,14 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         }
         case "newSession":
           if (activeTab !== "terminal") {
-            showNotice("Only the Terminal tab has sessions so far");
+            showNotice("Only Workbench has sessions so far");
             break;
           }
           workspace.newSession();
           break;
         case "closeSession":
           if (activeTab !== "terminal") {
-            showNotice("Only the Terminal tab has sessions so far");
+            showNotice("Only Workbench has sessions so far");
             break;
           }
           requestClosePane();
@@ -483,12 +483,12 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     const items: PaletteItem[] = TABS.map((tab, index) => ({
       id: `tab-${tab.id}`,
       label: `Go to ${tab.label}`,
-      hint: index === 9 ? "Alt+0" : `Alt+${index + 1}`,
+      hint: `Alt+${index + 1}`,
       run: () => selectTab(tab.id),
     }));
     items.push({
       id: "new-session",
-      label: "New terminal session",
+      label: "New shell",
       hint: formatChord(config.keyboard.newSession),
       run: () => {
         selectTab("terminal");
@@ -807,7 +807,6 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const activeSession = snapshot.sessions.find((session) => session.active);
   const tabLabel = TABS.find((tab) => tab.id === activeTab)?.label.toLowerCase() ?? activeTab;
   const moduleLabel: Record<string, string> = {
-    editor: "neovim · project files",
     browser: "tinybrowser · interactive viewport",
     files: "device files · media preview",
     notes: "markdown files",
@@ -835,7 +834,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         ]
       : [
           { keys: formatChord(config.keyboard.help), label: "shortcuts" },
-          { keys: "Alt+1…0", label: "tabs" },
+          { keys: "Alt+1…9", label: "tabs" },
           { keys: formatChord(config.keyboard.quit), label: "quit" },
         ];
 

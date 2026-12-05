@@ -3,7 +3,6 @@ import type { MimirConfig } from "../../core/config";
 import type { TerminalSnapshot, TerminalWorkspace } from "../../modules/terminal/terminal-manager";
 import type { TerminalPaneHandle } from "../../modules/terminal/TerminalPane";
 import { TerminalView } from "../../modules/terminal/TerminalView";
-import { EditorView } from "../../modules/editor/EditorView";
 import { BrowserView } from "../../modules/browser/BrowserView";
 import { FilesView } from "../../modules/files/FilesView";
 import { MoviesView } from "../../modules/movies/MoviesView";
@@ -37,7 +36,7 @@ const TAB_SLEEP_MS = 5 * 60_000;
 /**
  * Tabs mount on first use. Once hidden, a tab is kept for five minutes so a
  * quick round-trip keeps its search and selection, then its view is released
- * to stop render work and free memory. Terminal is always mounted: its PTYs
+ * to stop render work and free memory. Workbench is always mounted: its PTYs
  * must outlive navigation.
  */
 function useTabMounts(activeTab: TabId): ReadonlySet<TabId> {
@@ -115,11 +114,6 @@ export function Workspace(props: WorkspaceProps) {
           registerPane={props.registerPane}
         />
       </Layer>
-      {mounted.has("editor") ? (
-        <Layer visible={activeTab === "editor"}>
-          <EditorView active={activeTab === "editor"} {...moduleProps} />
-        </Layer>
-      ) : null}
       {mounted.has("browser") ? (
         <Layer visible={activeTab === "browser"}>
           <BrowserView

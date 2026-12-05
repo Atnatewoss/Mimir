@@ -18,14 +18,13 @@ stays opt-in.
   their detection settings.
 - **Repos** inventories local checkouts and GitHub repositories together,
   recent first, with read-only git status, diffs, pull requests and a fork page.
-- **Integrations** launch or drive real tools: Terminal (PTY + your shell),
-  Editor (Neovim) and Movies (flix-cli + fzf + mpv). Browser can hand a page to
-  your desktop browser only when you ask it to.
+- **Integrations** launch or drive real tools: Workbench (PTY + your shell +
+  Neovim), and Movies (flix-cli + fzf + mpv). Browser can hand a page to your
+  desktop browser only when you ask it to.
 
 | Tab | Kind | What actually runs |
 | --- | --- | --- |
-| Terminal | native UI, real PTY | zsh/bash, splits, sessions |
-| Editor | integration | Neovim, opened in a terminal pane |
+| Workbench | native UI, real PTY | zsh/bash, splits, sessions, Neovim |
 | Browser | in-process engine | tinybrowser WASM, live raster viewport, clicks, wheel, typing |
 | Notes | native | Markdown files in one directory |
 | System | native | `/proc`, `/sys`, `statfs`, wttr.in weather |
@@ -34,6 +33,14 @@ stays opt-in.
 | Movies | integration | flix-cli search, fzf picker, mpv playback |
 | Profile | native | local/remote account metadata, AI inventory, detection settings |
 | Repos | native | local git checkouts, `gh` repository and pull-request lists |
+
+## Workbench
+
+Workbench is the one place for project work. It is the terminal tab: real
+shells, tabs and split panes, with `nvim` available directly from the shell for
+editing. There is no separate Editor tab to navigate to; run `nvim`, `nvim .`,
+or `nvim path/to/file` in any pane and it opens in that pane. `Alt+1` returns to
+Workbench, and the terminal prefix keys still apply while Neovim is open.
 
 ## Browser
 
@@ -93,7 +100,7 @@ root, so mounted disks and other devices are reachable from the same list.
   with the desktop handler.
 - `/` filters the current folder, `.` shows hidden entries, `r` reloads, and `o`
   opens the selection with `xdg-open`. Symlinks are marked with `@`.
-- `Alt+6` opens Files. Configs written before this tab existed are padded with
+- `Alt+5` opens Files. Configs written before this tab existed are padded with
   the missing default tab slot on load.
 
 ## Network
@@ -107,7 +114,7 @@ Download and upload are the change in `/proc/net/dev` byte counters between
 samples, so they show current traffic rather than an external bandwidth test.
 Sampling runs once a second only while the tab is visible. Other non-loopback
 interfaces, including virtual and container bridges, are listed below the active
-one. `Alt+7` opens Network; older configs gain the slot on load.
+one. `Alt+6` opens Network; older configs gain the slot on load.
 
 ## Weather
 
@@ -142,7 +149,7 @@ starts the search.
 flix-cli's upstream README marks the project as discontinued in favour of luffy;
 Mimir keeps the flix-cli integration because that is the requested tool.
 
-`Alt+8` opens Movies; older configs gain the slot on load.
+`Alt+7` opens Movies; older configs gain the slot on load.
 
 ## Profile
 
@@ -176,7 +183,7 @@ tab is visible or after an explicit refresh, and every detector can be turned
 off. The tab itself is native: no extra process is started except the short
 `git`, `gh` and `ollama` queries used for detection.
 
-`Alt+9` opens Profile; older configs gain the slot on load. Use `Tab` to move
+`Alt+8` opens Profile; older configs gain the slot on load. Use `Tab` to move
 between Accounts, AI Models and Settings, or `1` / `2` / `3`. In a form, Enter
 moves to the next field, `Ctrl+S` saves and `Esc` cancels.
 
@@ -205,7 +212,7 @@ Mimir's Browser tab.
   fork page. Authentication stays in `gh`; Mimir never reads a token.
 
 The local parent and remote owner live in `repos.json` beside `config.json`.
-`Alt+0` opens Repos; older configs gain the slot on load.
+`Alt+9` opens Repos; older configs gain the slot on load.
 
 ## Requirements
 
@@ -256,7 +263,7 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+9`, `Alt+0` | Go to tab |
+| `Alt+1` … `Alt+9` | Go to tab |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Alt+P` | Command palette |
 | `Ctrl+N` | New terminal session (split beside the current one) |
@@ -294,7 +301,7 @@ dropped. The prefix times out after 1.5 s.
 | `j` / `k` | Move through a list |
 | `Enter` | Open a file, folder or address |
 | `n` | New note (Notes) |
-| `e` | Open in your editor (Notes, Editor) |
+| `e` | Open in your editor (Notes) |
 | `o` | Open in Firefox (Browser) |
 
 ### Kitty keyboard protocol
@@ -328,7 +335,7 @@ files keep working.
     "help": "?",
     "sessionSwitcher": "alt+s",
     "commandPalette": "alt+p",
-    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8", "alt+9", "alt+0"]
+    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8", "alt+9"]
   },
   "browser": {
     "command": "xdg-open",
@@ -345,7 +352,7 @@ files keep working.
       { "title": "Browsh", "url": "https://www.brow.sh" }
     ]
   },
-  "editor": { "command": "auto", "root": "auto" },
+  "editor": { "command": "auto" },
   "notes": { "directory": "auto" },
   "ui": { "targetFps": 30, "theme": "dark", "hintsDismissed": false }
 }
@@ -361,8 +368,9 @@ Browser's `command` is used only for the explicit `o` action.
 Browser tabs, page history, `sessionStorage` and the shared cookie jar live in
 `$XDG_STATE_HOME/mimir/browser.json`, separate from the workspace layout.
 
-`editor.command: "auto"` uses `$EDITOR`, then `nvim`, `vim`, `nano`, `vi`.
-`editor.root: "auto"` is the directory Mimir was started from.
+`editor.command: "auto"` uses `$EDITOR`, then `nvim`, `vim`, `nano`, `vi` when
+Notes hands a file to an editor. Workbench itself runs whatever `nvim` is on
+your shell's `PATH`.
 `notes.directory: "auto"` is `$XDG_DATA_HOME/mimir/notes`.
 
 When the editor is Neovim or Vim, Mimir applies its bundled near-black neon
@@ -385,7 +393,7 @@ test/            Unit tests and an in-process UI test
   scrollback and layout.
 - Tabs mount on first use. A hidden tab keeps its view and local search state for
   five minutes, then the view is released to stop render work and free memory;
-  Terminal stays mounted so its PTYs are never interrupted. Persistent data
+  Workbench stays mounted so its PTYs are never interrupted. Persistent data
   (notes, browser sessions, profiles) is reloaded when the tab mounts again.
 - The layout is saved (debounced) and restored on start; `--fresh` skips it.
   Only structure and directories are stored, never command output.
@@ -405,7 +413,7 @@ test/            Unit tests and an in-process UI test
 
 - A session that produces output (or rings the bell) while you are looking at
   another tab, or at another pane, gets a marker: `·` for output, `●` for a
-  bell. The Terminal tab shows a dot, the status bar counts waiting sessions, and
+  bell. Workbench shows a dot, the status bar counts waiting sessions, and
   the switcher lists them. Opening the pane clears its marker. This is driven by
   the PTY byte stream — no timers, no polling.
 - The palette saves the current pane tree and its directories under a name, and

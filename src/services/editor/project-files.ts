@@ -2,8 +2,8 @@ import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /**
- * File discovery for the Editor tab. Git repositories answer in one cheap
- * command; everything else gets a bounded directory walk.
+ * Project file discovery for editor handoffs. Git repositories answer in one
+ * cheap command; everything else gets a bounded directory walk.
  */
 
 const SKIP_DIRECTORIES = new Set([".git", "node_modules", "dist", "build", "target", ".cache", ".next", "vendor", "__pycache__"]);
