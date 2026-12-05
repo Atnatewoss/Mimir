@@ -43,6 +43,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys="Enter" label="open the selection" />
       <HintRow keys="n" label="new note (Notes)" />
       <HintRow keys="e" label="open in your editor (Notes, Editor)" />
+      <HintRow keys="l · r" label="weather location · refresh (System)" />
       <HintRow keys="Esc" label="leave the input field" />
       <box height={1} />
       <text fg={theme.fgStrong}>Browser (tinybrowser)</text>
