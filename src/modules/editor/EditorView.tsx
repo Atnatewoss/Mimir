@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
 import { listProjectFiles } from "../../services/editor/project-files";
+import { editorAccent, editorThemeArgs } from "../../services/editor/theme";
 import { resolveEditor } from "../../services/integrations/editor";
 import { homedir } from "node:os";
 import { basename } from "node:path";
@@ -65,7 +66,7 @@ export function EditorView({ active, config, workspace, onNotice, onHelp, onOpen
         onNotice("No editor found — set $EDITOR or editor.command");
         return;
       }
-      workspace.openCommand(editor.command, [...editor.args, file], {
+      workspace.openCommand(editor.command, [...editor.args, ...editorThemeArgs(editor.command), file], {
         cwd: root,
         title: basename(file),
       });
@@ -133,7 +134,7 @@ export function EditorView({ active, config, workspace, onNotice, onHelp, onOpen
 
       <box height={1} />
       <box flexDirection="row" height={1} flexShrink={0}>
-        <text fg={theme.accent}>› </text>
+        <text fg={editorAccent}>› </text>
         <input
           ref={inputRef}
           flexGrow={1}
@@ -148,7 +149,7 @@ export function EditorView({ active, config, workspace, onNotice, onHelp, onOpen
           }}
           backgroundColor={theme.bg}
           focusedTextColor={theme.fg}
-          cursorColor={theme.accent}
+          cursorColor={editorAccent}
         />
       </box>
 
@@ -163,7 +164,7 @@ export function EditorView({ active, config, workspace, onNotice, onHelp, onOpen
             const isSelected = index === selected;
             return (
               <box key={file} flexDirection="row" height={1} onMouseDown={() => setSelected(index)}>
-                <text fg={isSelected ? theme.accent : theme.dim}>{isSelected ? "▌ " : "  "}</text>
+                <text fg={isSelected ? editorAccent : theme.dim}>{isSelected ? "▌ " : "  "}</text>
                 <text fg={isSelected ? theme.fgStrong : theme.fg}>{file}</text>
               </box>
             );

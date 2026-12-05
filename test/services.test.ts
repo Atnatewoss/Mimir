@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { listProjectFiles } from "../src/services/editor/project-files";
+import { editorThemeArgs, editorThemePath, isVimEditor } from "../src/services/editor/theme";
 import { createNote, listNotes, notePreview, readNote } from "../src/services/notes/notes";
 import { cpuPercentBetween, formatBytes, formatUptime, readCpuTimes, sampleSystem } from "../src/services/system/sample";
 
@@ -48,6 +49,28 @@ describe("project files", () => {
     expect(files).toContain("README.md");
     expect(files).toContain(join("src", "index.ts"));
     expect(files.some((file) => file.includes("node_modules"))).toBe(false);
+  });
+});
+
+describe("editor theme", () => {
+  test("installs the image palette for Vim and Neovim only", () => {
+    const data = temporaryDirectory("mimir-editor-theme-");
+    const env = { XDG_DATA_HOME: data };
+    const path = editorThemePath(env);
+
+    expect(isVimEditor("nvim")).toBe(true);
+    expect(isVimEditor("/usr/bin/vim")).toBe(true);
+    expect(isVimEditor("nano")).toBe(false);
+    expect(editorThemeArgs("nano", env)).toEqual([]);
+
+    const args = editorThemeArgs("nvim", env);
+    expect(args.join(" ")).toContain("termguicolors");
+    expect(args.join(" ")).toContain(path);
+    const theme = readFileSync(path, "utf8");
+    expect(theme).toContain("hi Normal");
+    expect(theme).toContain("hi @keyword");
+    expect(theme).toContain("#ff79c6");
+    expect(theme).toContain("#50fa7b");
   });
 });
 

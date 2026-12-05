@@ -3,6 +3,7 @@ import { useKeyboard, useRenderer } from "@opentui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
+import { editorThemeArgs } from "../../services/editor/theme";
 import { resolveEditor } from "../../services/integrations/editor";
 import {
   createNote,
@@ -101,7 +102,7 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenT
         onNotice("No editor found — set $EDITOR or editor.command");
         return;
       }
-      workspace.openCommand(editor.command, [...editor.args, note.path], {
+      workspace.openCommand(editor.command, [...editor.args, ...editorThemeArgs(editor.command), note.path], {
         cwd: directory,
         title: note.name,
       });
