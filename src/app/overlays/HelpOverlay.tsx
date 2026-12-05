@@ -1,0 +1,40 @@
+import { formatChord, type MimirConfig } from "../../core/config";
+import { theme } from "../theme";
+import { HintRow, OverlayFrame } from "./OverlayFrame";
+
+export interface HelpOverlayProps {
+  config: MimirConfig;
+}
+
+export function HelpOverlay({ config }: HelpOverlayProps) {
+  const keys = config.keyboard;
+  const prefix = formatChord(config.terminal.prefix);
+
+  return (
+    <OverlayFrame title="keys">
+      <text fg={theme.fgStrong}>Global</text>
+      <HintRow keys={formatChord(keys.nextTab)} label="next tab" />
+      <HintRow keys={formatChord(keys.prevTab)} label="previous tab" />
+      <HintRow keys="Alt+1 … Alt+6" label="go to tab" />
+      <HintRow keys={formatChord(keys.newSession)} label="new session" />
+      <HintRow keys={formatChord(keys.closeSession)} label="close session" />
+      <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
+      <HintRow keys={formatChord(keys.copySelection)} label="copy selection" />
+      <HintRow keys={formatChord(keys.quit)} label="quit mimir" />
+      <box height={1} />
+      <text fg={theme.fgStrong}>Terminal ({prefix} prefix)</text>
+      <HintRow keys={`${prefix} S`} label="split horizontal" />
+      <HintRow keys={`${prefix} V`} label="split vertical" />
+      <HintRow keys={`${prefix} H J K L`} label="focus pane" />
+      <HintRow keys={`${prefix} Shift+H J K L`} label="resize pane" />
+      <HintRow keys={`${prefix} N / P`} label="next / previous session" />
+      <HintRow keys={`${prefix} W`} label="session switcher" />
+      <HintRow keys={`${prefix} R`} label="rename session" />
+      <HintRow keys={`${prefix} Q`} label="close pane" />
+      <HintRow keys={`${prefix} ?`} label="this overlay" />
+      <box height={1} />
+      <text fg={theme.dim}>? works outside the shell; inside a shell use {prefix} ?</text>
+      <text fg={theme.dim}>Esc closes overlays, never your shell.</text>
+    </OverlayFrame>
+  );
+}

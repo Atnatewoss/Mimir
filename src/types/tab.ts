@@ -1,0 +1,30 @@
+/**
+ * Tabs are working areas (tools). They are stable and ordered; sessions live
+ * inside them. A tab never owns a process — see `session.ts`.
+ */
+export type TabId = "terminal" | "editor" | "browser" | "youtube" | "notes" | "system";
+
+export interface TabDefinition {
+  readonly id: TabId;
+  readonly label: string;
+}
+
+export const TABS: readonly TabDefinition[] = [
+  { id: "terminal", label: "Terminal" },
+  { id: "editor", label: "Editor" },
+  { id: "browser", label: "Browser" },
+  { id: "youtube", label: "YouTube" },
+  { id: "notes", label: "Notes" },
+  { id: "system", label: "System" },
+];
+
+export const DEFAULT_TAB: TabId = "terminal";
+
+export function tabByIndex(index: number): TabDefinition | undefined {
+  return TABS[index];
+}
+
+export function tabIndex(id: TabId): number {
+  const index = TABS.findIndex((tab) => tab.id === id);
+  return index < 0 ? 0 : index;
+}

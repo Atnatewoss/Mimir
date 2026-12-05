@@ -1,0 +1,523 @@
+import type { KeyEvent } from "@opentui/core";
+import { homedir } from "node:os";
+import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { formatChord, type MimirConfig } from "../core/config";
+import {
+  Keymap,
+  PrefixController,
+  prefixHint,
+  type GlobalAction,
+  type PrefixCommand,
+} from "../core/keyboard-manager";
+import type { TerminalPaneHandle } from "../modules/terminal/TerminalPane";
+import type { TerminalSessionView, TerminalWorkspace } from "../modules/terminal/terminal-manager";
+import { copyText } from "../services/clipboard/clipboard";
+import { saveConfig } from "../services/config/store";
+import { TABS, type TabId } from "../types/tab";
+import { StatusBar, type StatusHint } from "./layout/StatusBar";
+import { TabBar } from "./layout/TabBar";
+import { Workspace } from "./layout/Workspace";
+import { ConfirmDialog } from "./overlays/ConfirmDialog";
+import { HelpOverlay } from "./overlays/HelpOverlay";
+import { RenameDialog } from "./overlays/RenameDialog";
+import { SessionSwitcher } from "./overlays/SessionSwitcher";
+import { theme } from "./theme";
+
+type Overlay =
+  | { kind: "none" }
+  | { kind: "help" }
+  | { kind: "switcher" }
+  | { kind: "rename"; sessionId: string; value: string }
+  | { kind: "confirm"; message: string; detail?: string; action: () => void };
+
+export interface AppProps {
+  config: MimirConfig;
+  workspace: TerminalWorkspace;
+  onQuit: () => void;
+  warning?: string;
+}
+
+const PREFIX_TIMEOUT_MS = 1500;
+const NOTICE_MS = 2200;
+
+/** Home-relative, then left-truncated so the status bar keeps its key hints. */
+function shortenPath(path: string, limit = 30): string {
+  const home = homedir();
+  let display = home && (path === home || path.startsWith(`${home}/`)) ? `~${path.slice(home.length)}` : path;
+  if (display.length > limit) display = `…${display.slice(display.length - limit + 1)}`;
+  return display;
+}
+
+export function App({ config, workspace, onQuit, warning }: AppProps) {
+  const renderer = useRenderer();
+  const { width, height } = useTerminalDimensions();
+  const snapshot = useSyncExternalStore(workspace.subscribe, workspace.getSnapshot, workspace.getSnapshot);
+
+  const [activeTab, setActiveTab] = useState<TabId>("terminal");
+  const [overlay, setOverlay] = useState<Overlay>({ kind: "none" });
+  const [switcherIndex, setSwitcherIndex] = useState(0);
+  const [prefixPending, setPrefixPending] = useState(false);
+  // Key events can arrive back-to-back between renders (fast typing, pasted
+  // sequences), so the authoritative prefix state must be a ref.
+  const prefixPendingRef = useRef(false);
+  const [hintVisible, setHintVisible] = useState(!config.ui.hintsDismissed);
+  const [notice, setNotice] = useState<string | null>(warning ?? null);
+
+  const keymap = useMemo(() => new Keymap(config.keyboard), [config]);
+  const prefix = useMemo(() => new PrefixController(config.terminal.prefix, PREFIX_TIMEOUT_MS), [config]);
+  const paneHandles = useRef(new Map<string, TerminalPaneHandle>());
+  const prefixTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // --- small utilities ----------------------------------------------------
+
+  const clearPrefixTimer = useCallback(() => {
+    if (prefixTimer.current) {
+      clearTimeout(prefixTimer.current);
+      prefixTimer.current = null;
+    }
+  }, []);
+
+  const setPrefixState = useCallback((pending: boolean) => {
+    prefixPendingRef.current = pending;
+    setPrefixPending(pending);
+  }, []);
+
+  const showNotice = useCallback((text: string) => {
+    setNotice(text);
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS);
+  }, []);
+
+  const focusActivePane = useCallback(() => {
+    const paneId = workspace.getSnapshot().activePaneId;
+    if (!paneId) return;
+    paneHandles.current.get(paneId)?.focus();
+  }, [workspace]);
+
+  const dismissHint = useCallback(() => {
+    setHintVisible(false);
+    try {
+      saveConfig({ ...config, ui: { ...config.ui, hintsDismissed: true } });
+    } catch {
+      // Losing the preference is harmless; the hints simply reappear next time.
+    }
+  }, [config]);
+
+  const selectTab = useCallback((tab: TabId) => {
+    setActiveTab(tab);
+    setOverlay({ kind: "none" });
+  }, []);
+
+  const stepTab = useCallback((delta: number) => {
+    setActiveTab((current) => {
+      const index = TABS.findIndex((tab) => tab.id === current);
+      const next = TABS[(index + delta + TABS.length) % TABS.length];
+      return next?.id ?? current;
+    });
+    setOverlay({ kind: "none" });
+  }, []);
+
+  const registerPane = useCallback((paneId: string, handle: TerminalPaneHandle) => {
+    paneHandles.current.set(paneId, handle);
+    return () => {
+      if (paneHandles.current.get(paneId) === handle) paneHandles.current.delete(paneId);
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      clearPrefixTimer();
+      if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    },
+    [clearPrefixTimer],
+  );
+
+  // --- actions ------------------------------------------------------------
+
+  const requestClosePane = useCallback(
+    (paneId?: string) => {
+      const state = workspace.getSnapshot();
+      const target = paneId ?? state.activePaneId;
+      if (!target) return;
+
+      if (config.terminal.confirmOnActiveWork && workspace.paneHasActiveWork(target)) {
+        const session = workspace.sessionForPane(target);
+        setOverlay({
+          kind: "confirm",
+          message: "Close this session?",
+          detail: `${session?.title ?? "Session"} is still running a process.`,
+          action: () => workspace.closePane(target),
+        });
+        return;
+      }
+      workspace.closePane(target);
+    },
+    [config.terminal.confirmOnActiveWork, workspace],
+  );
+
+  const requestQuit = useCallback(() => {
+    if (config.terminal.confirmOnActiveWork && workspace.anyActiveWork()) {
+      setOverlay({
+        kind: "confirm",
+        message: "Quit Mimir?",
+        detail: "Sessions with running processes will be terminated.",
+        action: onQuit,
+      });
+      return;
+    }
+    onQuit();
+  }, [config.terminal.confirmOnActiveWork, onQuit, workspace]);
+
+  const copySelection = useCallback(async () => {
+    const paneId = workspace.getSnapshot().activePaneId;
+    if (!paneId) {
+      showNotice("No session to copy from");
+      return;
+    }
+    const text = paneHandles.current.get(paneId)?.selectedText();
+    if (!text) {
+      showNotice("Select text with the mouse first");
+      return;
+    }
+    const result = await copyText(renderer, text);
+    showNotice(result === "failed" ? "Copy failed" : `Copied ${text.length} characters`);
+  }, [renderer, showNotice, workspace]);
+
+  const openSwitcher = useCallback(() => {
+    if (activeTab !== "terminal") {
+      showNotice("Sessions live in the Terminal tab");
+      return;
+    }
+    const sessions = workspace.getSnapshot().sessions;
+    const activeIndex = sessions.findIndex((session) => session.active);
+    setSwitcherIndex(activeIndex >= 0 ? activeIndex : 0);
+    setOverlay({ kind: "switcher" });
+  }, [activeTab, showNotice, workspace]);
+
+  const openRename = useCallback(
+    (sessionId?: string) => {
+      const sessions = workspace.getSnapshot().sessions;
+      const target = sessionId ?? sessions.find((session) => session.active)?.id;
+      if (!target) {
+        showNotice("No session to rename");
+        return;
+      }
+      const session = sessions.find((item) => item.id === target);
+      setOverlay({ kind: "rename", sessionId: target, value: session?.title ?? "" });
+    },
+    [showNotice, workspace],
+  );
+
+  const switchToSession = useCallback(
+    (session: TerminalSessionView) => {
+      workspace.focusSession(session.id);
+      setActiveTab("terminal");
+      setOverlay({ kind: "none" });
+    },
+    [workspace],
+  );
+
+  const runPrefixCommand = useCallback(
+    (command: PrefixCommand) => {
+      switch (command) {
+        case "splitHorizontal":
+          workspace.splitActive("column");
+          break;
+        case "splitVertical":
+          workspace.splitActive("row");
+          break;
+        case "focusLeft":
+          workspace.moveFocus("left");
+          break;
+        case "focusRight":
+          workspace.moveFocus("right");
+          break;
+        case "focusUp":
+          workspace.moveFocus("up");
+          break;
+        case "focusDown":
+          workspace.moveFocus("down");
+          break;
+        case "resizeLeft":
+          workspace.resizeActive("left");
+          break;
+        case "resizeRight":
+          workspace.resizeActive("right");
+          break;
+        case "resizeUp":
+          workspace.resizeActive("up");
+          break;
+        case "resizeDown":
+          workspace.resizeActive("down");
+          break;
+        case "closePane":
+          requestClosePane();
+          break;
+        case "nextSession":
+          workspace.cycleSession(1);
+          break;
+        case "prevSession":
+          workspace.cycleSession(-1);
+          break;
+        case "sessionSwitcher":
+          openSwitcher();
+          break;
+        case "renameSession":
+          openRename();
+          break;
+        case "help":
+          setOverlay({ kind: "help" });
+          break;
+        case "cancel":
+          break;
+      }
+    },
+    [openRename, openSwitcher, requestClosePane, workspace],
+  );
+
+  const runGlobal = useCallback(
+    (action: GlobalAction, slot?: number) => {
+      switch (action) {
+        case "nextTab":
+          stepTab(1);
+          break;
+        case "prevTab":
+          stepTab(-1);
+          break;
+        case "tabSlot": {
+          const tab = TABS[slot ?? 0];
+          if (tab) selectTab(tab.id);
+          break;
+        }
+        case "newSession":
+          if (activeTab !== "terminal") {
+            showNotice("Only the Terminal tab has sessions so far");
+            break;
+          }
+          workspace.newSession();
+          break;
+        case "closeSession":
+          if (activeTab !== "terminal") {
+            showNotice("Only the Terminal tab has sessions so far");
+            break;
+          }
+          requestClosePane();
+          break;
+        case "copySelection":
+          void copySelection();
+          break;
+        case "sessionSwitcher":
+          openSwitcher();
+          break;
+        case "help":
+          setOverlay({ kind: "help" });
+          break;
+        case "quit":
+          requestQuit();
+          break;
+      }
+    },
+    [activeTab, copySelection, openSwitcher, requestClosePane, requestQuit, selectTab, showNotice, stepTab, workspace],
+  );
+
+  // --- keyboard -----------------------------------------------------------
+
+  const handleKey = useCallback(
+    (key: KeyEvent) => {
+      if (key.eventType === "release") return;
+      const name = key.name.toLowerCase();
+
+      if (overlay.kind === "confirm") {
+        key.stopPropagation();
+        if (name === "y" || name === "return") {
+          const action = overlay.action;
+          setOverlay({ kind: "none" });
+          action();
+        } else if (name === "escape" || name === "n") {
+          setOverlay({ kind: "none" });
+          focusActivePane();
+        }
+        return;
+      }
+
+      if (overlay.kind === "rename") {
+        if (name === "escape") {
+          key.stopPropagation();
+          setOverlay({ kind: "none" });
+          focusActivePane();
+        } else if (name === "return") {
+          key.stopPropagation();
+          workspace.renameSession(overlay.sessionId, overlay.value);
+          setOverlay({ kind: "none" });
+          focusActivePane();
+        }
+        // Other keys belong to the focused input.
+        return;
+      }
+
+      if (overlay.kind === "help") {
+        key.stopPropagation();
+        if (name === "escape" || name === "?" || name === "q" || name === "return") {
+          setOverlay({ kind: "none" });
+          focusActivePane();
+        }
+        return;
+      }
+
+      if (overlay.kind === "switcher") {
+        key.stopPropagation();
+        const sessions = workspace.getSnapshot().sessions;
+        const current = sessions[switcherIndex];
+
+        if (name === "escape") {
+          setOverlay({ kind: "none" });
+          focusActivePane();
+        } else if (name === "j" || name === "down") {
+          setSwitcherIndex((index) => Math.min(sessions.length - 1, index + 1));
+        } else if (name === "k" || name === "up") {
+          setSwitcherIndex((index) => Math.max(0, index - 1));
+        } else if (/^[1-9]$/.test(name)) {
+          const target = sessions[Number(name) - 1];
+          if (target) switchToSession(target);
+        } else if (name === "return") {
+          if (current) switchToSession(current);
+        } else if (name === "r") {
+          if (current) openRename(current.id);
+        } else if (name === "q") {
+          if (current) {
+            setOverlay({ kind: "none" });
+            requestClosePane(workspace.paneIdForSession(current.id) ?? undefined);
+          }
+        }
+        return;
+      }
+
+      // Terminal prefix (Neovim-style). Consumed deliberately so Ctrl+W never
+      // reaches the shell as kill-word.
+      if (activeTab === "terminal") {
+        if (prefixPendingRef.current) {
+          key.stopPropagation();
+          clearPrefixTimer();
+          setPrefixState(false);
+          const result = prefix.press(key);
+          if (result.kind === "command") {
+            runPrefixCommand(result.command);
+          } else if (result.kind === "unknown") {
+            const paneId = workspace.getSnapshot().activePaneId;
+            if (paneId) paneHandles.current.get(paneId)?.sendKey(key);
+          }
+          return;
+        }
+        if (prefix.isPrefix(key)) {
+          key.stopPropagation();
+          prefix.begin();
+          setPrefixState(true);
+          clearPrefixTimer();
+          prefixTimer.current = setTimeout(() => {
+            prefix.reset();
+            setPrefixState(false);
+          }, PREFIX_TIMEOUT_MS);
+          return;
+        }
+      }
+
+      // First-run hint dismissal.
+      if (hintVisible && activeTab === "terminal" && name === "escape") {
+        key.stopPropagation();
+        dismissHint();
+        return;
+      }
+
+      const binding = keymap.resolve(key);
+      if (!binding) return;
+
+      // "?" must reach the shell; a modified help chord is safe to claim.
+      const modified = key.ctrl || key.meta || key.option;
+      if (binding.action === "help" && activeTab === "terminal" && !modified) return;
+
+      key.stopPropagation();
+      runGlobal(binding.action, binding.slot);
+    },
+    [
+      activeTab,
+      clearPrefixTimer,
+      dismissHint,
+      focusActivePane,
+      hintVisible,
+      keymap,
+      openRename,
+      overlay,
+      prefix,
+      requestClosePane,
+      setPrefixState,
+      runGlobal,
+      runPrefixCommand,
+      switcherIndex,
+      switchToSession,
+      workspace,
+    ],
+  );
+
+  useKeyboard(handleKey);
+
+  // --- rendering ----------------------------------------------------------
+
+  const activeSession = snapshot.sessions.find((session) => session.active);
+  const tabLabel = TABS.find((tab) => tab.id === activeTab)?.label.toLowerCase() ?? activeTab;
+  const right =
+    activeTab === "terminal"
+      ? `${activeSession ? `${activeSession.title} · ${shortenPath(activeSession.cwd)}` : "no session"} · ${width}×${height}`
+      : `${tabLabel} · placeholder`;
+
+  const hints: StatusHint[] =
+    activeTab === "terminal"
+      ? [
+          { keys: formatChord(config.keyboard.newSession), label: "session" },
+          { keys: formatChord(config.terminal.prefix), label: "prefix" },
+          { keys: formatChord(config.keyboard.sessionSwitcher), label: "sessions" },
+          { keys: formatChord(config.keyboard.copySelection), label: "copy" },
+        ]
+      : [
+          { keys: formatChord(config.keyboard.help), label: "shortcuts" },
+          { keys: "Alt+1…6", label: "tabs" },
+          { keys: formatChord(config.keyboard.quit), label: "quit" },
+        ];
+
+  return (
+    <box flexDirection="column" width="100%" height="100%" backgroundColor={theme.bg}>
+      <TabBar activeTab={activeTab} onSelect={selectTab} />
+      <Workspace
+        activeTab={activeTab}
+        workspace={workspace}
+        snapshot={snapshot}
+        scrollbackBytes={config.terminal.scrollbackBytes}
+        prefix={config.terminal.prefix}
+        hintVisible={hintVisible}
+        registerPane={registerPane}
+      />
+      <StatusBar
+        hints={hints}
+        right={right}
+        pending={prefixPending ? prefixHint(config.terminal.prefix) : null}
+        notice={notice}
+      />
+
+      {overlay.kind === "help" ? <HelpOverlay config={config} /> : null}
+      {overlay.kind === "switcher" ? <SessionSwitcher sessions={snapshot.sessions} index={switcherIndex} /> : null}
+      {overlay.kind === "rename" ? (
+        <RenameDialog
+          value={overlay.value}
+          onChange={(value) => setOverlay({ kind: "rename", sessionId: overlay.sessionId, value })}
+          onSubmit={() => {
+            workspace.renameSession(overlay.sessionId, overlay.value);
+            setOverlay({ kind: "none" });
+            focusActivePane();
+          }}
+        />
+      ) : null}
+      {overlay.kind === "confirm" ? <ConfirmDialog message={overlay.message} detail={overlay.detail} /> : null}
+    </box>
+  );
+}
