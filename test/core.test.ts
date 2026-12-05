@@ -4,7 +4,12 @@ import { DEFAULT_CONFIG, normalizeConfig } from "../src/core/config";
 import { configIssues } from "../src/core/config-check";
 import { Keymap, parseChord, PrefixController } from "../src/core/keyboard-manager";
 import { isWorkspaceState } from "../src/modules/terminal/terminal-manager";
+import { applyTheme, otherTheme, theme, themes } from "../src/app/theme";
 import { normalizeTarget } from "../src/services/integrations/url";
+import { deleteLayout, loadLayouts, saveLayout } from "../src/services/state/layout-store";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 function key(
   name: string,
@@ -66,6 +71,12 @@ describe("config", () => {
     expect(config.editor.command).toBe("auto");
     expect(config.notes.directory).toBe("auto");
     expect(config.keyboard.commandPalette).toBe("alt+p");
+    expect(config.ui.theme).toBe("dark");
+  });
+
+  test("accepts only known theme names", () => {
+    expect(normalizeConfig({ ui: { theme: "light" } }).ui.theme).toBe("light");
+    expect(normalizeConfig({ ui: { theme: "solarized" } }).ui.theme).toBe("dark");
   });
 
   test("reports collisions with the prefix", () => {
@@ -82,6 +93,48 @@ describe("config", () => {
       keyboard: { ...DEFAULT_CONFIG.keyboard, copySelection: "ctrl+shift+c" },
     };
     expect(configIssues(config).some((issue) => issue.includes("kitty"))).toBe(true);
+  });
+});
+
+describe("themes", () => {
+  test("swaps the live palette in place", () => {
+    applyTheme("light");
+    expect(theme.bg).toBe(themes.light.bg);
+    expect(theme.fg).toBe(themes.light.fg);
+    expect(otherTheme("light")).toBe("dark");
+    applyTheme("dark");
+    expect(theme.bg).toBe(themes.dark.bg);
+  });
+});
+
+describe("named layouts", () => {
+  const state = {
+    version: 1 as const,
+    activePaneId: "pane-1",
+    layout: { kind: "pane" as const, paneId: "pane-1", cwd: "/tmp" },
+  };
+
+  test("saves, lists and deletes layouts", () => {
+    const path = join(mkdtempSync(join(tmpdir(), "mimir-layouts-")), "layouts.json");
+    expect(loadLayouts(path)).toEqual([]);
+
+    saveLayout("api", state, path);
+    saveLayout("web", state, path);
+    expect(loadLayouts(path).map((layout) => layout.name)).toEqual(["api", "web"]);
+
+    saveLayout("api", { ...state, activePaneId: null }, path);
+    const saved = loadLayouts(path).find((layout) => layout.name === "api");
+    expect(saved?.state.activePaneId).toBeNull();
+
+    expect(deleteLayout("web", path).map((layout) => layout.name)).toEqual(["api"]);
+    expect(loadLayouts(path)).toHaveLength(1);
+  });
+
+  test("ignores a corrupt file and blank names", () => {
+    const path = join(mkdtempSync(join(tmpdir(), "mimir-layouts-")), "layouts.json");
+    writeFileSync(path, "not json");
+    expect(loadLayouts(path)).toEqual([]);
+    expect(saveLayout("   ", state, path)).toEqual([]);
   });
 });
 
