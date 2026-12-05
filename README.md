@@ -12,7 +12,7 @@ stays opt-in.
 ## Two kinds of tabs
 
 - **Native modules** render themselves: Notes (Markdown on disk), System
-  (`/proc`, `/sys`), the Browser reader around tinybrowser, and Files with
+  (`/proc`, `/sys`, plus ambient weather), the Browser reader around tinybrowser, and Files with
   image and video previews. Network shows interfaces and live throughput from
   the same local kernel state. Profile inventories accounts, AI models and
   their detection settings.
@@ -26,7 +26,7 @@ stays opt-in.
 | Editor | integration | Neovim, opened in a terminal pane |
 | Browser | in-process engine | tinybrowser WASM, live raster viewport, clicks, wheel, typing |
 | Notes | native | Markdown files in one directory |
-| System | native | `/proc`, `/sys`, `statfs` |
+| System | native | `/proc`, `/sys`, `statfs`, wttr.in weather |
 | Files | native | device files, image previews, MP4/H.264 video, text previews |
 | Network | native | `/proc/net`, `/sys/class/net`, live interface throughput |
 | Movies | integration | flix-cli search, fzf picker, mpv playback |
@@ -98,6 +98,20 @@ samples, so they show current traffic rather than an external bandwidth test.
 Sampling runs once a second only while the tab is visible. Other non-loopback
 interfaces, including virtual and container bridges, are listed below the active
 one. `Alt+7` opens Network; older configs gain the slot on load.
+
+## Weather
+
+System includes a compact weather card from [wttr.in](https://wttr.in). It is
+ambient information, not a separate destination: current conditions, feels-like
+temperature, humidity, wind, rain and a short forecast sit beside the machine
+readings. Press `l` to set a city or postcode, or leave the field blank to let
+wttr.in resolve an approximate location from the network's IP address. The
+choice is stored in `weather.json` beside `config.json`.
+
+Weather is fetched only while System is the visible tab and is cached for ten
+minutes; `r` forces a refresh. Mimir sends the location (or an empty query) to
+wttr.in and nothing else. No API key is needed, and a failed request leaves the
+rest of System usable.
 
 ## Movies
 
@@ -187,6 +201,7 @@ the workspace layout to `$XDG_STATE_HOME/mimir/sessions.json`
 (`~/.local/state/mimir/sessions.json`). Named layouts live next to it in
 `layouts.json`. Manual accounts and detector settings live beside the config in
 `profiles.json` (mode `0600`).
+The optional weather location lives in `weather.json` beside it.
 
 Editing `config.json` while Mimir runs is picked up within a moment: chords,
 scrollback, browser/editor/notes settings and the theme all apply without a
