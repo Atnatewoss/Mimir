@@ -45,6 +45,7 @@ bun run build          # dist/mimir, a standalone binary
 ```sh
 mimir                  # restore the last layout
 mimir --fresh          # start with one clean shell
+mimir --layout api     # start from a layout saved in the palette
 mimir --check-config   # validate chords and print the config path
 mimir --help
 ```
@@ -52,7 +53,13 @@ mimir --help
 Mimir creates its config on first start at
 `$XDG_CONFIG_HOME/mimir/config.json` (`~/.config/mimir/config.json`) and saves
 the workspace layout to `$XDG_STATE_HOME/mimir/sessions.json`
-(`~/.local/state/mimir/sessions.json`).
+(`~/.local/state/mimir/sessions.json`). Named layouts live next to it in
+`layouts.json`.
+
+Editing `config.json` while Mimir runs is picked up within a moment: chords,
+scrollback, browser/editor/notes settings and the theme all apply without a
+restart. Running shells keep their environment; new sessions use the new
+config.
 
 ## Keys
 
@@ -68,6 +75,7 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 | `Alt+C` | Copy the mouse selection |
 | `Alt+S` | Session switcher |
 | `Alt+Q` | Quit Mimir |
+| `Alt+T` | Switch between the dark and light theme |
 | `?` | Shortcuts overlay (outside the shell; inside use `Ctrl+W ?`) |
 | `Esc` | Close an overlay or leave an input field |
 
@@ -144,9 +152,11 @@ files keep working.
   },
   "editor": { "command": "auto", "root": "auto" },
   "notes": { "directory": "auto" },
-  "ui": { "targetFps": 30, "hintsDismissed": false }
+  "ui": { "targetFps": 30, "theme": "dark", "hintsDismissed": false }
 }
 ```
+
+`ui.theme` is `"dark"` or `"light"`; `Alt+T` flips it and saves the choice.
 
 `editor.command: "auto"` uses `$EDITOR`, then `nvim`, `vim`, `nano`, `vi`.
 `editor.root: "auto"` is the directory Mimir was started from.
@@ -178,11 +188,23 @@ test/            Unit tests and an in-process UI test
 - Clipboard writes try `wl-copy`, then `xclip`, then OSC 52. Clipboard tools stay
   resident while they own the selection, so Mimir does not wait for them to exit.
 
+## Attention, layouts and themes
+
+- A session that produces output (or rings the bell) while you are looking at
+  another tab, or at another pane, gets a marker: `·` for output, `●` for a
+  bell. The Terminal tab shows a dot, the status bar counts waiting sessions, and
+  the switcher lists them. Opening the pane clears its marker. This is driven by
+  the PTY byte stream — no timers, no polling.
+- The palette saves the current pane tree and its directories under a name, and
+  loads or deletes named layouts. `mimir --layout <name>` starts from one.
+- `ui.theme` picks a dark or light palette; `Alt+T` switches and persists it.
+- The config file is watched; changes apply without a restart.
+
 ## Not implemented yet
 
-- Attention routing (per-pane "finished" badges, desktop notifications).
-- Named project layouts and attaching a second Mimir to a running one.
+- Attaching a second Mimir to a running one (layouts are snapshots, not sockets).
+- Desktop notifications: badges are in-TUI only.
 - Editing notes inside Mimir (they open in your editor) and in-app config editing.
-- Light theme and per-project configuration.
+- Per-project configuration files.
 - In-TUI YouTube playback controls: mpv owns its window and its own keys; Mimir
   shows what is playing.
