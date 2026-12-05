@@ -46,7 +46,7 @@ export function parseChord(spec: string): Chord | null {
   let shift = false;
   let alt = false;
   for (const part of parts) {
-    switch (part) {
+    switch (part.toLowerCase()) {
       case "ctrl":
       case "control":
         ctrl = true;
@@ -104,6 +104,7 @@ export type GlobalAction =
   | "quit"
   | "help"
   | "sessionSwitcher"
+  | "commandPalette"
   | "tabSlot";
 
 export interface GlobalBinding {
@@ -124,6 +125,7 @@ export class Keymap {
     this.add(keyboard.quit, { action: "quit" });
     this.add(keyboard.help, { action: "help" });
     this.add(keyboard.sessionSwitcher, { action: "sessionSwitcher" });
+    this.add(keyboard.commandPalette, { action: "commandPalette" });
     keyboard.tabSlots.forEach((spec, index) => this.add(spec, { action: "tabSlot", slot: index }));
   }
 
@@ -158,6 +160,10 @@ export type PrefixCommand =
   | "resizeUp"
   | "resizeDown"
   | "closePane"
+  | "scrollPageUp"
+  | "scrollPageDown"
+  | "scrollTop"
+  | "scrollBottom"
   | "nextSession"
   | "prevSession"
   | "sessionSwitcher"
@@ -223,6 +229,8 @@ export class PrefixController {
 
     if (key.shift) {
       switch (name) {
+        case "g":
+          return { kind: "command", command: "scrollBottom" };
         case "h":
           return { kind: "command", command: "resizeLeft" };
         case "l":
@@ -251,6 +259,12 @@ export class PrefixController {
         return { kind: "command", command: "focusDown" };
       case "q":
         return { kind: "command", command: "closePane" };
+      case "[":
+        return { kind: "command", command: "scrollPageUp" };
+      case "]":
+        return { kind: "command", command: "scrollPageDown" };
+      case "g":
+        return { kind: "command", command: "scrollTop" };
       case "n":
         return { kind: "command", command: "nextSession" };
       case "p":

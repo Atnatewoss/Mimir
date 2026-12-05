@@ -27,7 +27,31 @@ export interface KeyboardConfig {
   quit: string;
   help: string;
   sessionSwitcher: string;
+  commandPalette: string;
   tabSlots: string[];
+}
+
+export interface BrowserBookmark {
+  title: string;
+  url: string;
+}
+
+export interface BrowserConfig {
+  /** Command used to open URLs; "xdg-open" respects the desktop default. */
+  command: string;
+  bookmarks: BrowserBookmark[];
+}
+
+export interface EditorConfig {
+  /** "auto" picks $EDITOR, then nvim, vim, nano. */
+  command: string;
+  /** Directory the file list starts from; "auto" is the launch directory. */
+  root: string;
+}
+
+export interface NotesConfig {
+  /** "auto" uses $XDG_DATA_HOME/mimir/notes. */
+  directory: string;
 }
 
 export interface UiConfig {
@@ -39,6 +63,9 @@ export interface UiConfig {
 export interface MimirConfig {
   terminal: TerminalConfig;
   keyboard: KeyboardConfig;
+  browser: BrowserConfig;
+  editor: EditorConfig;
+  notes: NotesConfig;
   ui: UiConfig;
 }
 
@@ -63,7 +90,23 @@ export const DEFAULT_CONFIG: MimirConfig = {
     quit: "alt+q",
     help: "?",
     sessionSwitcher: "alt+s",
+    commandPalette: "alt+p",
     tabSlots: ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6"],
+  },
+  browser: {
+    command: "xdg-open",
+    bookmarks: [
+      { title: "GitHub", url: "https://github.com" },
+      { title: "MDN", url: "https://developer.mozilla.org" },
+      { title: "YouTube", url: "https://www.youtube.com" },
+    ],
+  },
+  editor: {
+    command: "auto",
+    root: "auto",
+  },
+  notes: {
+    directory: "auto",
   },
   ui: {
     targetFps: 30,
@@ -90,6 +133,18 @@ function num(value: unknown, fallback: number, min: number, max: number): number
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
+function bookmarks(value: unknown, fallback: BrowserBookmark[]): BrowserBookmark[] {
+  if (!Array.isArray(value)) return fallback;
+  const list: BrowserBookmark[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry)) continue;
+    const title = typeof entry.title === "string" ? entry.title.trim() : "";
+    const url = typeof entry.url === "string" ? entry.url.trim() : "";
+    if (title && url) list.push({ title, url });
+  }
+  return list.length > 0 ? list : fallback;
+}
+
 function strList(value: unknown, fallback: string[]): string[] {
   if (!Array.isArray(value)) return fallback;
   const list = value.filter((item): item is string => typeof item === "string" && item.length > 0);
@@ -101,6 +156,9 @@ export function normalizeConfig(raw: unknown): MimirConfig {
   const root = isRecord(raw) ? raw : {};
   const terminal = isRecord(root.terminal) ? root.terminal : {};
   const keyboard = isRecord(root.keyboard) ? root.keyboard : {};
+  const browser = isRecord(root.browser) ? root.browser : {};
+  const editor = isRecord(root.editor) ? root.editor : {};
+  const notes = isRecord(root.notes) ? root.notes : {};
   const ui = isRecord(root.ui) ? root.ui : {};
   const defaults = DEFAULT_CONFIG;
 
@@ -123,7 +181,19 @@ export function normalizeConfig(raw: unknown): MimirConfig {
       quit: str(keyboard.quit, defaults.keyboard.quit).toLowerCase(),
       help: str(keyboard.help, defaults.keyboard.help).toLowerCase(),
       sessionSwitcher: str(keyboard.sessionSwitcher, defaults.keyboard.sessionSwitcher).toLowerCase(),
+      commandPalette: str(keyboard.commandPalette, defaults.keyboard.commandPalette).toLowerCase(),
       tabSlots: slots.map((slot) => slot.toLowerCase()),
+    },
+    browser: {
+      command: str(browser.command, defaults.browser.command),
+      bookmarks: bookmarks(browser.bookmarks, defaults.browser.bookmarks),
+    },
+    editor: {
+      command: str(editor.command, defaults.editor.command),
+      root: str(editor.root, defaults.editor.root),
+    },
+    notes: {
+      directory: str(notes.directory, defaults.notes.directory),
     },
     ui: {
       targetFps: num(ui.targetFps, defaults.ui.targetFps, 10, 120),

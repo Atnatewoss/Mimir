@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { MimirConfig } from "../../core/config";
 import type { TerminalSnapshot, TerminalWorkspace } from "../../modules/terminal/terminal-manager";
 import type { TerminalPaneHandle } from "../../modules/terminal/TerminalPane";
 import { TerminalView } from "../../modules/terminal/TerminalView";
@@ -17,14 +18,26 @@ export interface WorkspaceProps {
   prefix: string;
   hintVisible: boolean;
   registerPane: (paneId: string, handle: TerminalPaneHandle) => () => void;
+  config: MimirConfig;
+  onNotice: (message: string) => void;
+  onHelp: () => void;
+  onSelectTab: (tab: TabId) => void;
 }
 
 /**
  * All tab views stay mounted, stacked and hidden, so switching tabs never
- * tears down a session or its emulator state.
+ * tears down a session, a search or a selection.
  */
 export function Workspace(props: WorkspaceProps) {
   const { activeTab } = props;
+  const moduleProps = {
+    config: props.config,
+    workspace: props.workspace,
+    onNotice: props.onNotice,
+    onHelp: props.onHelp,
+    onOpenTerminal: () => props.onSelectTab("terminal"),
+  };
+
   return (
     <box flexGrow={1} position="relative">
       <Layer visible={activeTab === "terminal"}>
@@ -39,19 +52,19 @@ export function Workspace(props: WorkspaceProps) {
         />
       </Layer>
       <Layer visible={activeTab === "editor"}>
-        <EditorView />
+        <EditorView active={activeTab === "editor"} {...moduleProps} />
       </Layer>
       <Layer visible={activeTab === "browser"}>
-        <BrowserView />
+        <BrowserView active={activeTab === "browser"} {...moduleProps} />
       </Layer>
       <Layer visible={activeTab === "youtube"}>
-        <YouTubeView />
+        <YouTubeView active={activeTab === "youtube"} {...moduleProps} />
       </Layer>
       <Layer visible={activeTab === "notes"}>
-        <NotesView />
+        <NotesView active={activeTab === "notes"} {...moduleProps} />
       </Layer>
       <Layer visible={activeTab === "system"}>
-        <SystemView />
+        <SystemView active={activeTab === "system"} {...moduleProps} />
       </Layer>
     </box>
   );

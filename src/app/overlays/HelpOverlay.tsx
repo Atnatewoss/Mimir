@@ -19,6 +19,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys={formatChord(keys.newSession)} label="new session" />
       <HintRow keys={formatChord(keys.closeSession)} label="close session" />
       <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
+      <HintRow keys={formatChord(keys.commandPalette)} label="command palette" />
       <HintRow keys={formatChord(keys.copySelection)} label="copy selection" />
       <HintRow keys={formatChord(keys.quit)} label="quit mimir" />
       <box height={1} />
@@ -27,11 +28,21 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys={`${prefix} V`} label="split vertical" />
       <HintRow keys={`${prefix} H J K L`} label="focus pane" />
       <HintRow keys={`${prefix} Shift+H J K L`} label="resize pane" />
+      <HintRow keys={`${prefix} [ / ]`} label="scroll history" />
+      <HintRow keys={`${prefix} G / Shift+G`} label="oldest / newest" />
       <HintRow keys={`${prefix} N / P`} label="next / previous session" />
       <HintRow keys={`${prefix} W`} label="session switcher" />
       <HintRow keys={`${prefix} R`} label="rename session" />
       <HintRow keys={`${prefix} Q`} label="close pane" />
       <HintRow keys={`${prefix} ?`} label="this overlay" />
+      <box height={1} />
+      <text fg={theme.fgStrong}>Modules</text>
+      <HintRow keys="/" label="filter or search (Editor, Browser, YouTube)" />
+      <HintRow keys="j k" label="move through a list" />
+      <HintRow keys="Enter" label="open or play the selection" />
+      <HintRow keys="n" label="new note (Notes)" />
+      <HintRow keys="e" label="open in your editor (Notes, Editor)" />
+      <HintRow keys="Esc" label="leave the input field" />
       <box height={1} />
       <text fg={theme.dim}>? works outside the shell; inside a shell use {prefix} ?</text>
       <text fg={theme.dim}>Esc closes overlays, never your shell.</text>

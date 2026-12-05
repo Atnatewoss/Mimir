@@ -18,6 +18,7 @@ import { TABS, type TabId } from "../types/tab";
 import { StatusBar, type StatusHint } from "./layout/StatusBar";
 import { TabBar } from "./layout/TabBar";
 import { Workspace } from "./layout/Workspace";
+import { CommandPalette, type PaletteItem } from "./overlays/CommandPalette";
 import { ConfirmDialog } from "./overlays/ConfirmDialog";
 import { HelpOverlay } from "./overlays/HelpOverlay";
 import { RenameDialog } from "./overlays/RenameDialog";
@@ -28,6 +29,7 @@ type Overlay =
   | { kind: "none" }
   | { kind: "help" }
   | { kind: "switcher" }
+  | { kind: "palette"; query: string; index: number }
   | { kind: "rename"; sessionId: string; value: string }
   | { kind: "confirm"; message: string; detail?: string; action: () => void };
 
@@ -196,6 +198,10 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
     setOverlay({ kind: "switcher" });
   }, [activeTab, showNotice, workspace]);
 
+  const openPalette = useCallback(() => {
+    setOverlay({ kind: "palette", query: "", index: 0 });
+  }, []);
+
   const openRename = useCallback(
     (sessionId?: string) => {
       const sessions = workspace.getSnapshot().sessions;
@@ -255,6 +261,18 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
         case "closePane":
           requestClosePane();
           break;
+        case "scrollPageUp":
+          paneHandles.current.get(workspace.getSnapshot().activePaneId ?? "")?.scrollPage(-1);
+          break;
+        case "scrollPageDown":
+          paneHandles.current.get(workspace.getSnapshot().activePaneId ?? "")?.scrollPage(1);
+          break;
+        case "scrollTop":
+          paneHandles.current.get(workspace.getSnapshot().activePaneId ?? "")?.scrollToEdge("top");
+          break;
+        case "scrollBottom":
+          paneHandles.current.get(workspace.getSnapshot().activePaneId ?? "")?.scrollToEdge("bottom");
+          break;
         case "nextSession":
           workspace.cycleSession(1);
           break;
@@ -306,7 +324,7 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
           requestClosePane();
           break;
         case "copySelection":
-          void copySelection();
+          if (activeTab === "terminal") void copySelection();
           break;
         case "sessionSwitcher":
           openSwitcher();
@@ -314,13 +332,82 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
         case "help":
           setOverlay({ kind: "help" });
           break;
+        case "commandPalette":
+          openPalette();
+          break;
         case "quit":
           requestQuit();
           break;
       }
     },
-    [activeTab, copySelection, openSwitcher, requestClosePane, requestQuit, selectTab, showNotice, stepTab, workspace],
+    [activeTab, copySelection, openPalette, openSwitcher, requestClosePane, requestQuit, selectTab, showNotice, stepTab, workspace],
   );
+
+  // --- command palette ------------------------------------------------------
+
+  const paletteItems = useMemo<PaletteItem[]>(() => {
+    const items: PaletteItem[] = TABS.map((tab, index) => ({
+      id: `tab-${tab.id}`,
+      label: `Go to ${tab.label}`,
+      hint: `Alt+${index + 1}`,
+      run: () => selectTab(tab.id),
+    }));
+    items.push({
+      id: "new-session",
+      label: "New terminal session",
+      hint: formatChord(config.keyboard.newSession),
+      run: () => {
+        selectTab("terminal");
+        workspace.newSession();
+      },
+    });
+    items.push({
+      id: "switcher",
+      label: "Session switcher",
+      hint: formatChord(config.keyboard.sessionSwitcher),
+      run: openSwitcher,
+    });
+    items.push({
+      id: "copy",
+      label: "Copy selection",
+      hint: formatChord(config.keyboard.copySelection),
+      run: () => {
+        selectTab("terminal");
+        void copySelection();
+      },
+    });
+    items.push({
+      id: "help",
+      label: "Keyboard shortcuts",
+      hint: formatChord(config.keyboard.help),
+      run: () => setOverlay({ kind: "help" }),
+    });
+    for (const session of snapshot.sessions) {
+      items.push({
+        id: `session-${session.id}`,
+        label: `Switch to ${session.title}`,
+        hint: session.cwd,
+        run: () => switchToSession(session),
+      });
+    }
+    items.push({
+      id: "quit",
+      label: "Quit Mimir",
+      hint: formatChord(config.keyboard.quit),
+      run: requestQuit,
+    });
+    return items;
+  }, [config.keyboard, copySelection, openSwitcher, requestQuit, selectTab, snapshot.sessions, switchToSession, workspace]);
+
+  const paletteMatches = useMemo(() => {
+    if (overlay.kind !== "palette") return [];
+    const needle = overlay.query.trim().toLowerCase();
+    if (!needle) return paletteItems;
+    return paletteItems.filter((item) => `${item.label} ${item.hint ?? ""}`.toLowerCase().includes(needle));
+  }, [overlay, paletteItems]);
+
+  const paletteIndex =
+    overlay.kind === "palette" ? Math.min(overlay.index, Math.max(0, paletteMatches.length - 1)) : 0;
 
   // --- keyboard -----------------------------------------------------------
 
@@ -362,6 +449,26 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
         if (name === "escape" || name === "?" || name === "q" || name === "return") {
           setOverlay({ kind: "none" });
           focusActivePane();
+        }
+        return;
+      }
+
+      if (overlay.kind === "palette") {
+        if (name === "escape") {
+          key.stopPropagation();
+          setOverlay({ kind: "none" });
+          focusActivePane();
+        } else if (name === "down") {
+          key.stopPropagation();
+          setOverlay({ ...overlay, index: Math.min(paletteMatches.length - 1, overlay.index + 1) });
+        } else if (name === "up") {
+          key.stopPropagation();
+          setOverlay({ ...overlay, index: Math.max(0, overlay.index - 1) });
+        } else if (name === "return") {
+          key.stopPropagation();
+          const item = paletteMatches[paletteIndex];
+          setOverlay({ kind: "none" });
+          item?.run();
         }
         return;
       }
@@ -430,12 +537,23 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
         return;
       }
 
+      const modified = key.ctrl || key.meta || key.option;
       const binding = keymap.resolve(key);
+
+      // Modules own their unmodified keys (lists, fields, "?"). Outside the
+      // terminal only modified global chords apply.
+      if (activeTab !== "terminal") {
+        if (binding && modified) {
+          key.stopPropagation();
+          runGlobal(binding.action, binding.slot);
+        }
+        return;
+      }
+
       if (!binding) return;
 
       // "?" must reach the shell; a modified help chord is safe to claim.
-      const modified = key.ctrl || key.meta || key.option;
-      if (binding.action === "help" && activeTab === "terminal" && !modified) return;
+      if (binding.action === "help" && !modified) return;
 
       key.stopPropagation();
       runGlobal(binding.action, binding.slot);
@@ -449,6 +567,8 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
       keymap,
       openRename,
       overlay,
+      paletteIndex,
+      paletteMatches,
       prefix,
       requestClosePane,
       setPrefixState,
@@ -466,10 +586,17 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
 
   const activeSession = snapshot.sessions.find((session) => session.active);
   const tabLabel = TABS.find((tab) => tab.id === activeTab)?.label.toLowerCase() ?? activeTab;
+  const moduleLabel: Record<string, string> = {
+    editor: "neovim · project files",
+    browser: "default browser",
+    youtube: "yt-dlp + mpv",
+    notes: "markdown files",
+    system: "/proc",
+  };
   const right =
     activeTab === "terminal"
       ? `${activeSession ? `${activeSession.title} · ${shortenPath(activeSession.cwd)}` : "no session"} · ${width}×${height}`
-      : `${tabLabel} · placeholder`;
+      : `${tabLabel} · ${moduleLabel[activeTab] ?? ""}`;
 
   const hints: StatusHint[] =
     activeTab === "terminal"
@@ -496,6 +623,10 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
         prefix={config.terminal.prefix}
         hintVisible={hintVisible}
         registerPane={registerPane}
+        config={config}
+        onNotice={showNotice}
+        onHelp={() => setOverlay({ kind: "help" })}
+        onSelectTab={selectTab}
       />
       <StatusBar
         hints={hints}
@@ -504,6 +635,14 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
         notice={notice}
       />
 
+      {overlay.kind === "palette" ? (
+        <CommandPalette
+          items={paletteMatches}
+          index={paletteIndex}
+          query={overlay.query}
+          onQueryChange={(query) => setOverlay({ kind: "palette", query, index: 0 })}
+        />
+      ) : null}
       {overlay.kind === "help" ? <HelpOverlay config={config} /> : null}
       {overlay.kind === "switcher" ? <SessionSwitcher sessions={snapshot.sessions} index={switcherIndex} /> : null}
       {overlay.kind === "rename" ? (

@@ -20,6 +20,17 @@ type MimirTerminalOptions = EmbeddedTerminalOptions & { scrollbackBytes?: number
 
 const DEFAULT_SCROLLBACK = 1_000_000;
 
+/**
+ * The scroll API is native but not exposed by OpenTUI's public surface yet;
+ * `scrollBy`/`getScroll` are the two pieces Mimir needs.
+ */
+type ScrollInternals = {
+  handle: { context: unknown } | null;
+  lib: {
+    contextEmbeddedTerminalScroll(context: unknown, handle: unknown, delta: number): void;
+  };
+};
+
 export class MimirTerminalRenderable extends EmbeddedTerminalRenderable {
   constructor(ctx: RenderContext, options: MimirTerminalOptions) {
     const { scrollbackBytes, ...rest } = options;
@@ -28,6 +39,28 @@ export class MimirTerminalRenderable extends EmbeddedTerminalRenderable {
       maxScrollback: scrollbackBytes ?? DEFAULT_SCROLLBACK,
       transparentBackground: false,
     });
+  }
+
+  /** Positive lines scroll toward the live screen, negative into history. */
+  scrollBy(lines: number): void {
+    if (lines === 0) return;
+    const internals = this as unknown as ScrollInternals;
+    if (!internals.handle) return;
+    internals.lib.contextEmbeddedTerminalScroll(internals.handle.context, internals.handle, Math.trunc(lines));
+    this.requestRender();
+  }
+
+  scrollPage(direction: 1 | -1): void {
+    const { visible } = this.getScroll();
+    this.scrollBy(direction * Math.max(1, visible - 1));
+  }
+
+  scrollToEdge(edge: "top" | "bottom"): void {
+    // `offset` is the distance from the live screen, and `total` includes the
+    // visible rows, so the furthest history position is total - visible.
+    const { offset, total, visible } = this.getScroll();
+    if (edge === "top") this.scrollBy(-Math.max(0, total - visible - offset));
+    else this.scrollBy(offset);
   }
 }
 
@@ -43,6 +76,8 @@ export interface TerminalPaneHandle {
   focus(): void;
   blur(): void;
   selectedText(): string | null;
+  scrollPage(direction: 1 | -1): void;
+  scrollToEdge(edge: "top" | "bottom"): void;
   /** Deliver a key the app already intercepted (e.g. unknown after a prefix). */
   sendKey(key: KeyEvent): void;
 }
@@ -79,6 +114,8 @@ export function TerminalPane({ session, active, scrollbackBytes, onResize, onRea
       focus: () => element.focus(),
       blur: () => element.blur(),
       selectedText: () => (element.hasSelection() ? element.getSelectedText() : null),
+      scrollPage: (direction) => element.scrollPage(direction),
+      scrollToEdge: (edge) => element.scrollToEdge(edge),
       sendKey: (key) => {
         element.handleKeyPress(key);
       },

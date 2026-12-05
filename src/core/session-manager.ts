@@ -23,6 +23,7 @@ export class SessionManager<T extends SessionRecord> {
 
   nextId(prefix = this.tabId): string {
     this.counter += 1;
+    while (this.items.has(`${prefix}-${this.counter}`)) this.counter += 1;
     return `${prefix}-${this.counter}`;
   }
 

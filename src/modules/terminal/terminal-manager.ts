@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { SessionManager } from "../../core/session-manager";
 import type { MimirConfig } from "../../core/config";
 import { resolveShell } from "../../services/process/probes";
@@ -45,6 +46,35 @@ export interface TerminalSnapshot {
   activePaneId: string | null;
   activeSessionId: string | null;
   paneCount: number;
+}
+
+/** Serialized layout: enough to rebuild the same workspace in a new process. */
+export interface PaneLayoutState {
+  kind: "pane";
+  paneId: string;
+  cwd: string;
+}
+
+export interface SplitLayoutState {
+  kind: "split";
+  axis: SplitAxis;
+  ratio: number;
+  first: LayoutState;
+  second: LayoutState;
+}
+
+export type LayoutState = PaneLayoutState | SplitLayoutState;
+
+export interface WorkspaceState {
+  version: 1;
+  layout: LayoutState;
+  activePaneId: string | null;
+}
+
+export interface OpenCommandOptions {
+  cwd?: string;
+  title?: string;
+  splitAxis?: SplitAxis;
 }
 
 interface TerminalRecord extends SessionRecord {
@@ -137,8 +167,12 @@ export class TerminalWorkspace {
 
   // --- sessions -----------------------------------------------------------
 
-  private spawnSession(cwd: string, size: { cols: number; rows: number }): string {
-    const shell = resolveShell(this.config.terminal);
+  private spawnSession(
+    cwd: string,
+    size: { cols: number; rows: number },
+    command?: { command: string; args: string[]; title?: string },
+  ): string {
+    const shell = command ?? resolveShell(this.config.terminal);
     const id = this.sessions.nextId();
     const runtime = new TerminalSession({
       id,
@@ -149,12 +183,19 @@ export class TerminalWorkspace {
       rows: Math.max(MIN_ROWS, size.rows),
       env: childEnv(),
     });
+    if (command?.title) runtime.title = command.title;
     this.runtimes.set(id, runtime);
     this.sessions.add({ id, tabId: "terminal", title: runtime.title, createdAt: runtime.startedAt });
     return id;
   }
 
-  createSession(options: { cwd?: string; splitAxis?: SplitAxis } = {}): PaneNode | null {
+  createSession(
+    options: {
+      cwd?: string;
+      splitAxis?: SplitAxis;
+      command?: { command: string; args: string[]; title?: string };
+    } = {},
+  ): PaneNode | null {
     const current = this.activePane();
     const currentSession = current ? this.runtimes.get(current.sessionId) : undefined;
     const cwd = options.cwd ?? currentSession?.currentCwd() ?? this.initialCwd;
@@ -166,7 +207,7 @@ export class TerminalWorkspace {
           ? { cols: base.cols, rows: Math.floor(base.rows / 2) }
           : base;
 
-    const sessionId = this.spawnSession(cwd, size);
+    const sessionId = this.spawnSession(cwd, size, options.command);
     const pane: PaneNode = { kind: "pane", paneId: this.nextPaneId(), sessionId };
 
     if (this.layout === null) {
@@ -187,6 +228,18 @@ export class TerminalWorkspace {
 
   splitActive(axis: SplitAxis): PaneNode | null {
     return this.createSession({ splitAxis: axis });
+  }
+
+  /**
+   * Run an external tool in a new pane: how Editor opens Neovim, for example.
+   * The tool gets a real PTY, exactly like a shell does.
+   */
+  openCommand(command: string, args: string[], options: OpenCommandOptions = {}): PaneNode | null {
+    return this.createSession({
+      cwd: options.cwd,
+      splitAxis: options.splitAxis ?? "row",
+      command: { command, args, title: options.title },
+    });
   }
 
   closePane(paneId?: string): void {
@@ -386,6 +439,89 @@ export class TerminalWorkspace {
     return false;
   }
 
+  // --- persistence --------------------------------------------------------
+
+  /** Snapshot the layout and every pane's live directory for a later restore. */
+  serialize(): WorkspaceState | null {
+    if (!this.layout) return null;
+    return {
+      version: 1,
+      layout: this.serializeNode(this.layout),
+      activePaneId: this.activePaneId,
+    };
+  }
+
+  private serializeNode(node: LayoutNode): LayoutState {
+    if (node.kind === "pane") {
+      return {
+        kind: "pane",
+        paneId: node.paneId,
+        cwd: this.runtimes.get(node.sessionId)?.currentCwd() ?? this.initialCwd,
+      };
+    }
+    return {
+      kind: "split",
+      axis: node.axis,
+      ratio: node.ratio,
+      first: this.serializeNode(node.first),
+      second: this.serializeNode(node.second),
+    };
+  }
+
+  /** Rebuild a saved layout. Sessions are new shells in the saved directories. */
+  restore(state: WorkspaceState): boolean {
+    if (this.disposed || !isWorkspaceState(state)) return false;
+
+    for (const runtime of this.runtimes.values()) runtime.dispose();
+    this.runtimes.clear();
+    this.sessions.removeAll();
+    this.paneSizes.clear();
+    this.layout = null;
+    this.activePaneId = null;
+
+    const layout = this.restoreNode(state.layout);
+    if (!layout) return false;
+
+    this.layout = layout;
+    const panes = flatten(layout);
+    const active = state.activePaneId ? panes.find((pane) => pane.paneId === state.activePaneId) : undefined;
+    this.activePaneId = active?.paneId ?? panes[0]?.paneId ?? null;
+    if (this.activePaneId) {
+      const session = findPane(layout, this.activePaneId);
+      if (session) this.sessions.setActive(session.sessionId);
+    }
+    this.emit();
+    return true;
+  }
+
+  private restoreNode(state: LayoutState): LayoutNode | null {
+    if (state.kind === "pane") {
+      const cwd = state.cwd && existsSync(state.cwd) ? state.cwd : this.initialCwd;
+      const sessionId = this.spawnSession(cwd, { cols: 80, rows: 24 });
+      const paneId = state.paneId || this.nextPaneId();
+      this.bumpCounters(paneId);
+      return { kind: "pane", paneId, sessionId };
+    }
+    const first = this.restoreNode(state.first);
+    const second = this.restoreNode(state.second);
+    if (!first) return second;
+    if (!second) return first;
+    return {
+      kind: "split",
+      splitId: this.nextSplitId(),
+      axis: state.axis === "row" ? "row" : "column",
+      ratio: clamp(Number(state.ratio) || 0.5, MIN_RATIO, MAX_RATIO),
+      first,
+      second,
+    };
+  }
+
+  /** Keep generated ids from colliding with ids adopted from a saved layout. */
+  private bumpCounters(paneId: string): void {
+    const match = /^pane-(\d+)$/.exec(paneId);
+    if (match) this.paneCounter = Math.max(this.paneCounter, Number(match[1]) || 0);
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -393,6 +529,32 @@ export class TerminalWorkspace {
     this.runtimes.clear();
     this.listeners.clear();
   }
+}
+
+/** Structural check for state read from disk. */
+export function isWorkspaceState(value: unknown): value is WorkspaceState {
+  const isState = (node: unknown, depth: number): node is LayoutState => {
+    if (depth > 32 || typeof node !== "object" || node === null) return false;
+    const candidate = node as Record<string, unknown>;
+    if (candidate.kind === "pane") {
+      return typeof candidate.paneId === "string" && typeof candidate.cwd === "string";
+    }
+    if (candidate.kind === "split") {
+      return (
+        (candidate.axis === "row" || candidate.axis === "column") &&
+        typeof candidate.ratio === "number" &&
+        isState(candidate.first, depth + 1) &&
+        isState(candidate.second, depth + 1)
+      );
+    }
+    return false;
+  };
+
+  if (typeof value !== "object" || value === null) return false;
+  const state = value as Record<string, unknown>;
+  if (state.version !== 1) return false;
+  if (state.activePaneId !== null && typeof state.activePaneId !== "string") return false;
+  return isState(state.layout, 0);
 }
 
 // --- layout helpers -------------------------------------------------------
