@@ -144,6 +144,7 @@ export function TerminalPane({ session, active, scrollbackBytes, onResize, onRea
     <box flexGrow={1} flexDirection="column" minWidth={1} minHeight={1}>
       <mimir-terminal
         ref={ref}
+        width="100%"
         flexGrow={1}
         flexBasis={0}
         minWidth={1}
