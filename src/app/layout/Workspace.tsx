@@ -6,6 +6,7 @@ import { TerminalView } from "../../modules/terminal/TerminalView";
 import { EditorView } from "../../modules/editor/EditorView";
 import { BrowserView } from "../../modules/browser/BrowserView";
 import { FilesView } from "../../modules/files/FilesView";
+import { MoviesView } from "../../modules/movies/MoviesView";
 import { NotesView } from "../../modules/notes/NotesView";
 import { NetworkView } from "../../modules/network/NetworkView";
 import { SystemView } from "../../modules/system/SystemView";
@@ -69,6 +70,9 @@ export function Workspace(props: WorkspaceProps) {
       </Layer>
       <Layer visible={activeTab === "network"}>
         <NetworkView active={activeTab === "network"} {...moduleProps} />
+      </Layer>
+      <Layer visible={activeTab === "movies"}>
+        <MoviesView active={activeTab === "movies"} {...moduleProps} />
       </Layer>
     </box>
   );

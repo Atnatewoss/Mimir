@@ -2,7 +2,7 @@
  * Tabs are working areas (tools). They are stable and ordered; sessions live
  * inside them. A tab never owns a process — see `session.ts`.
  */
-export type TabId = "terminal" | "editor" | "browser" | "notes" | "system" | "files" | "network";
+export type TabId = "terminal" | "editor" | "browser" | "notes" | "system" | "files" | "network" | "movies";
 
 export interface TabDefinition {
   readonly id: TabId;
@@ -17,6 +17,7 @@ export const TABS: readonly TabDefinition[] = [
   { id: "system", label: "System" },
   { id: "files", label: "Files" },
   { id: "network", label: "Network" },
+  { id: "movies", label: "Movies" },
 ];
 
 export const DEFAULT_TAB: TabId = "terminal";

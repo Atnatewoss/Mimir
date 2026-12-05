@@ -20,6 +20,7 @@ import {
   totalTraffic,
   type NetworkAdapter,
 } from "../src/services/network/sample";
+import { MOVIE_COLLECTIONS, missingMovieTools, planFlixCommand } from "../src/services/movies/flix";
 import { cpuPercentBetween, formatBytes, formatUptime, readCpuTimes, sampleSystem } from "../src/services/system/sample";
 
 function temporaryDirectory(prefix: string): string {
@@ -215,5 +216,42 @@ describe("network sampling", () => {
     const adapter = networkAdapter("eth0", 1024, 2048);
     expect(primaryAddress(adapter)).toBe("192.168.1.20/24");
     expect(totalTraffic(adapter)).toBe("↓ 1.0 KB  ↑ 2.0 KB");
+  });
+});
+
+describe("flix-cli integration", () => {
+  test("plans movie and series commands", () => {
+    const movie = planFlixCommand("Dune Part Two", false, "2", "1-3");
+    expect(movie.ok).toBe(true);
+    if (movie.ok) {
+      expect(movie.args).toEqual(["Dune Part Two"]);
+      expect(movie.preview).toBe('flix-cli "Dune Part Two"');
+    }
+
+    const series = planFlixCommand("Breaking Bad", true, "1", "3-6");
+    expect(series.ok).toBe(true);
+    if (series.ok) {
+      expect(series.args).toEqual(["Breaking Bad", "--season", "1", "--episodes", "3-6"]);
+      expect(series.preview).toBe('flix-cli "Breaking Bad" --season 1 --episodes 3-6');
+    }
+  });
+
+  test("rejects empty titles and malformed episode options", () => {
+    expect(planFlixCommand("  ", false, "", "")).toEqual({
+      ok: false,
+      error: "Type a title or choose one below.",
+    });
+    const badSeason = planFlixCommand("The Bear", true, "S2", "");
+    expect(badSeason.ok).toBe(false);
+    const badRange = planFlixCommand("The Bear", true, "2", "5-2");
+    expect(badRange.ok).toBe(false);
+    const badEpisodes = planFlixCommand("The Bear", true, "2", "two");
+    expect(badEpisodes.ok).toBe(false);
+  });
+
+  test("exposes modern, classic and television starting points", () => {
+    expect(MOVIE_COLLECTIONS.map((collection) => collection.label)).toEqual(["Modern", "Classics", "Television"]);
+    expect(MOVIE_COLLECTIONS[2]!.picks.every((pick) => pick.series)).toBe(true);
+    expect(missingMovieTools({ flixCli: true, mpv: false, fzf: false })).toEqual(["mpv", "fzf"]);
   });
 });

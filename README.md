@@ -15,9 +15,9 @@ stays opt-in.
   (`/proc`, `/sys`), the Browser reader around tinybrowser, and Files with
   image and video previews. Network shows interfaces and live throughput from
   the same local kernel state.
-- **Integrations** launch or drive real tools: Terminal (PTY + your shell) and
-  Editor (Neovim). Browser can hand a page to your desktop browser only when you
-  ask it to.
+- **Integrations** launch or drive real tools: Terminal (PTY + your shell),
+  Editor (Neovim) and Movies (flix-cli + fzf + mpv). Browser can hand a page to
+  your desktop browser only when you ask it to.
 
 | Tab | Kind | What actually runs |
 | --- | --- | --- |
@@ -28,6 +28,7 @@ stays opt-in.
 | System | native | `/proc`, `/sys`, `statfs` |
 | Files | native | device files, image previews, MP4/H.264 video, text previews |
 | Network | native | `/proc/net`, `/sys/class/net`, live interface throughput |
+| Movies | integration | flix-cli search, fzf picker, mpv playback |
 
 ## Browser
 
@@ -96,14 +97,32 @@ Sampling runs once a second only while the tab is visible. Other non-loopback
 interfaces, including virtual and container bridges, are listed below the active
 one. `Alt+7` opens Network; older configs gain the slot on load.
 
+## Movies
+
+Movies is a launcher around the real flix-cli flow, not another catalogue or
+player. Search any title, or use the Modern, Classics and Television shelves as
+starting points. For a series, open TV episode options to pass a season and an
+episode or range. `Enter` opens flix-cli in a terminal pane; its fzf picker
+chooses the result and **mpv** opens the stream in its own window. No other video
+engine is used.
+
+The tab checks for `flix-cli`, `mpv` and `fzf` and reports exactly what is
+missing; it will not pretend playback is available. Install flix-cli with
+`pipx install flix-cli` and install `mpv` and `fzf` through your package manager.
+flix-cli's upstream README marks the project as discontinued in favour of luffy;
+Mimir keeps the flix-cli integration because that is the requested tool.
+
+`Alt+8` opens Movies; older configs gain the slot on load.
+
 ## Requirements
 
 - Linux (process probes read `/proc`; the system tab reads `/sys`)
 - Bun 1.4 or newer
 - A shell (`zsh`, `bash` or `sh`)
-- For optional integrations: Neovim and `xdg-open` + a browser for the explicit
-  Firefox action. Missing tools are reported in the tab, not faked. Browser's
-  tinybrowser engine ships as a project dependency and needs no separate install.
+- For optional integrations: Neovim; `xdg-open` + a browser for the explicit
+  Firefox action; and `flix-cli`, `mpv` + `fzf` for Movies. Missing tools are
+  reported in the tab, not faked. Browser's tinybrowser engine ships as a project
+  dependency and needs no separate install.
 
 ## Run
 
@@ -140,7 +159,7 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+7` | Go to tab |
+| `Alt+1` … `Alt+8` | Go to tab |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Alt+P` | Command palette |
 | `Ctrl+N` | New terminal session (split beside the current one) |
@@ -212,7 +231,7 @@ files keep working.
     "help": "?",
     "sessionSwitcher": "alt+s",
     "commandPalette": "alt+p",
-    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7"]
+    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8"]
   },
   "browser": {
     "command": "xdg-open",
@@ -251,8 +270,8 @@ their own colors.
 ```
 src/app          Shell: state, tab bar, status bar, module layers, overlays
 src/core         Config, config checks, chords, keymap, prefix, session registry
-src/modules      terminal/ (PTY, layout, emulator view), browser/, files/, network/, and one directory per tab
-src/services     process (PTY, /proc), clipboard, config/state stores, browser engine, files, network, integrations
+src/modules      terminal/ (PTY, layout, emulator view), browser/, files/, network/, movies/, and one directory per tab
+src/services     process (PTY, /proc), clipboard, config/state stores, browser engine, files, network, movies, integrations
 src/types        Shared tab and session types
 test/            Unit tests and an in-process UI test
 ```
@@ -300,3 +319,5 @@ test/            Unit tests and an in-process UI test
   the system handler with `o`; inline video is limited to MP4/H.264.
 - An active internet speed/latency test. Network reports live interface
   throughput and link speed; it does not contact a remote server.
+- An in-app catalogue or embedded player for Movies. flix-cli owns the search
+  and fzf selection; mpv owns playback in its own window.
