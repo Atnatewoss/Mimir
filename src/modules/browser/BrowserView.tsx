@@ -1,7 +1,7 @@
 import type { ImageRenderable, InputRenderable, KeyEvent, MouseEvent, ScrollBoxRenderable } from "@opentui/core";
 import { useKeyboard, useTerminalDimensions } from "@opentui/react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ModuleProps } from "../../app/modules/types";
+import type { BrowserRequest, ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
 import { commandExists, openExternal } from "../../services/integrations/exec";
 import type { BrowserKeyInput, BrowserViewport } from "../../services/browser/backend";
@@ -104,7 +104,12 @@ function statusDetail(tab: BrowserTabView | null): string {
  * live raster of the page: click, scroll, and type into the document itself.
  * `v` switches to the readable text/link view.
  */
-export function BrowserView({ active, config, onNotice, onHelp }: ModuleProps) {
+interface BrowserViewProps extends ModuleProps {
+  request?: BrowserRequest | null;
+  onRequestHandled?: () => void;
+}
+
+export function BrowserView({ active, config, onNotice, onHelp, request, onRequestHandled }: BrowserViewProps) {
   const [browser] = useState(() => new BrowserWorkspace());
   const snapshot = useSyncExternalStore(browser.subscribe, browser.getSnapshot, browser.getSnapshot);
   const { width, height } = useTerminalDimensions();
@@ -132,6 +137,12 @@ export function BrowserView({ active, config, onNotice, onHelp }: ModuleProps) {
   useEffect(() => {
     if (active) void browser.ensureStarted();
   }, [active, browser]);
+
+  useEffect(() => {
+    if (!active || !request) return;
+    void browser.navigate(request.url);
+    onRequestHandled?.();
+  }, [active, browser, onRequestHandled, request?.id]);
 
   useEffect(() => () => browser.dispose(), [browser]);
 

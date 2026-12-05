@@ -15,7 +15,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <text fg={theme.fgStrong}>Global</text>
       <HintRow keys={formatChord(keys.nextTab)} label="next tab" />
       <HintRow keys={formatChord(keys.prevTab)} label="previous tab" />
-      <HintRow keys="Alt+1 … Alt+9" label="go to tab" />
+      <HintRow keys="Alt+1 … Alt+9, Alt+0" label="go to tab" />
       <HintRow keys={formatChord(keys.newSession)} label="new session" />
       <HintRow keys={formatChord(keys.closeSession)} label="close session" />
       <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
@@ -44,6 +44,8 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys="n" label="new note (Notes)" />
       <HintRow keys="e" label="open in your editor (Notes, Editor)" />
       <HintRow keys="l · r" label="weather location · refresh (System)" />
+      <HintRow keys="s · Shift+S" label="repos local parent · GitHub owner" />
+      <HintRow keys="p · d · f" label="repos PRs · diff · fork page" />
       <HintRow keys="Esc" label="leave the input field" />
       <box height={1} />
       <text fg={theme.fgStrong}>Browser (tinybrowser)</text>

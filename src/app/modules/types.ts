@@ -1,6 +1,11 @@
 import type { MimirConfig } from "../../core/config";
 import type { TerminalWorkspace } from "../../modules/terminal/terminal-manager";
 
+export interface BrowserRequest {
+  id: number;
+  url: string;
+}
+
 /**
  * Modules are either native (Mimir renders them) or integrations (Mimir
  * orchestrates an external tool). Both get the same small contract.
@@ -13,4 +18,6 @@ export interface ModuleProps {
   onNotice: (message: string) => void;
   onHelp: () => void;
   onOpenTerminal: () => void;
+  /** Switch to the Browser tab and navigate it to this URL. */
+  onOpenBrowser?: (url: string) => void;
 }

@@ -12,6 +12,7 @@ import {
 } from "../core/keyboard-manager";
 import type { TerminalPaneHandle } from "../modules/terminal/TerminalPane";
 import type { TerminalSessionView, TerminalWorkspace } from "../modules/terminal/terminal-manager";
+import type { BrowserRequest } from "./modules/types";
 import { copyText } from "../services/clipboard/clipboard";
 import { saveConfig } from "../services/config/store";
 import { deleteLayout, loadLayouts, saveLayout, type NamedLayout } from "../services/state/layout-store";
@@ -76,6 +77,8 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const snapshot = useSyncExternalStore(workspace.subscribe, workspace.getSnapshot, workspace.getSnapshot);
 
   const [activeTab, setActiveTab] = useState<TabId>("terminal");
+  const [browserRequest, setBrowserRequest] = useState<BrowserRequest | null>(null);
+  const browserRequestId = useRef(0);
   const [overlay, setOverlay] = useState<Overlay>({ kind: "none" });
   const [switcherIndex, setSwitcherIndex] = useState(0);
   const [prefixPending, setPrefixPending] = useState(false);
@@ -132,6 +135,19 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     setActiveTab(tab);
     setOverlay({ kind: "none" });
   }, []);
+
+  const openBrowser = useCallback(
+    (url: string) => {
+      const target = url.trim();
+      if (!target) return;
+      browserRequestId.current += 1;
+      setBrowserRequest({ id: browserRequestId.current, url: target });
+      selectTab("browser");
+    },
+    [selectTab],
+  );
+
+  const clearBrowserRequest = useCallback(() => setBrowserRequest(null), []);
 
   const stepTab = useCallback((delta: number) => {
     setActiveTab((current) => {
@@ -464,7 +480,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     const items: PaletteItem[] = TABS.map((tab, index) => ({
       id: `tab-${tab.id}`,
       label: `Go to ${tab.label}`,
-      hint: `Alt+${index + 1}`,
+      hint: index === 9 ? "Alt+0" : `Alt+${index + 1}`,
       run: () => selectTab(tab.id),
     }));
     items.push({
@@ -787,6 +803,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     network: "interfaces · live throughput",
     movies: "flix-cli · mpv",
     profile: "accounts · models · settings",
+    repos: "local checkouts · github",
   };
   const waiting = snapshot.sessions.filter((session) => session.attention !== "none").length;
   const right =
@@ -806,7 +823,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         ]
       : [
           { keys: formatChord(config.keyboard.help), label: "shortcuts" },
-          { keys: "Alt+1…9", label: "tabs" },
+          { keys: "Alt+1…0", label: "tabs" },
           { keys: formatChord(config.keyboard.quit), label: "quit" },
         ];
 
@@ -829,6 +846,9 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         onNotice={showNotice}
         onHelp={() => setOverlay({ kind: "help" })}
         onSelectTab={selectTab}
+        browserRequest={browserRequest}
+        onBrowserRequestHandled={clearBrowserRequest}
+        onOpenBrowser={openBrowser}
       />
       <StatusBar
         hints={hints}

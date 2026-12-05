@@ -11,7 +11,7 @@ export interface TabBarProps {
 
 export function TabBar({ activeTab, onSelect, attention }: TabBarProps) {
   const { width } = useTerminalDimensions();
-  const compact = width < 104;
+  const compact = width < 112;
   const narrow = width < 92;
 
   return (
@@ -21,6 +21,7 @@ export function TabBar({ activeTab, onSelect, attention }: TabBarProps) {
         <box width={2} />
         {TABS.map((tab, index) => {
           const active = tab.id === activeTab;
+          const number = index === 9 ? 0 : index + 1;
           return (
             <box
               key={tab.id}
@@ -33,22 +34,22 @@ export function TabBar({ activeTab, onSelect, attention }: TabBarProps) {
                 {narrow ? (
                   active ? (
                     <>
-                      <span fg={theme.accent}>{index + 1}</span> {tab.label}
+                      <span fg={theme.accent}>{number}</span> {tab.label}
                     </>
                   ) : (
-                    <span fg={theme.dim}>{index + 1}</span>
+                    <span fg={theme.dim}>{number}</span>
                   )
                 ) : compact ? (
                   active ? (
                     <>
-                      <span fg={theme.accent}>{index + 1}</span> {tab.label}
+                      <span fg={theme.accent}>{number}</span> {tab.label}
                     </>
                   ) : (
                     tab.label
                   )
                 ) : (
                   <>
-                    <span fg={active ? theme.accent : theme.dim}>{index + 1}</span> {tab.label}
+                    <span fg={active ? theme.accent : theme.dim}>{number}</span> {tab.label}
                   </>
                 )}
                 {attention?.[tab.id] ? <span fg={theme.accent}> ●</span> : null}

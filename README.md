@@ -16,6 +16,8 @@ stays opt-in.
   image and video previews. Network shows interfaces and live throughput from
   the same local kernel state. Profile inventories accounts, AI models and
   their detection settings.
+- **Repos** inventories local checkouts and GitHub repositories together,
+  recent first, with read-only git status, diffs, pull requests and a fork page.
 - **Integrations** launch or drive real tools: Terminal (PTY + your shell),
   Editor (Neovim) and Movies (flix-cli + fzf + mpv). Browser can hand a page to
   your desktop browser only when you ask it to.
@@ -31,6 +33,7 @@ stays opt-in.
 | Network | native | `/proc/net`, `/sys/class/net`, live interface throughput |
 | Movies | integration | flix-cli search, fzf picker, mpv playback |
 | Profile | native | local/remote account metadata, AI inventory, detection settings |
+| Repos | native | local git checkouts, `gh` repository and pull-request lists |
 
 ## Browser
 
@@ -169,6 +172,33 @@ off. The tab itself is native: no extra process is started except the short
 between Accounts, AI Models and Settings, or `1` / `2` / `3`. In a form, Enter
 moves to the next field, `Ctrl+S` saves and `Esc` cancels.
 
+## Repos
+
+Repos is a recent-first inventory of the repositories you already have. It
+does not clone or push anything; it reads the local checkout and the
+authenticated GitHub CLI, then hands repository and pull-request pages to
+Mimir's Browser tab.
+
+- `s` sets the **local parent** folder. Its immediate children are checked for
+  a `.git` directory (or worktree file); it does not recursively walk your
+  home directory. Each checkout shows its branch, dirty marker, ahead/behind
+  count, last commit, author, path and `origin` URL.
+- `Shift+S` sets a GitHub owner or organization. Leave it blank to use the
+  account already authenticated by `gh`.
+- `1` / `2` / `3` switch Local, Remote or All; All is sorted by most recent
+  activity across both. `/` filters names, paths, owners and languages, and
+  `r` refreshes. Results are cached for one minute.
+- `Enter` or `o` opens the selected repository on GitHub in Mimir's Browser.
+  `p` lists recent pull requests (open and closed), `d` shows a local working
+  tree diff, `f` opens GitHub's fork page, `y` copies the path or URL and `c`
+  copies the clone URL.
+- The local scan is read-only: no checkout, pull, fetch, push, fork or branch
+  mutation happens here. Creating a fork is deliberately left to GitHub's
+  fork page. Authentication stays in `gh`; Mimir never reads a token.
+
+The local parent and remote owner live in `repos.json` beside `config.json`.
+`Alt+0` opens Repos; older configs gain the slot on load.
+
 ## Requirements
 
 - Linux (process probes read `/proc`; the system tab reads `/sys`)
@@ -176,9 +206,9 @@ moves to the next field, `Ctrl+S` saves and `Esc` cancels.
 - A shell (`zsh`, `bash` or `sh`)
 - For optional integrations: Neovim; `xdg-open` + a browser for the explicit
   Firefox action; `flix-cli`, `mpv` + `fzf` for Movies; and `git`, `gh`,
-  Thunderbird or Ollama for the corresponding Profile detections. Missing tools
-  are reported in the tab, not faked. Browser's tinybrowser engine ships as a
-  project dependency and needs no separate install.
+  Thunderbird or Ollama for the corresponding Profile/Repos detections.
+  Missing tools are reported in the tab, not faked. Browser's tinybrowser
+  engine ships as a project dependency and needs no separate install.
 
 ## Run
 
@@ -205,6 +235,7 @@ the workspace layout to `$XDG_STATE_HOME/mimir/sessions.json`
 `layouts.json`. Manual accounts and detector settings live beside the config in
 `profiles.json` (mode `0600`).
 The optional weather location lives in `weather.json` beside it.
+The Repos local parent and GitHub owner live in `repos.json` beside it.
 
 Editing `config.json` while Mimir runs is picked up within a moment: chords,
 scrollback, browser/editor/notes settings and the theme all apply without a
@@ -217,7 +248,7 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+9` | Go to tab |
+| `Alt+1` … `Alt+9`, `Alt+0` | Go to tab |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Alt+P` | Command palette |
 | `Ctrl+N` | New terminal session (split beside the current one) |
@@ -289,7 +320,7 @@ files keep working.
     "help": "?",
     "sessionSwitcher": "alt+s",
     "commandPalette": "alt+p",
-    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8", "alt+9"]
+    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8", "alt+9", "alt+0"]
   },
   "browser": {
     "command": "xdg-open",
@@ -332,8 +363,8 @@ their own colors.
 ```
 src/app          Shell: state, tab bar, status bar, module layers, overlays
 src/core         Config, config checks, chords, keymap, prefix, session registry
-src/modules      terminal/ (PTY, layout, emulator view), browser/, files/, network/, movies/, profile/, and one directory per tab
-src/services     process (PTY, /proc), clipboard, config/state stores, browser engine, files, network, movies, profile, integrations
+src/modules      terminal/ (PTY, layout, emulator view), browser/, files/, network/, movies/, profile/, repos/, and one directory per tab
+src/services     process (PTY, /proc), clipboard, config/state stores, browser engine, files, network, movies, profile, repos, integrations
 src/types        Shared tab and session types
 test/            Unit tests and an in-process UI test
 ```

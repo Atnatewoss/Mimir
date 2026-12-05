@@ -10,8 +10,10 @@ import { MoviesView } from "../../modules/movies/MoviesView";
 import { NotesView } from "../../modules/notes/NotesView";
 import { NetworkView } from "../../modules/network/NetworkView";
 import { ProfileView } from "../../modules/profile/ProfileView";
+import { ReposView } from "../../modules/repos/ReposView";
 import { SystemView } from "../../modules/system/SystemView";
 import type { TabId } from "../../types/tab";
+import type { BrowserRequest } from "../modules/types";
 
 export interface WorkspaceProps {
   activeTab: TabId;
@@ -25,6 +27,9 @@ export interface WorkspaceProps {
   onNotice: (message: string) => void;
   onHelp: () => void;
   onSelectTab: (tab: TabId) => void;
+  browserRequest: BrowserRequest | null;
+  onBrowserRequestHandled: () => void;
+  onOpenBrowser: (url: string) => void;
 }
 
 const TAB_SLEEP_MS = 5 * 60_000;
@@ -94,6 +99,7 @@ export function Workspace(props: WorkspaceProps) {
     onNotice: props.onNotice,
     onHelp: props.onHelp,
     onOpenTerminal: () => props.onSelectTab("terminal"),
+    onOpenBrowser: props.onOpenBrowser,
   };
 
   return (
@@ -116,7 +122,12 @@ export function Workspace(props: WorkspaceProps) {
       ) : null}
       {mounted.has("browser") ? (
         <Layer visible={activeTab === "browser"}>
-          <BrowserView active={activeTab === "browser"} {...moduleProps} />
+          <BrowserView
+            active={activeTab === "browser"}
+            {...moduleProps}
+            request={props.browserRequest}
+            onRequestHandled={props.onBrowserRequestHandled}
+          />
         </Layer>
       ) : null}
       {mounted.has("files") ? (
@@ -147,6 +158,11 @@ export function Workspace(props: WorkspaceProps) {
       {mounted.has("profile") ? (
         <Layer visible={activeTab === "profile"}>
           <ProfileView active={activeTab === "profile"} {...moduleProps} />
+        </Layer>
+      ) : null}
+      {mounted.has("repos") ? (
+        <Layer visible={activeTab === "repos"}>
+          <ReposView active={activeTab === "repos"} {...moduleProps} />
         </Layer>
       ) : null}
     </box>
