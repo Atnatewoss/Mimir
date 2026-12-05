@@ -12,7 +12,8 @@ stays opt-in.
 ## Two kinds of tabs
 
 - **Native modules** render themselves: Notes (Markdown on disk), System
-  (`/proc`, `/sys`) and the Browser reader around tinybrowser.
+  (`/proc`, `/sys`), the Browser reader around tinybrowser, and Files with
+  image and video previews.
 - **Integrations** launch or drive real tools: Terminal (PTY + your shell) and
   Editor (Neovim). Browser can hand a page to your desktop browser only when you
   ask it to.
@@ -24,6 +25,7 @@ stays opt-in.
 | Browser | in-process engine | tinybrowser WASM, live raster viewport, clicks, wheel, typing |
 | Notes | native | Markdown files in one directory |
 | System | native | `/proc`, `/sys`, `statfs` |
+| Files | native | device files, image previews, MP4/H.264 video, text previews |
 
 ## Browser
 
@@ -59,6 +61,25 @@ drag-and-drop are not wired. Pages are read when
 pages are slower than in Firefox. The embedded fallback font covers Basic Latin,
 so some non-Latin text may render as missing glyphs. The page viewport is
 1280×760 CSS pixels and is fitted to the terminal area.
+
+## Files
+
+Files starts in your home directory and browses the real filesystem. `j` / `k`
+selects, `Enter` or `l` opens a folder (or hands a file to `xdg-open`), and `h`
+or `Backspace` goes to the parent. `H` jumps home and `R` goes to the filesystem
+root, so mounted disks and other devices are reachable from the same list.
+
+- Images (PNG, JPEG, WebP and GIF) render inline through OpenTUI's native image
+  node. MP4/H.264 video plays inline through the native video node; `Space`
+  pauses or resumes it and `m` toggles its audio track. Video previews are
+  unloaded when you leave the tab, so they do not keep playing in the background.
+- Text and source files show a bounded preview. PDFs, audio, archives and video
+  codecs the native decoder does not support stay as metadata; `o` opens them
+  with the desktop handler.
+- `/` filters the current folder, `.` shows hidden entries, `r` reloads, and `o`
+  opens the selection with `xdg-open`. Symlinks are marked with `@`.
+- `Alt+6` opens Files. Configs written before this tab existed are padded with
+  the missing default tab slot on load.
 
 ## Requirements
 
@@ -104,7 +125,7 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+5` | Go to tab |
+| `Alt+1` … `Alt+6` | Go to tab |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Alt+P` | Command palette |
 | `Ctrl+N` | New terminal session (split beside the current one) |
@@ -140,7 +161,7 @@ dropped. The prefix times out after 1.5 s.
 | --- | --- |
 | `/` | Focus the filter or search field |
 | `j` / `k` | Move through a list |
-| `Enter` | Open a file or address |
+| `Enter` | Open a file, folder or address |
 | `n` | New note (Notes) |
 | `e` | Open in your editor (Notes, Editor) |
 | `o` | Open in Firefox (Browser) |
@@ -176,7 +197,7 @@ files keep working.
     "help": "?",
     "sessionSwitcher": "alt+s",
     "commandPalette": "alt+p",
-    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5"]
+    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6"]
   },
   "browser": {
     "command": "xdg-open",
@@ -215,8 +236,8 @@ their own colors.
 ```
 src/app          Shell: state, tab bar, status bar, module layers, overlays
 src/core         Config, config checks, chords, keymap, prefix, session registry
-src/modules      terminal/ (PTY, layout, emulator view), browser/, and one directory per tab
-src/services     process (PTY, /proc), clipboard, config/state stores, browser engine, integrations
+src/modules      terminal/ (PTY, layout, emulator view), browser/, files/, and one directory per tab
+src/services     process (PTY, /proc), clipboard, config/state stores, browser engine, files, integrations
 src/types        Shared tab and session types
 test/            Unit tests and an in-process UI test
 ```
@@ -260,3 +281,5 @@ test/            Unit tests and an in-process UI test
 - Native text selection, file uploads, drag-and-drop and hover-only menus in the
   Browser viewport. Clicks, wheel scrolling, keyboard input and ordinary forms
   are supported; the reader view remains available for selectable text.
+- Inline PDF page rendering and audio playback in Files. PDFs and audio open in
+  the system handler with `o`; inline video is limited to MP4/H.264.

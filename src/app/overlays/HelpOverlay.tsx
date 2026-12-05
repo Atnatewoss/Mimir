@@ -15,7 +15,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <text fg={theme.fgStrong}>Global</text>
       <HintRow keys={formatChord(keys.nextTab)} label="next tab" />
       <HintRow keys={formatChord(keys.prevTab)} label="previous tab" />
-      <HintRow keys="Alt+1 … Alt+5" label="go to tab" />
+      <HintRow keys="Alt+1 … Alt+6" label="go to tab" />
       <HintRow keys={formatChord(keys.newSession)} label="new session" />
       <HintRow keys={formatChord(keys.closeSession)} label="close session" />
       <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
@@ -38,7 +38,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys={`${prefix} ?`} label="this overlay" />
       <box height={1} />
       <text fg={theme.fgStrong}>Modules</text>
-      <HintRow keys="/" label="filter or search (Editor, Browser)" />
+      <HintRow keys="/" label="filter or search (Editor, Browser, Files)" />
       <HintRow keys="j k" label="move through a list" />
       <HintRow keys="Enter" label="open the selection" />
       <HintRow keys="n" label="new note (Notes)" />
@@ -52,6 +52,9 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys="t w · [ ] · 1…9" label="new / close · switch browser tabs" />
       <HintRow keys="v · Shift+V" label="reader view · refresh viewport" />
       <box height={1} />
+      <text fg={theme.fgStrong}>Files</text>
+      <HintRow keys="j k · Enter" label="select · open folder or file" />
+      <HintRow keys="h H R · Space m" label="parent/home/root · play/sound" />
       <text fg={theme.dim}>? works outside the shell; inside a shell use {prefix} ?</text>
       <text fg={theme.dim}>Esc closes overlays, never your shell.</text>
     </OverlayFrame>

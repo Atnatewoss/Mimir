@@ -781,6 +781,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const moduleLabel: Record<string, string> = {
     editor: "neovim · project files",
     browser: "tinybrowser · interactive viewport",
+    files: "device files · media preview",
     notes: "markdown files",
     system: "/proc",
   };
@@ -802,7 +803,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         ]
       : [
           { keys: formatChord(config.keyboard.help), label: "shortcuts" },
-          { keys: "Alt+1…5", label: "tabs" },
+          { keys: "Alt+1…6", label: "tabs" },
           { keys: formatChord(config.keyboard.quit), label: "quit" },
         ];
 

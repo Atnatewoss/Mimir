@@ -71,7 +71,18 @@ describe("config", () => {
     expect(config.editor.command).toBe("auto");
     expect(config.notes.directory).toBe("auto");
     expect(config.keyboard.commandPalette).toBe("alt+p");
+    expect(config.keyboard.tabSlots).toHaveLength(6);
     expect(config.ui.theme).toBe("dark");
+  });
+
+  test("adds default slots for tabs a saved config predates", () => {
+    const config = normalizeConfig({ keyboard: { tabSlots: ["alt+1"] } });
+    expect(config.keyboard.tabSlots).toEqual(["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6"]);
+  });
+
+  test("keeps five saved tab slots and adds the new Files slot", () => {
+    const saved = ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5"];
+    expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual([...saved, "alt+6"]);
   });
 
   test("accepts only known theme names", () => {

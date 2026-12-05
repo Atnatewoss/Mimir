@@ -1,3 +1,5 @@
+import { TABS } from "../types/tab";
+
 /**
  * Mimir configuration shape and defaults.
  *
@@ -101,7 +103,7 @@ export const DEFAULT_CONFIG: MimirConfig = {
     sessionSwitcher: "alt+s",
     commandPalette: "alt+p",
     toggleTheme: "alt+t",
-    tabSlots: ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5"],
+    tabSlots: ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6"],
   },
   browser: {
     command: "xdg-open",
@@ -176,7 +178,12 @@ export function normalizeConfig(raw: unknown): MimirConfig {
   const ui = isRecord(root.ui) ? root.ui : {};
   const defaults = DEFAULT_CONFIG;
 
-  const slots = strList(keyboard.tabSlots, defaults.keyboard.tabSlots);
+  const slots = [...strList(keyboard.tabSlots, defaults.keyboard.tabSlots)];
+  // New tabs keep their default shortcut even when the config predates them.
+  for (let index = slots.length; index < TABS.length; index += 1) {
+    const fallback = defaults.keyboard.tabSlots[index] ?? `alt+${index + 1}`;
+    if (!slots.includes(fallback)) slots.push(fallback);
+  }
 
   return {
     terminal: {

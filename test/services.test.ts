@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { listProjectFiles } from "../src/services/editor/project-files";
 import { editorThemeArgs, editorThemePath, isVimEditor } from "../src/services/editor/theme";
+import { classifyFile, displayPath, formatFileSize, listDirectory, parentDirectory, readTextPreview } from "../src/services/files/files";
 import { createNote, listNotes, notePreview, readNote } from "../src/services/notes/notes";
 import { cpuPercentBetween, formatBytes, formatUptime, readCpuTimes, sampleSystem } from "../src/services/system/sample";
 
@@ -49,6 +50,34 @@ describe("project files", () => {
     expect(files).toContain("README.md");
     expect(files).toContain(join("src", "index.ts"));
     expect(files.some((file) => file.includes("node_modules"))).toBe(false);
+  });
+});
+
+describe("files", () => {
+  test("lists folders first, filters hidden files and classifies media", () => {
+    const root = temporaryDirectory("mimir-device-");
+    mkdirSync(join(root, "pictures"));
+    writeFileSync(join(root, "notes.txt"), "hello\nworld\n");
+    writeFileSync(join(root, "clip.mp4"), "not really a video");
+    writeFileSync(join(root, "image.png"), "not really an image");
+    writeFileSync(join(root, "data.bin"), Buffer.from([0, 1, 2, 255]));
+    writeFileSync(join(root, ".hidden"), "secret");
+
+    const listing = listDirectory(root);
+    expect(listing.error).toBeNull();
+    expect(listing.entries[0]!.isDirectory).toBe(true);
+    expect(listing.entries.map((entry) => entry.name)).toEqual(["pictures", "clip.mp4", "data.bin", "image.png", "notes.txt"]);
+    expect(listing.entries.some((entry) => entry.hidden)).toBe(false);
+    expect(listDirectory(root, true).entries.some((entry) => entry.name === ".hidden")).toBe(true);
+
+    expect(classifyFile(join(root, "clip.mp4"))).toBe("video");
+    expect(classifyFile(join(root, "image.png"))).toBe("image");
+    expect(classifyFile(join(root, "notes.txt"))).toBe("text");
+    expect(classifyFile(join(root, "data.bin"))).toBe("other");
+    expect(readTextPreview(join(root, "notes.txt"))).toContain("world");
+    expect(parentDirectory("/")).toBeNull();
+    expect(displayPath("/home/ada/notes", "/home/ada")).toBe("~/notes");
+    expect(formatFileSize(1024)).toBe("1.0 KB");
   });
 });
 
