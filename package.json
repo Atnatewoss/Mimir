@@ -10,7 +10,9 @@
   "scripts": {
     "dev": "bun run src/index.tsx",
     "start": "bun run src/index.tsx",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "build": "bun build src/index.tsx --compile --outfile dist/mimir"
   },
   "dependencies": {
     "@opentui/core": "^0.9.13",

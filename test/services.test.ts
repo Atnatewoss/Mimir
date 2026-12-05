@@ -1,0 +1,77 @@
+import { describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { listProjectFiles } from "../src/services/editor/project-files";
+import { createNote, listNotes, notePreview, readNote } from "../src/services/notes/notes";
+import { cpuPercentBetween, formatBytes, formatUptime, readCpuTimes, sampleSystem } from "../src/services/system/sample";
+
+function temporaryDirectory(prefix: string): string {
+  return mkdtempSync(join(tmpdir(), prefix));
+}
+
+describe("notes", () => {
+  test("creates, lists and previews markdown files", () => {
+    const directory = temporaryDirectory("mimir-notes-");
+    const first = createNote(directory, "First Note");
+    const second = createNote(directory, "First Note");
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+    expect(first!.path).not.toBe(second!.path);
+    expect(readFileSync(first!.path, "utf8")).toContain("# First Note");
+
+    const listed = listNotes(directory);
+    expect(listed.map((note) => note.path).sort()).toEqual([first!.path, second!.path].sort());
+
+    writeFileSync(second!.path, "# Second\n\nbody");
+    expect(notePreview(second!.path)).toContain("body");
+    expect(readNote(second!.path)).toContain("# Second");
+  });
+
+  test("uses the configured directory", () => {
+    const directory = temporaryDirectory("mimir-notes-dir-");
+    createNote(directory, "There");
+    expect(listNotes(directory)).toHaveLength(1);
+  });
+});
+
+describe("project files", () => {
+  test("walks a directory without node_modules", () => {
+    const root = temporaryDirectory("mimir-files-");
+    writeFileSync(join(root, "README.md"), "hi");
+    mkdirSync(join(root, "src"));
+    writeFileSync(join(root, "src", "index.ts"), "");
+    mkdirSync(join(root, "node_modules"));
+    writeFileSync(join(root, "node_modules", "ignored.js"), "");
+
+    const files = listProjectFiles(root);
+    expect(files).toContain("README.md");
+    expect(files).toContain(join("src", "index.ts"));
+    expect(files.some((file) => file.includes("node_modules"))).toBe(false);
+  });
+});
+
+describe("system sampling", () => {
+  test("reads real values from /proc", () => {
+    const sample = sampleSystem(42);
+    expect(sample.memoryTotal).toBeGreaterThan(0);
+    expect(sample.cpuCount).toBeGreaterThanOrEqual(1);
+    expect(sample.load).toHaveLength(3);
+    expect(sample.uptimeSeconds).toBeGreaterThan(0);
+    expect(sample.diskTotal).toBeGreaterThan(0);
+  });
+
+  test("computes cpu percentages from ticks", () => {
+    expect(cpuPercentBetween({ idle: 100, busy: 100 }, { idle: 150, busy: 150 })).toBe(50);
+    expect(cpuPercentBetween({ idle: 100, busy: 100 }, { idle: 200, busy: 100 })).toBe(0);
+    const times = readCpuTimes();
+    expect(times === null || times.idle >= 0).toBe(true);
+  });
+
+  test("formats bytes and uptime", () => {
+    expect(formatBytes(1024 * 1024)).toBe("1.0 M");
+    expect(formatBytes(0)).toBe("0 B");
+    expect(formatUptime(3661)).toBe("1h 1m");
+    expect(formatUptime(90061)).toBe("1d 1h");
+  });
+});
