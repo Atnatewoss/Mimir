@@ -28,10 +28,9 @@ export class PtyProcess {
   constructor(
     private readonly proc: SpawnedProcess,
     private readonly terminal: Bun.Terminal,
-    options: PtyOptions,
+    private readonly options: PtyOptions,
   ) {
     this.pid = proc.pid;
-    void options;
   }
 
   static spawn(options: PtyOptions): PtyProcess {
@@ -74,6 +73,7 @@ export class PtyProcess {
     if (this.exited) return;
     this.exited = true;
     this.exitCode = code;
+    this.options.onExit?.(code);
   }
 
   get isExited(): boolean {

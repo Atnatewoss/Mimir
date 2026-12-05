@@ -200,6 +200,16 @@ export class TerminalWorkspace {
     this.attention.delete(id);
     // Record attention without touching the pane's own output path.
     runtime.onActivity((data) => this.noteActivity(id, data));
+    // `exit` (or any command pane finishing) closes its own pane instead of
+    // leaving a dead screen behind. Defer until the PTY callback has returned;
+    // closePane disposes the same runtime.
+    runtime.onExit(() => {
+      queueMicrotask(() => {
+        if (this.runtimes.get(id) !== runtime) return;
+        const pane = this.layout ? flatten(this.layout).find((entry) => entry.sessionId === id) : null;
+        if (pane) this.closePane(pane.paneId);
+      });
+    });
     this.runtimes.set(id, runtime);
     this.sessions.add({ id, tabId: "terminal", title: runtime.title, createdAt: runtime.startedAt });
     return id;
