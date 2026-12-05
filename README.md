@@ -3,26 +3,56 @@
 A minimal, keyboard-first terminal workspace for Linux. Built with Bun,
 TypeScript and [OpenTUI](https://github.com/sst/opentui).
 
-The first milestone is the **Terminal** tab: a real PTY-backed shell with
-multiple sessions and splits. The other tabs are deliberate, clearly marked
-placeholders.
+Mimir is a **TUI workspace, not a terminal emulator**. It orchestrates tools you
+already use: shells and Neovim run in real PTYs, videos play in mpv, pages open
+in your browser. Mimir owns the workspace, the navigation and the state; it does
+not pretend to render a browser engine or a video decoder into terminal cells.
+
+## Two kinds of tabs
+
+- **Native modules** render themselves: Notes (Markdown on disk) and System
+  (`/proc`, `/sys`).
+- **Integrations** launch or drive real tools: Terminal (PTY + your shell),
+  Editor (Neovim), Browser (your default browser), YouTube (`yt-dlp` + `mpv`).
+
+| Tab | Kind | What actually runs |
+| --- | --- | --- |
+| Terminal | native UI, real PTY | zsh/bash, splits, sessions |
+| Editor | integration | Neovim, opened in a terminal pane |
+| Browser | integration | `xdg-open` and your default browser |
+| YouTube | integration | `yt-dlp` search, mpv playback |
+| Notes | native | Markdown files in one directory |
+| System | native | `/proc`, `/sys`, `statfs` |
 
 ## Requirements
 
-- Linux (the process probes read `/proc`)
+- Linux (process probes read `/proc`; the system tab reads `/sys`)
 - Bun 1.4 or newer
 - A shell (`zsh`, `bash` or `sh`)
+- For integrations, whichever tools you want: Neovim, `xdg-open` + a browser,
+  `yt-dlp` and `mpv`. Missing tools are reported in the tab, not faked.
 
 ## Run
 
 ```sh
 bun install
-bun run start        # or: bun run dev
+bun run start          # or: bun run dev
+bun test
 bun run typecheck
+bun run build          # dist/mimir, a standalone binary
+```
+
+```sh
+mimir                  # restore the last layout
+mimir --fresh          # start with one clean shell
+mimir --check-config   # validate chords and print the config path
+mimir --help
 ```
 
 Mimir creates its config on first start at
-`$XDG_CONFIG_HOME/mimir/config.json` (`~/.config/mimir/config.json`).
+`$XDG_CONFIG_HOME/mimir/config.json` (`~/.config/mimir/config.json`) and saves
+the workspace layout to `$XDG_STATE_HOME/mimir/sessions.json`
+(`~/.local/state/mimir/sessions.json`).
 
 ## Keys
 
@@ -32,13 +62,14 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 | --- | --- |
 | `Alt+1` … `Alt+6` | Go to tab |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
+| `Alt+P` | Command palette |
 | `Ctrl+N` | New session (split beside the current one) |
 | `Alt+W` | Close session (asks first if a process is running) |
 | `Alt+C` | Copy the mouse selection |
 | `Alt+S` | Session switcher |
 | `Alt+Q` | Quit Mimir |
 | `?` | Shortcuts overlay (outside the shell; inside use `Ctrl+W ?`) |
-| `Esc` | Close an overlay, dismiss the first-run hint |
+| `Esc` | Close an overlay or leave an input field |
 
 `Ctrl+W` is a prefix, so it is never passed to the shell as kill-word:
 
@@ -47,6 +78,8 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 | `Ctrl+W S` / `Ctrl+W V` | Split horizontally / vertically |
 | `Ctrl+W H J K L` | Focus pane left / down / up / right |
 | `Ctrl+W Shift+H J K L` | Resize the active pane |
+| `Ctrl+W [ / ]` | Scroll history by a page (the wheel works too) |
+| `Ctrl+W g` / `Ctrl+W Shift+G` | Oldest / newest line |
 | `Ctrl+W N` / `Ctrl+W P` | Next / previous session |
 | `Ctrl+W W` | Session switcher |
 | `Ctrl+W R` | Rename session |
@@ -56,8 +89,25 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 Anything unknown after the prefix is forwarded to the shell instead of being
 dropped. The prefix times out after 1.5 s.
 
-`Ctrl+C` reaches the shell. Use `Alt+Q` (or `Ctrl+W Q`) rather than `Ctrl+C` to
-close Mimir.
+### Inside modules
+
+| Keys | Action |
+| --- | --- |
+| `/` | Focus the filter or search field |
+| `j` / `k` | Move through a list |
+| `Enter` | Open a file, play a video, open an address |
+| `n` | New note (Notes) |
+| `e` | Open in your editor (Notes, Editor) |
+| `a` | Add to the queue (YouTube) |
+| `Shift+P` | Play the next queued video (YouTube) |
+| `o` | Open the selected video in the browser (YouTube) |
+
+### Kitty keyboard protocol
+
+Mimir enables the kitty keyboard protocol when the terminal supports it, so
+shifted chords arrive distinctly. Without it, `Ctrl+Shift+C` is reported as
+`Ctrl+C`, which is why the defaults use `Alt+C` and `Alt+W` rather than shifted
+letters. `--check-config` warns about chords that need the protocol.
 
 ## Configuration
 
@@ -82,57 +132,57 @@ files keep working.
     "quit": "alt+q",
     "help": "?",
     "sessionSwitcher": "alt+s",
+    "commandPalette": "alt+p",
     "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6"]
   },
-  "ui": {
-    "targetFps": 30,
-    "hintsDismissed": false
-  }
+  "browser": {
+    "command": "xdg-open",
+    "bookmarks": [
+      { "title": "GitHub", "url": "https://github.com" },
+      { "title": "MDN", "url": "https://developer.mozilla.org" }
+    ]
+  },
+  "editor": { "command": "auto", "root": "auto" },
+  "notes": { "directory": "auto" },
+  "ui": { "targetFps": 30, "hintsDismissed": false }
 }
 ```
 
-Chords are written `ctrl+shift+letter`, `alt+letter` or a single character.
+`editor.command: "auto"` uses `$EDITOR`, then `nvim`, `vim`, `nano`, `vi`.
+`editor.root: "auto"` is the directory Mimir was started from.
+`notes.directory: "auto"` is `$XDG_DATA_HOME/mimir/notes`.
 
-`closeSession` defaults to `Alt+W` rather than `Ctrl+Shift+W`, and
-`copySelection` defaults to `Alt+C` rather than `Ctrl+Shift+C`: in terminals
-without the kitty keyboard protocol, shifted letters are reported without the
-shift, so `Ctrl+Shift+W` becomes the `Ctrl+W` prefix and `Ctrl+Shift+C` becomes
-`Ctrl+C` (an interrupt). Configure the shifted chords if your terminal supports
-the kitty protocol.
-
-## Layout
+## Architecture
 
 ```
-src/app          Shell: App state, tab bar, status bar, workspace layers, overlays
-src/core         Config, chord parsing, keymap, prefix controller, session registry
-src/modules      terminal/ (PTY sessions, layout tree, terminal view) + tab placeholders
-src/services     process (PTY, /proc probes), clipboard, config store
+src/app          Shell: state, tab bar, status bar, module layers, overlays
+src/core         Config, config checks, chords, keymap, prefix, session registry
+src/modules      terminal/ (PTY, layout, emulator view) + one directory per tab
+src/services     process (PTY, /proc), clipboard, config/state stores, integrations
 src/types        Shared tab and session types
+test/            Unit tests and an in-process UI test
 ```
-
-## Terminal implementation
-
-OpenTUI ships a Ghostty-backed VT parser (`EmbeddedTerminalRenderable`) as a
-screen component. It is a screen, not a process. Mimir pairs it with a real PTY
-from Bun (`Bun.spawn` with `terminal`): bytes from the shell are written into
-the emulator, and keys the app does not claim are written back to the PTY.
-
-Terminal apps are not embedded as OpenTUI components — the terminal tab itself is
-the embedded terminal.
 
 - Sessions live in the workspace, not in a tab view, so tab switches preserve
   scrollback and layout.
-- All tab views stay mounted; only visibility changes.
-- The single-pane view draws no border; split panes get titled frames.
-- Resizing moves the nearest matching divider (clamped to 15–85%).
+- All tab views stay mounted; only visibility changes, so searches and selections
+  survive a glance at another tab.
+- The layout is saved (debounced) and restored on start; `--fresh` skips it.
+  Only structure and directories are stored, never command output.
+- A single pane draws no border; split panes get titled frames.
 - "Active work" is detected from `/proc/<pid>/task/<pid>/children`, ignoring
-  zombies, and only when you ask to close something — there is no polling.
-- Quitting or receiving `SIGTERM`/`SIGINT`/`SIGHUP` disposes every PTY, so no
-  shells are left behind.
-- Clipboard writes try `wl-copy`, then `xclip`, then OSC 52.
+  zombies, and only when you ask to close something — there is no idle polling.
+- The System module samples once a second and only while its tab is visible.
+- Quitting, `SIGTERM`, `SIGINT`, `SIGHUP`, or even `SIGKILL` closes every PTY, so
+  no shells are left behind.
+- Clipboard writes try `wl-copy`, then `xclip`, then OSC 52. Clipboard tools stay
+  resident while they own the selection, so Mimir does not wait for them to exit.
 
 ## Not implemented yet
 
-Editor, Browser, YouTube, Notes and System are placeholders that say so. There is
-no file manager, plugin system, remote sessions or persistence of sessions across
-restarts.
+- Attention routing (per-pane "finished" badges, desktop notifications).
+- Named project layouts and attaching a second Mimir to a running one.
+- Editing notes inside Mimir (they open in your editor) and in-app config editing.
+- Light theme and per-project configuration.
+- In-TUI YouTube playback controls: mpv owns its window and its own keys; Mimir
+  shows what is playing.
