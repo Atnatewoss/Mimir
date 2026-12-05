@@ -19,8 +19,8 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys={formatChord(keys.newSession)} label="new session" />
       <HintRow keys={formatChord(keys.closeSession)} label="close session" />
       <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
-      <HintRow keys={formatChord(keys.commandPalette)} label="command palette (layouts, theme)" />
-      <HintRow keys={formatChord(keys.toggleTheme)} label="dark / light theme" />
+      <HintRow keys={formatChord(keys.commandPalette)} label="command palette (layouts, themes)" />
+      <HintRow keys={formatChord(keys.toggleTheme)} label="cycle themes" />
       <HintRow keys={formatChord(keys.copySelection)} label="copy selection" />
       <HintRow keys={formatChord(keys.quit)} label="quit mimir" />
       <box height={1} />
@@ -35,6 +35,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys={`${prefix} W`} label="session switcher" />
       <HintRow keys={`${prefix} R`} label="rename session" />
       <HintRow keys={`${prefix} Q`} label="close pane" />
+      <HintRow keys="exit" label="close the shell's pane" />
       <HintRow keys={`${prefix} ?`} label="this overlay" />
       <box height={1} />
       <text fg={theme.fgStrong}>Modules</text>
@@ -50,7 +51,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <box height={1} />
       <text fg={theme.fgStrong}>Browser (tinybrowser)</text>
       <HintRow keys="click · wheel · type" label="operate the page (f focuses keys)" />
-      <HintRow keys="Esc · u / · Ctrl+L" label="browser controls · address" />
+      <HintRow keys="Esc · u / · Ctrl+L" label="browser controls · address bar" />
       <HintRow keys="h l · r · o" label="back / forward · reload · Firefox" />
       <HintRow keys="t w · [ ] · 1…9" label="new / close · switch browser tabs" />
       <HintRow keys="v · Shift+V" label="reader view · refresh viewport" />

@@ -44,6 +44,10 @@ while the tab is visible. The engine receives trusted pointer, wheel, hover,
 double-click, keyboard and text input, so links, buttons, form fields and
 ordinary page widgets work.
 
+Above the page, the native chrome has a browser tab strip, back, forward, reload
+and home buttons, and an address bar with the current scheme's security marker.
+The start screen is a grid of quick links; `t` opens another tab from the strip.
+
 - Click the page to focus it, or press `f`. Keys then go to the page; `Esc`
   returns to Mimir's browser controls. `Ctrl+L` always opens the address bar.
 - The wheel scrolls the page and input is followed by an immediate re-render.
@@ -130,7 +134,11 @@ engine is used.
 
 The tab checks for `flix-cli`, `mpv` and `fzf` and reports exactly what is
 missing; it will not pretend playback is available. Install flix-cli with
-`pipx install flix-cli` and install `mpv` and `fzf` through your package manager.
+`pipx install flix-cli`; on Debian/Ubuntu, install the other two with
+`sudo apt install mpv fzf` (or use your distribution's package names). The tab
+re-checks the tools when it becomes active, so no restart is needed after an
+install. The selected shelf card is a preview; `Enter` or the **PLAY** button
+starts the search.
 flix-cli's upstream README marks the project as discontinued in favour of luffy;
 Mimir keeps the flix-cli integration because that is the requested tool.
 
@@ -256,7 +264,7 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 | `Alt+C` | Copy the mouse selection |
 | `Alt+S` | Session switcher |
 | `Alt+Q` | Quit Mimir |
-| `Alt+T` | Switch between the dark and light theme |
+| `Alt+T` | Cycle through all installed themes |
 | `?` | Shortcuts overlay (outside the shell; inside use `Ctrl+W ?`) |
 | `Esc` | Close an overlay or leave an input field |
 
@@ -343,7 +351,11 @@ files keep working.
 }
 ```
 
-`ui.theme` is `"dark"` or `"light"`; `Alt+T` flips it and saves the choice.
+`ui.theme` is any built-in theme id or a plugin theme id; `Alt+T` cycles the
+installed themes and saves the choice. Built-ins include `dark`, `light`, `nord`,
+`gruvbox`, `catppuccin`, `tokyo-night`, `solarized-dark`, `solarized-light`,
+`dracula`, `rose-pine`, `monokai`, `everforest`, `one-dark`, `ayu`,
+`catppuccin-latte`, `github-dark` and `github-light`.
 Browser's `command` is used only for the explicit `o` action.
 
 Browser tabs, page history, `sessionStorage` and the shared cookie jar live in
@@ -398,7 +410,16 @@ test/            Unit tests and an in-process UI test
   the PTY byte stream — no timers, no polling.
 - The palette saves the current pane tree and its directories under a name, and
   loads or deletes named layouts. `mimir --layout <name>` starts from one.
-- `ui.theme` picks a dark or light palette; `Alt+T` switches and persists it.
+- `ui.theme` picks any installed palette; `Alt+T` cycles and persists it.
+- Themes are data, not components. The built-ins live in `src/app/theme.ts`;
+  extra themes are JSON files in `$XDG_CONFIG_HOME/mimir/themes/`. Each file is
+  `{ "id": "ember", "name": "Ember", "dark": true, "colors": { "accent": "#ff8a5c" } }`.
+  `colors` may contain any subset of the palette keys (`bg`, `surface`,
+  `surfaceSoft`, `fg`, `fgStrong`, `muted`, `dim`, `border`, `borderActive`,
+  `accent`, `accentSoft`, `danger`); omitted keys inherit the built-in dark or
+  light base selected by `dark`. Files are loaded at startup, and ids that
+  collide with a built-in are ignored. `Alt+T` and the command palette include
+  every loaded theme.
 - The config file is watched; changes apply without a restart.
 
 ## Not implemented yet
