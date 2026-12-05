@@ -1,0 +1,281 @@
+import { describe, expect, test } from "bun:test";
+import { BrowserWorkspace } from "../src/modules/browser/browser-workspace";
+import type {
+  BrowserBackend,
+  BrowserPage,
+  BrowserPageHandle,
+  StorageState,
+  TabState,
+} from "../src/services/browser/backend";
+import { loadBrowserState, saveBrowserState, type SavedBrowserState } from "../src/services/browser/state-store";
+import { mkdtempSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+function tabState(url: string): TabState {
+  return {
+    url,
+    history: [{ tag: "remote", val: url }],
+    historyIndex: 0,
+    sessionStorage: [],
+  };
+}
+
+function pageFor(url: string): BrowserPage {
+  return {
+    url,
+    title: `Page ${url}`,
+    text: `Readable text for ${url}`,
+    links: [{ index: 0, text: "Next", url: `${url.replace(/\/$/, "")}/next` }],
+    canGoBack: false,
+    canGoForward: false,
+    httpStatus: 200,
+    accessibility: { nodes: 12, truncated: false },
+    textTruncated: false,
+    navigation: { ok: true, reason: "load" },
+  };
+}
+
+const EMPTY_STORAGE: StorageState = { cookies: [], origins: [] };
+
+class FakePage implements BrowserPageHandle {
+  state = tabState("about:blank");
+  restored = 0;
+  disposed = false;
+  viewport: { width: number; height: number } | null = null;
+  clickAt: { x: number; y: number; button: number } | null = null;
+  wheelAt: { x: number; y: number; deltaX: number; deltaY: number } | null = null;
+  keySent = "";
+  textSent = "";
+  constructor(readonly backend: FakeBackend) {}
+
+  async goto(url: string): Promise<BrowserPage> {
+    this.state = tabState(url);
+    return pageFor(url);
+  }
+
+  async restore(state: TabState): Promise<BrowserPage> {
+    this.restored += 1;
+    this.state = state;
+    return pageFor(state.url);
+  }
+
+  async back(): Promise<BrowserPage> {
+    return pageFor(this.state.url);
+  }
+
+  async forward(): Promise<BrowserPage> {
+    return pageFor(this.state.url);
+  }
+
+  async reload(): Promise<BrowserPage> {
+    return pageFor(this.state.url);
+  }
+
+  importState(state: TabState): void {
+    this.state = state;
+  }
+
+  exportState(): TabState {
+    return this.state;
+  }
+
+  setViewport(viewport: { width: number; height: number }): void {
+    this.viewport = viewport;
+  }
+
+  click(x: number, y: number, options: { button?: number } = {}): void {
+    this.clickAt = { x, y, button: options.button ?? 0 };
+  }
+
+  move(_x: number, _y: number): void {}
+
+  wheel(x: number, y: number, deltaX: number, deltaY: number): void {
+    this.wheelAt = { x, y, deltaX, deltaY };
+  }
+
+  key(input: { key: string }): void {
+    this.keySent += input.key;
+  }
+
+  typeText(text: string): void {
+    this.textSent += text;
+  }
+
+  async settle(): Promise<BrowserPage> {
+    return pageFor(this.state.url);
+  }
+
+  async screenshot(): Promise<Uint8Array> {
+    return new Uint8Array([137, 80, 78, 71]);
+  }
+
+  dispose(): void {
+    this.disposed = true;
+  }
+}
+
+class FakeBackend implements BrowserBackend {
+  readonly pages: FakePage[] = [];
+  storage = EMPTY_STORAGE;
+  disposed = false;
+
+  createPage(): BrowserPageHandle {
+    const page = new FakePage(this);
+    this.pages.push(page);
+    return page;
+  }
+
+  exportStorage(): StorageState {
+    return this.storage;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+  }
+}
+
+describe("browser workspace", () => {
+  test("keeps independent page sessions while tabs are hidden", async () => {
+    const backend = new FakeBackend();
+    const snapshots: SavedBrowserState[] = [];
+    const browser = new BrowserWorkspace({
+      createBackend: async () => backend,
+      loadState: () => null,
+      saveState: (state) => {
+        snapshots.push(state);
+      },
+    });
+
+    try {
+      await browser.ensureStarted();
+      expect(browser.getSnapshot().tabs).toHaveLength(1);
+
+      expect(await browser.navigate("example.com")).toBe(true);
+      const first = browser.getSnapshot().tabs[0]!;
+      expect(first.title).toBe("Page https://example.com");
+      expect(first.accessibilityNodes).toBe(12);
+
+      expect(await browser.newTab()).toBe(true);
+      expect(await browser.navigate("https://news.example/")).toBe(true);
+      const second = browser.getSnapshot().tabs.find((tab) => tab.active)!;
+      expect(second.title).toBe("Page https://news.example/");
+
+      await browser.activateTab(first.id);
+      expect(browser.getSnapshot().tabs.find((tab) => tab.active)?.title).toBe("Page https://example.com");
+      expect(browser.getSnapshot().tabs).toHaveLength(2);
+      expect(backend.pages).toHaveLength(2);
+      expect(backend.pages[0]!.disposed).toBe(false);
+
+      expect(browser.getSnapshot().visual).toBe(true);
+      browser.click(40, 30);
+      browser.wheel(20, 10, 0, 120);
+      browser.sendKey({ key: "a" });
+      browser.typeText("bc");
+      expect(backend.pages[0]!.clickAt).toEqual({ x: 40, y: 30, button: 0 });
+      expect(backend.pages[0]!.wheelAt).toEqual({ x: 20, y: 10, deltaX: 0, deltaY: 120 });
+      expect(backend.pages[0]!.keySent).toBe("a");
+      expect(backend.pages[0]!.textSent).toBe("bc");
+      expect(backend.pages[0]!.viewport).toEqual({ width: 1280, height: 760 });
+
+      browser.setViewport({ width: 900, height: 400 });
+      expect(backend.pages[0]!.viewport).toEqual({ width: 900, height: 400 });
+
+      browser.refreshPreview();
+      await Bun.sleep(10);
+      const previewed = browser.getSnapshot().tabs.find((tab) => tab.active)!;
+      expect(previewed.preview?.length).toBe(4);
+      expect(previewed.previewError).toBeUndefined();
+
+      await Bun.sleep(120);
+
+      expect(snapshots.at(-1)?.tabs).toHaveLength(2);
+    } finally {
+      browser.dispose();
+    }
+    expect(backend.disposed).toBe(true);
+  });
+
+  test("restores saved tabs and shares the stored cookie jar", async () => {
+    const backend = new FakeBackend();
+    let receivedStorage: StorageState | undefined;
+    const browser = new BrowserWorkspace({
+      createBackend: async (storageState) => {
+        receivedStorage = storageState;
+        return backend;
+      },
+      loadState: (): SavedBrowserState => ({
+        version: 1,
+        activeIndex: 0,
+        tabs: [{ title: "Saved page", state: tabState("https://saved.example/") }],
+        storageState: {
+          cookies: [
+            {
+              name: "mimir",
+              value: "kept",
+              domain: "saved.example",
+              path: "/",
+              expires: -1,
+              httpOnly: false,
+              secure: false,
+              sameSite: "Lax",
+            },
+          ],
+          origins: [],
+        },
+      }),
+      saveState: () => {},
+    });
+
+    try {
+      await browser.ensureStarted();
+      expect(receivedStorage?.cookies[0]?.name).toBe("mimir");
+      expect(backend.pages[0]!.restored).toBe(1);
+      const active = browser.getSnapshot().tabs.find((tab) => tab.active)!;
+      expect(active.url).toBe("https://saved.example/");
+      expect(active.title).toBe("Page https://saved.example/");
+    } finally {
+      browser.dispose();
+    }
+  });
+});
+
+describe("browser state store", () => {
+  test("round-trips tabs and cookies in a private file", () => {
+    const path = join(mkdtempSync(join(tmpdir(), "mimir-browser-store-")), "browser.json");
+    saveBrowserState(
+      {
+        version: 1,
+        activeIndex: 0,
+        tabs: [{ title: "Saved", state: tabState("https://saved.example/") }],
+        storageState: {
+          cookies: [
+            {
+              name: "session",
+              value: "secret",
+              domain: "saved.example",
+              path: "/",
+              expires: -1,
+              httpOnly: true,
+              secure: true,
+              sameSite: "Lax",
+            },
+          ],
+          origins: [{ origin: "https://saved.example", localStorage: [] }],
+        },
+      },
+      path,
+    );
+
+    const loaded = loadBrowserState(path)!;
+    expect(loaded.tabs[0]?.state.url).toBe("https://saved.example/");
+    expect(loaded.storageState?.cookies[0]?.name).toBe("session");
+    expect(statSync(path).mode & 0o777).toBe(0o600);
+  });
+
+  test("ignores malformed state", () => {
+    const path = join(mkdtempSync(join(tmpdir(), "mimir-browser-store-")), "browser.json");
+    saveBrowserState({ version: 1, activeIndex: 0, tabs: [] }, path);
+    expect(loadBrowserState(path)).toBeNull();
+  });
+});

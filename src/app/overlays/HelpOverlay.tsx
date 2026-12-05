@@ -15,7 +15,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <text fg={theme.fgStrong}>Global</text>
       <HintRow keys={formatChord(keys.nextTab)} label="next tab" />
       <HintRow keys={formatChord(keys.prevTab)} label="previous tab" />
-      <HintRow keys="Alt+1 … Alt+6" label="go to tab" />
+      <HintRow keys="Alt+1 … Alt+5" label="go to tab" />
       <HintRow keys={formatChord(keys.newSession)} label="new session" />
       <HintRow keys={formatChord(keys.closeSession)} label="close session" />
       <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
@@ -38,12 +38,19 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys={`${prefix} ?`} label="this overlay" />
       <box height={1} />
       <text fg={theme.fgStrong}>Modules</text>
-      <HintRow keys="/" label="filter or search (Editor, Browser, YouTube)" />
+      <HintRow keys="/" label="filter or search (Editor, Browser)" />
       <HintRow keys="j k" label="move through a list" />
-      <HintRow keys="Enter" label="open or play the selection" />
+      <HintRow keys="Enter" label="open the selection" />
       <HintRow keys="n" label="new note (Notes)" />
       <HintRow keys="e" label="open in your editor (Notes, Editor)" />
       <HintRow keys="Esc" label="leave the input field" />
+      <box height={1} />
+      <text fg={theme.fgStrong}>Browser (tinybrowser)</text>
+      <HintRow keys="click · wheel · type" label="operate the page (f focuses keys)" />
+      <HintRow keys="Esc · u / · Ctrl+L" label="browser controls · address" />
+      <HintRow keys="h l · r · o" label="back / forward · reload · Firefox" />
+      <HintRow keys="t w · [ ] · 1…9" label="new / close · switch browser tabs" />
+      <HintRow keys="v · Shift+V" label="reader view · refresh viewport" />
       <box height={1} />
       <text fg={theme.dim}>? works outside the shell; inside a shell use {prefix} ?</text>
       <text fg={theme.dim}>Esc closes overlays, never your shell.</text>

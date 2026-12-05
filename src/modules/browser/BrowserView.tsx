@@ -1,73 +1,340 @@
-import type { InputRenderable } from "@opentui/core";
-import { useKeyboard } from "@opentui/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import type { ImageRenderable, InputRenderable, KeyEvent, MouseEvent, ScrollBoxRenderable } from "@opentui/core";
+import { useKeyboard, useTerminalDimensions } from "@opentui/react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
 import { commandExists, openExternal } from "../../services/integrations/exec";
-import { normalizeTarget } from "../../services/integrations/url";
+import type { BrowserKeyInput, BrowserViewport } from "../../services/browser/backend";
+import { BrowserWorkspace, type BrowserTabView } from "./browser-workspace";
+
+const VIEWPORT_REFRESH_MS = 600;
+const SPECIAL_KEY_CODES: Record<string, string> = {
+  return: "\uE006",
+  enter: "\uE006",
+  tab: "\uE004",
+  backspace: "\uE003",
+  delete: "\uE017",
+  insert: "\uE016",
+  escape: "\uE00C",
+  up: "\uE013",
+  down: "\uE015",
+  left: "\uE012",
+  right: "\uE014",
+  home: "\uE011",
+  end: "\uE010",
+  pageup: "\uE00E",
+  pagedown: "\uE00F",
+  space: " ",
+};
+
+function truncate(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  return `${text.slice(0, Math.max(0, limit - 1))}…`;
+}
+
+function hostOf(url: string): string {
+  if (!url || url === "about:blank") return "new tab";
+  try {
+    return new URL(url).hostname || url;
+  } catch {
+    return url;
+  }
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function browserKeyFor(key: KeyEvent): BrowserKeyInput | null {
+  const name = key.name.toLowerCase();
+  if (name === "shift" || name === "control" || name === "alt" || name === "meta") return null;
+  const modifiers = {
+    shift: key.shift,
+    ctrl: key.ctrl,
+    alt: key.option || key.meta,
+    meta: false,
+  };
+  const special = SPECIAL_KEY_CODES[name];
+  if (special) return { key: special, ...modifiers };
+  const sequence = key.sequence ?? "";
+  if (!key.ctrl && !key.meta && !key.option && sequence && Array.from(sequence).length === 1) {
+    return { key: sequence, shift: false, ctrl: false, alt: false, meta: false };
+  }
+  if (/^[a-z0-9]$/.test(name)) return { key: name, ...modifiers };
+  if (Array.from(sequence).length === 1) return { key: sequence, ...modifiers };
+  return null;
+}
+
+function imagePoint(
+  event: MouseEvent,
+  image: ImageRenderable | null,
+  viewport: BrowserViewport,
+): { x: number; y: number } | null {
+  if (!image) return null;
+  const fitted = image.getFittedSize(image.width, image.height);
+  if (fitted.width <= 0 || fitted.height <= 0) return null;
+  const localX = event.x - image.screenX;
+  const localY = event.y - image.screenY;
+  const offsetX = Math.floor((image.width - fitted.width) / 2);
+  const offsetY = Math.floor((image.height - fitted.height) / 2);
+  if (localX < offsetX || localY < offsetY) return null;
+  if (localX >= offsetX + fitted.width || localY >= offsetY + fitted.height) return null;
+  return {
+    x: clamp(((localX - offsetX) / fitted.width) * viewport.width, 0, viewport.width - 1),
+    y: clamp(((localY - offsetY) / fitted.height) * viewport.height, 0, viewport.height - 1),
+  };
+}
+
+function statusDetail(tab: BrowserTabView | null): string {
+  if (!tab) return "";
+  if (tab.status === "loading") return "loading…";
+  if (tab.status === "error") return tab.message ?? "failed";
+  if (tab.status === "blank") return "no page yet";
+  const parts: string[] = [];
+  parts.push(tab.httpStatus ? `HTTP ${tab.httpStatus}` : "page");
+  parts.push(`${tab.links.length} links`);
+  if (tab.accessibilityNodes !== undefined) parts.push(`ax ${tab.accessibilityNodes}`);
+  return parts.join(" · ");
+}
 
 /**
- * Integration: Mimir is the address bar and bookmark shelf; the page renders in
- * the real browser. No web engine, no fake page.
+ * Browser: tinybrowser runs the real document in-process, while Mimir owns the
+ * interface. Each browser tab is its own page session (URL, history,
+ * sessionStorage); cookies live in one shared context. The default view is a
+ * live raster of the page: click, scroll, and type into the document itself.
+ * `v` switches to the readable text/link view.
  */
 export function BrowserView({ active, config, onNotice, onHelp }: ModuleProps) {
-  const [url, setUrl] = useState("");
-  const [selected, setSelected] = useState(0);
-  const [inputFocused, setInputFocused] = useState(false);
-  const [opened, setOpened] = useState<string[]>([]);
+  const [browser] = useState(() => new BrowserWorkspace());
+  const snapshot = useSyncExternalStore(browser.subscribe, browser.getSnapshot, browser.getSnapshot);
+  const { width, height } = useTerminalDimensions();
+  const [address, setAddress] = useState("");
+  const [addressFocused, setAddressFocused] = useState(false);
+  const [pageFocused, setPageFocused] = useState(false);
+  const [bookmarkIndex, setBookmarkIndex] = useState(0);
   const inputRef = useRef<InputRenderable | null>(null);
+  const imageRef = useRef<ImageRenderable | null>(null);
+  const lastClickRef = useRef({ x: 0, y: 0, at: 0 });
+  const lastHoverRef = useRef(0);
+  // Key handlers can run before React commits the focus state, so the
+  // authoritative field state is a ref (and Enter must not also open a
+  // bookmark from the blank start screen).
+  const addressFocusedRef = useRef(false);
+  const pageRef = useRef<ScrollBoxRenderable | null>(null);
+  const linksRef = useRef<ScrollBoxRenderable | null>(null);
   const bookmarks = config.browser.bookmarks;
 
-  useEffect(() => {
-    if (!active && inputFocused) {
-      setInputFocused(false);
-      inputRef.current?.blur();
-    }
-  }, [active, inputFocused]);
+  const tab = snapshot.tabs.find((item) => item.id === snapshot.activeId) ?? null;
+  const isBlank = !tab || tab.status === "blank";
+  const link = tab?.links[tab.selectedLink];
+  const compact = width < 96;
 
   useEffect(() => {
-    if (inputFocused && active) inputRef.current?.focus();
-  }, [inputFocused, active]);
+    if (active) void browser.ensureStarted();
+  }, [active, browser]);
 
-  const open = useCallback(
-    (target: string) => {
-      const trimmed = target.trim();
-      if (trimmed.length === 0) return;
-      const resolved = normalizeTarget(trimmed);
-      if (!commandExists(config.browser.command)) {
-        onNotice(`${config.browser.command} is not installed`);
-        return;
-      }
-      if (!openExternal(resolved, config.browser.command)) {
-        onNotice(`Could not open ${resolved}`);
-        return;
-      }
-      setOpened((history) => [resolved, ...history.filter((item) => item !== resolved)].slice(0, 6));
-      onNotice(`Opened in the browser`);
+  useEffect(() => () => browser.dispose(), [browser]);
+
+  // A resize changes the image's fitted cell area. Re-render immediately so the
+  // viewport never waits for the next manual refresh.
+  useEffect(() => {
+    if (!active || !snapshot.visual) return;
+    const timer = setTimeout(() => browser.refreshPreview(), 120);
+    return () => clearTimeout(timer);
+  }, [active, browser, snapshot.visual, width, height]);
+
+  // Keep the picture live while this tab is visible. Hidden browser tabs do no
+  // rendering work; interactions also refresh immediately after they settle.
+  useEffect(() => {
+    if (!active || !snapshot.visual) return;
+    const timer = setInterval(() => browser.refreshPreview(), VIEWPORT_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [active, browser, snapshot.visual, tab?.id]);
+
+  useEffect(() => {
+    if (!active) setPageFocused(false);
+  }, [active]);
+
+  useEffect(() => {
+    setPageFocused(false);
+  }, [tab?.id, snapshot.visual]);
+
+  const setAddressFocus = useCallback((focused: boolean) => {
+    addressFocusedRef.current = focused;
+    setAddressFocused(focused);
+    if (!focused) inputRef.current?.blur();
+  }, []);
+
+  useEffect(() => {
+    if (!active && addressFocusedRef.current) setAddressFocus(false);
+  }, [active, setAddressFocus]);
+
+  useEffect(() => {
+    if (addressFocused && active) inputRef.current?.focus();
+  }, [addressFocused, active]);
+
+  useEffect(() => {
+    if (addressFocused) return;
+    setAddress(tab?.url === "about:blank" ? "" : tab?.url ?? "");
+  }, [addressFocused, tab?.id, tab?.url]);
+
+  useEffect(() => {
+    setBookmarkIndex((index) => Math.min(Math.max(0, bookmarks.length - 1), index));
+  }, [bookmarks.length]);
+
+  useEffect(() => {
+    pageRef.current?.scrollTo(0);
+  }, [tab?.id, tab?.url, tab?.status]);
+
+  useEffect(() => {
+    if (!tab) return;
+    linksRef.current?.scrollChildIntoView(`browser-link-${tab.id}-${tab.selectedLink}`, {
+      align: "nearest",
+      inset: 1,
+    });
+  }, [tab?.id, tab?.selectedLink]);
+
+  const blurAddress = useCallback(() => {
+    setAddressFocus(false);
+  }, [setAddressFocus]);
+
+  const openAddress = useCallback(() => {
+    setPageFocused(false);
+    setAddressFocus(true);
+  }, [setAddressFocus]);
+
+  const submitAddress = useCallback(
+    (value: string) => {
+      const target = value.trim();
+      if (target.length === 0) return;
+      void browser.navigate(target);
+      setPageFocused(false);
+      // Keep the field focused for the rest of this key event; otherwise the
+      // same Enter could reach the page handler after focus is released.
+      setTimeout(() => {
+        if (addressFocusedRef.current) setAddressFocus(false);
+      }, 0);
     },
-    [config.browser.command, onNotice],
+    [browser, setAddressFocus],
   );
 
-  const openSelected = useCallback(() => {
-    if (inputFocused) {
-      open(url);
+  const newTab = useCallback(() => {
+    setPageFocused(false);
+    void browser.newTab().then((created) => {
+      if (!created) return;
+      setAddress("");
+      openAddress();
+    });
+  }, [browser, openAddress]);
+
+  const openInFirefox = useCallback(() => {
+    const url = tab?.url;
+    if (!url || url === "about:blank") {
+      onNotice("Open a page before handing it to Firefox");
       return;
     }
-    const bookmark = bookmarks[selected];
-    if (bookmark) open(bookmark.url);
-  }, [bookmarks, inputFocused, open, selected, url]);
+    if (!commandExists(config.browser.command)) {
+      onNotice(`${config.browser.command} is not installed`);
+      return;
+    }
+    if (!openExternal(url, config.browser.command)) {
+      onNotice("Could not open Firefox");
+      return;
+    }
+    onNotice("Opened this page in Firefox");
+  }, [config.browser.command, onNotice, tab?.url]);
+
+  const selectBookmark = useCallback(
+    (index: number) => {
+      const bookmark = bookmarks[index];
+      if (!bookmark) return;
+      setBookmarkIndex(index);
+      setPageFocused(false);
+      void browser.navigate(bookmark.url);
+    },
+    [bookmarks, browser],
+  );
+
+  const clickPage = useCallback(
+    (event: MouseEvent) => {
+      const point = imagePoint(event, imageRef.current, snapshot.viewport);
+      if (!point) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setPageFocused(true);
+      setAddressFocus(false);
+      const now = Date.now();
+      const previous = lastClickRef.current;
+      const double = now - previous.at < 400 && Math.abs(point.x - previous.x) < 8 && Math.abs(point.y - previous.y) < 8;
+      lastClickRef.current = { ...point, at: now };
+      browser.click(point.x, point.y, {
+        button: event.button === 2 ? 2 : event.button === 1 ? 1 : 0,
+        double,
+      });
+    },
+    [browser, setAddressFocus, snapshot.viewport],
+  );
+
+  const hoverPage = useCallback(
+    (event: MouseEvent) => {
+      const now = Date.now();
+      if (now - lastHoverRef.current < 80) return;
+      const point = imagePoint(event, imageRef.current, snapshot.viewport);
+      if (!point) return;
+      lastHoverRef.current = now;
+      event.stopPropagation();
+      browser.hover(point.x, point.y);
+    },
+    [browser, snapshot.viewport],
+  );
+
+  const scrollPage = useCallback(
+    (event: MouseEvent) => {
+      const point = imagePoint(event, imageRef.current, snapshot.viewport);
+      if (!point || !event.scroll) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const step = Math.max(1, event.scroll.delta) * 120;
+      const deltaX = event.scroll.direction === "left" ? -step : event.scroll.direction === "right" ? step : 0;
+      const deltaY = event.scroll.direction === "up" ? -step : event.scroll.direction === "down" ? step : 0;
+      setPageFocused(true);
+      browser.wheel(point.x, point.y, deltaX, deltaY);
+    },
+    [browser, snapshot.viewport],
+  );
 
   useKeyboard((key) => {
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
 
-    if (inputFocused) {
+    if (addressFocusedRef.current) {
       if (name === "escape") {
         key.stopPropagation();
-        setInputFocused(false);
-        inputRef.current?.blur();
+        blurAddress();
       }
       return;
+    }
+
+    if (pageFocused) {
+      if (name === "escape") {
+        key.stopPropagation();
+        setPageFocused(false);
+        onNotice("Browser controls");
+        return;
+      }
+      if (key.ctrl && name === "l") {
+        key.stopPropagation();
+        openAddress();
+        return;
+      }
+      if (tab?.status === "ready" && !isBlank) {
+        key.stopPropagation();
+        const input = browserKeyFor(key);
+        if (input) browser.sendKey(input);
+        else if (key.sequence) browser.typeText(key.sequence);
+        return;
+      }
+      setPageFocused(false);
     }
 
     if (name === "?") {
@@ -75,35 +342,176 @@ export function BrowserView({ active, config, onNotice, onHelp }: ModuleProps) {
       onHelp();
       return;
     }
-    if (name === "/") {
+    if (name === "u" || name === "/") {
       key.stopPropagation();
-      setInputFocused(true);
+      openAddress();
       return;
     }
+    if (name === "t") {
+      key.stopPropagation();
+      newTab();
+      return;
+    }
+    if (name === "w" || name === "x") {
+      key.stopPropagation();
+      if (tab) browser.closeTab(tab.id);
+      return;
+    }
+    if (name === "[") {
+      key.stopPropagation();
+      browser.cycleTab(-1);
+      return;
+    }
+    if (name === "]") {
+      key.stopPropagation();
+      browser.cycleTab(1);
+      return;
+    }
+    if (/^[1-9]$/.test(name)) {
+      key.stopPropagation();
+      browser.activateIndex(Number(name) - 1);
+      return;
+    }
+    if (name === "v" && key.shift) {
+      key.stopPropagation();
+      if (browser.refreshPreview()) onNotice("Refreshing viewport");
+      else onNotice("Open a page before refreshing the viewport");
+      return;
+    }
+    if (name === "v") {
+      key.stopPropagation();
+      if (isBlank) {
+        onNotice("Open a page before switching views");
+        return;
+      }
+      const visual = browser.toggleVisual();
+      setPageFocused(false);
+      onNotice(visual ? "Interactive viewport" : "Reader view");
+      return;
+    }
+    if (name === "f" && snapshot.visual && !isBlank) {
+      key.stopPropagation();
+      setPageFocused(true);
+      onNotice("Page focused · Esc returns to browser controls");
+      return;
+    }
+    if (name === "o") {
+      key.stopPropagation();
+      openInFirefox();
+      return;
+    }
+    if (name === "r") {
+      key.stopPropagation();
+      if (snapshot.error) void browser.ensureStarted();
+      else void browser.reload();
+      return;
+    }
+    if (name === "h" || name === "left") {
+      key.stopPropagation();
+      void browser.back();
+      return;
+    }
+    if (name === "l" || name === "right") {
+      key.stopPropagation();
+      void browser.forward();
+      return;
+    }
+    if (name === "g" && key.shift) {
+      key.stopPropagation();
+      pageRef.current?.scrollTo(Infinity);
+      return;
+    }
+    if (name === "g") {
+      key.stopPropagation();
+      pageRef.current?.scrollTo(0);
+      return;
+    }
+    if (name === "pageup" || (name === "k" && key.shift)) {
+      key.stopPropagation();
+      pageRef.current?.scrollBy(-8);
+      return;
+    }
+    if (name === "pagedown" || (name === "j" && key.shift)) {
+      key.stopPropagation();
+      pageRef.current?.scrollBy(8);
+      return;
+    }
+
+    if (isBlank) {
+      if (name === "j" || name === "down") {
+        key.stopPropagation();
+        setBookmarkIndex((index) => Math.min(bookmarks.length - 1, index + 1));
+        return;
+      }
+      if (name === "k" || name === "up") {
+        key.stopPropagation();
+        setBookmarkIndex((index) => Math.max(0, index - 1));
+        return;
+      }
+      if (name === "return") {
+        key.stopPropagation();
+        selectBookmark(bookmarkIndex);
+      }
+      return;
+    }
+
     if (name === "j" || name === "down") {
       key.stopPropagation();
-      setSelected((index) => Math.min(Math.max(0, bookmarks.length - 1), index + 1));
+      browser.selectLink(1);
       return;
     }
     if (name === "k" || name === "up") {
       key.stopPropagation();
-      setSelected((index) => Math.max(0, index - 1));
+      browser.selectLink(-1);
       return;
     }
-    if (name === "return" || name === "o") {
+    if (name === "return") {
       key.stopPropagation();
-      openSelected();
+      void browser.followSelected();
     }
   });
+
+  const pageText = tab?.text?.trim()
+    ? tab.text
+    : tab?.status === "ready"
+      ? "No readable text on this page."
+      : "";
 
   return (
     <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
       <box flexDirection="row" height={1} flexShrink={0}>
         <text fg={theme.fgStrong}>Browser</text>
         <box width={2} />
-        <text fg={theme.dim}>opens in your desktop browser via {config.browser.command}</text>
+        <text fg={theme.dim}>tinybrowser · in-process{snapshot.visual ? " · interactive viewport" : " · reader"}</text>
+        {snapshot.visual && pageFocused ? <text fg={theme.accent}> · page keys</text> : null}
         <box flexGrow={1} />
-        <text fg={theme.dim}>/ address · ? keys</text>
+        <text fg={tab?.status === "error" ? theme.danger : theme.dim}>{statusDetail(tab)}</text>
+      </box>
+
+      <box height={1} />
+
+      <box flexDirection="row" height={1} flexShrink={0}>
+        {snapshot.tabs.map((item, index) => (
+          <box
+            key={item.id}
+            paddingLeft={1}
+            paddingRight={1}
+            backgroundColor={item.active ? theme.surface : undefined}
+            onMouseDown={() => {
+              blurAddress();
+              setPageFocused(false);
+              void browser.activateTab(item.id);
+            }}
+          >
+            <text fg={item.active ? theme.fgStrong : theme.muted}>
+              <span fg={item.active ? theme.accent : theme.dim}>{index + 1}</span>
+              {item.status === "loading" ? " ◌" : ""} {truncate(item.title || "New tab", compact ? 14 : 22)}
+            </text>
+          </box>
+        ))}
+        <box paddingLeft={1} onMouseDown={newTab}>
+          <text fg={theme.dim}>+ t</text>
+        </box>
       </box>
 
       <box height={1} />
@@ -112,58 +520,152 @@ export function BrowserView({ active, config, onNotice, onHelp }: ModuleProps) {
         <input
           ref={inputRef}
           flexGrow={1}
-          value={url}
-          focused={inputFocused}
-          placeholder="https://github.com  ·  search words  ·  Enter opens"
-          onInput={setUrl}
-          onSubmit={(value) => {
-            open(value);
-            setInputFocused(false);
-            inputRef.current?.blur();
-          }}
+          value={address}
+          focused={addressFocused}
+          placeholder="https://example.com  ·  search words  ·  Enter stays in Mimir"
+          onInput={setAddress}
+          onSubmit={submitAddress}
           backgroundColor={theme.bg}
           focusedTextColor={theme.fg}
           cursorColor={theme.accent}
         />
+        <box width={2} />
+        <text fg={theme.dim}>u address</text>
       </box>
 
-      <box height={2} />
+      <box height={1} />
+      {tab?.message ? (
+        <text fg={tab.status === "error" ? theme.danger : theme.muted}>{truncate(tab.message, width - 6)}</text>
+      ) : (
+        <box height={1} />
+      )}
 
-      <text fg={theme.muted}>Bookmarks</text>
-      <box flexDirection="column" paddingTop={1}>
-        {bookmarks.map((bookmark, index) => {
-          const isSelected = index === selected && !inputFocused;
-          return (
-            <box key={bookmark.url} flexDirection="row" height={1} onMouseDown={() => setSelected(index)}>
-              <text fg={isSelected ? theme.accent : theme.dim}>{isSelected ? "▌ " : "  "}</text>
-              <box width={18} flexShrink={0}>
-                <text fg={isSelected ? theme.fgStrong : theme.fg}>{bookmark.title}</text>
-              </box>
-              <text fg={theme.dim}>{bookmark.url}</text>
-            </box>
-          );
-        })}
-      </box>
-
-      {opened.length > 0 ? (
-        <>
+      {snapshot.starting ? (
+        <box flexGrow={1} paddingTop={1}>
+          <text fg={theme.muted}>Starting the browser engine…</text>
+        </box>
+      ) : snapshot.error && !snapshot.ready ? (
+        <box flexGrow={1} paddingTop={1} flexDirection="column">
+          <text fg={theme.danger}>{snapshot.error}</text>
+          <box height={1} />
+          <text fg={theme.dim}>Press r to try again. The reader stays in reader mode; no Firefox is launched.</text>
+        </box>
+      ) : isBlank ? (
+        <box flexGrow={1} flexDirection="column" paddingTop={1}>
+          <text fg={theme.fgStrong}>Start a page</text>
+          <text fg={theme.dim}>Type an address with u, or open a bookmark with Enter.</text>
           <box height={2} />
-          <text fg={theme.muted}>Opened this session</text>
-          <box flexDirection="column" paddingTop={1}>
-            {opened.map((target) => (
-              <text key={target} fg={theme.dim}>
-                {"  "}
-                {target}
-              </text>
-            ))}
-          </box>
-        </>
-      ) : null}
+          {bookmarks.map((bookmark, index) => {
+            const selected = index === bookmarkIndex;
+            return (
+              <box
+                key={`${bookmark.title}-${bookmark.url}`}
+                flexDirection="row"
+                height={1}
+                onMouseDown={() => selectBookmark(index)}
+              >
+                <text fg={selected ? theme.accent : theme.dim}>{selected ? "▌ " : "  "}</text>
+                <box width={20} flexShrink={0}>
+                  <text fg={selected ? theme.fgStrong : theme.fg}>{truncate(bookmark.title, 18)}</text>
+                </box>
+                <text fg={theme.dim}>{truncate(bookmark.url, Math.max(12, width - 34))}</text>
+              </box>
+            );
+          })}
+          <box flexGrow={1} />
+          <text fg={theme.dim}>j k choose · Enter open · t new browser tab · o Firefox</text>
+        </box>
+      ) : tab?.status === "loading" ? (
+        <box flexGrow={1} paddingTop={1} flexDirection="column">
+          <text fg={theme.accent}>Loading {truncate(hostOf(tab.url), width - 12)}…</text>
+          <box height={1} />
+          <text fg={theme.dim}>tinybrowser is fetching and laying out the document.</text>
+        </box>
+      ) : tab?.status === "error" && !tab.text ? (
+        <box flexGrow={1} paddingTop={1} flexDirection="column">
+          <text fg={theme.danger}>{tab.message ?? "This page did not load."}</text>
+          <box height={1} />
+          <text fg={theme.dim}>Press r to retry, or u for another address. Firefox is not launched automatically.</text>
+        </box>
+      ) : snapshot.visual ? (
+        <box flexGrow={1} flexDirection="column" paddingTop={1}>
+          {tab?.preview ? (
+            <image
+              ref={imageRef}
+              source={tab.preview}
+              fit="fit"
+              flexGrow={1}
+              flexBasis={0}
+              width="100%"
+              minHeight={1}
+              onMouseDown={clickPage}
+              onMouseMove={hoverPage}
+              onMouseScroll={scrollPage}
+            />
+          ) : tab?.previewLoading ? (
+            <text fg={theme.muted}>Rendering the page viewport…</text>
+          ) : (
+            <box flexDirection="column">
+              <text fg={theme.danger}>{tab?.previewError ?? "No rendered frame yet."}</text>
+              <text fg={theme.dim}>Press Shift+V to render again, or v for reader view.</text>
+            </box>
+          )}
+        </box>
+      ) : (
+        <box flexDirection="row" flexGrow={1} paddingTop={1} minHeight={1}>
+          <scrollbox ref={pageRef} flexGrow={1} scrollY minWidth={1}>
+            <text wrapMode="word" fg={theme.fg} bg={theme.bg} selectable>
+              {pageText || "Loading page…"}
+            </text>
+          </scrollbox>
 
-      <box flexGrow={1} />
-      <text fg={theme.dim}>Enter or o opens · Esc leaves the address field</text>
+          <box width={2} flexShrink={0} />
+
+          <box width={compact ? 28 : 36} flexShrink={0} flexDirection="column">
+            <text fg={theme.muted}>Links · {tab?.links.length ?? 0}</text>
+            <box height={1} />
+            {tab && tab.links.length > 0 ? (
+              <scrollbox ref={linksRef} flexGrow={1} scrollY>
+                {tab.links.map((item) => {
+                  const selected = item.index === tab.selectedLink;
+                  return (
+                    <box
+                      key={item.url}
+                      id={`browser-link-${tab.id}-${item.index}`}
+                      height={1}
+                      onMouseDown={() => {
+                        browser.selectLinkIndex(item.index);
+                        void browser.followSelected();
+                      }}
+                    >
+                      <text fg={selected ? theme.accent : theme.muted}>
+                        {selected ? "▌ " : "  "}
+                        {item.index + 1}. {truncate(item.text, compact ? 22 : 30)}
+                      </text>
+                    </box>
+                  );
+                })}
+              </scrollbox>
+            ) : (
+              <text fg={theme.dim}>No links on this page.</text>
+            )}
+          </box>
+        </box>
+      )}
+
+      <box height={1} />
+      <box flexShrink={0}>
+        <text fg={theme.dim}>
+          {link && !isBlank && !snapshot.visual
+            ? `${truncate(link.url, width - 8)}`
+            : snapshot.visual
+              ? pageFocused
+                ? "page keys · Esc controls · Ctrl+L address · Shift+V refresh"
+                : "click page · f page keys · h l history · t w tabs · v reader · o Firefox"
+              : "Enter link · j k select · h l history · r reload · t w tabs · [ ] switch · v viewport · o Firefox"}
+        </text>
+      </box>
       <box height={1} />
     </box>
   );
 }
-

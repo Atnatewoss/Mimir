@@ -6,6 +6,7 @@
       "dependencies": {
         "@opentui/core": "^0.9.13",
         "@opentui/react": "^0.9.13",
+        "@tinybrowser/wasm": "^0.0.17",
         "react": "^19.3.1",
       },
       "devDependencies": {
@@ -35,6 +36,8 @@
     "@opentui/core-win32-x64": ["@opentui/core-win32-x64@0.9.13", "", { "os": "win32", "cpu": "x64" }, "sha512-DbkSWgKKNgi2gO0FgRmqEB1opSUo44hiEpwuktbVcwgB886V6zNMbTPP/sfMMUT7F156jaxhguMxutw4QZm8Rw=="],
 
     "@opentui/react": ["@opentui/react@0.9.13", "", { "dependencies": { "@opentui/core": "0.9.13", "react-reconciler": "^0.33.0" }, "peerDependencies": { "react": ">=19.2.0", "react-devtools-core": "^7.0.1", "ws": "^8.18.0" } }, "sha512-QcqRCKRMVuCI2Z2XY1RffEubwLr/eU88x2UiIfSzd+q4UCAU0468PCyhBNsizqMRDMjoB1bEAw4u8JrifLpY9A=="],
+
+    "@tinybrowser/wasm": ["@tinybrowser/wasm@0.0.17", "", {}, "sha512-7lncgca4Bq2k8C3kG5QT/jlcx9l4Eg8enRzOzrI8L+yca6JsHWnvZRz7qeXyqjwts+wl/OF0l7pehcDN+zE5gg=="],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 

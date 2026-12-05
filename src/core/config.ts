@@ -38,7 +38,7 @@ export interface BrowserBookmark {
 }
 
 export interface BrowserConfig {
-  /** Command used to open URLs; "xdg-open" respects the desktop default. */
+  /** Command for the explicit "open in Firefox" action; pages stay in Mimir otherwise. */
   command: string;
   bookmarks: BrowserBookmark[];
 }
@@ -101,14 +101,17 @@ export const DEFAULT_CONFIG: MimirConfig = {
     sessionSwitcher: "alt+s",
     commandPalette: "alt+p",
     toggleTheme: "alt+t",
-    tabSlots: ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6"],
+    tabSlots: ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5"],
   },
   browser: {
     command: "xdg-open",
     bookmarks: [
       { title: "GitHub", url: "https://github.com" },
-      { title: "MDN", url: "https://developer.mozilla.org" },
       { title: "YouTube", url: "https://www.youtube.com" },
+      { title: "Gmail", url: "https://mail.google.com" },
+      { title: "X", url: "https://x.com" },
+      { title: "Discord", url: "https://discord.com/app" },
+      { title: "Reddit", url: "https://www.reddit.com" },
     ],
   },
   editor: {

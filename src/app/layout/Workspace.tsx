@@ -5,7 +5,6 @@ import type { TerminalPaneHandle } from "../../modules/terminal/TerminalPane";
 import { TerminalView } from "../../modules/terminal/TerminalView";
 import { EditorView } from "../../modules/editor/EditorView";
 import { BrowserView } from "../../modules/browser/BrowserView";
-import { YouTubeView } from "../../modules/youtube/YouTubeView";
 import { NotesView } from "../../modules/notes/NotesView";
 import { SystemView } from "../../modules/system/SystemView";
 import type { TabId } from "../../types/tab";
@@ -56,9 +55,6 @@ export function Workspace(props: WorkspaceProps) {
       </Layer>
       <Layer visible={activeTab === "browser"}>
         <BrowserView active={activeTab === "browser"} {...moduleProps} />
-      </Layer>
-      <Layer visible={activeTab === "youtube"}>
-        <YouTubeView active={activeTab === "youtube"} {...moduleProps} />
       </Layer>
       <Layer visible={activeTab === "notes"}>
         <NotesView active={activeTab === "notes"} {...moduleProps} />

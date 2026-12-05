@@ -4,33 +4,70 @@ A minimal, keyboard-first terminal workspace for Linux. Built with Bun,
 TypeScript and [OpenTUI](https://github.com/sst/opentui).
 
 Mimir is a **TUI workspace, not a terminal emulator**. It orchestrates tools you
-already use: shells and Neovim run in real PTYs, videos play in mpv, pages open
-in your browser. Mimir owns the workspace, the navigation and the state; it does
-not pretend to render a browser engine or a video decoder into terminal cells.
+already use: shells and Neovim run in real PTYs. Browser pages are different:
+tinybrowser, an experimental in-process WebAssembly browser engine, loads the
+real document while Mimir renders a reader view and its own navigation. Firefox
+stays opt-in.
 
 ## Two kinds of tabs
 
-- **Native modules** render themselves: Notes (Markdown on disk) and System
-  (`/proc`, `/sys`).
-- **Integrations** launch or drive real tools: Terminal (PTY + your shell),
-  Editor (Neovim), Browser (your default browser), YouTube (`yt-dlp` + `mpv`).
+- **Native modules** render themselves: Notes (Markdown on disk), System
+  (`/proc`, `/sys`) and the Browser reader around tinybrowser.
+- **Integrations** launch or drive real tools: Terminal (PTY + your shell) and
+  Editor (Neovim). Browser can hand a page to your desktop browser only when you
+  ask it to.
 
 | Tab | Kind | What actually runs |
 | --- | --- | --- |
 | Terminal | native UI, real PTY | zsh/bash, splits, sessions |
 | Editor | integration | Neovim, opened in a terminal pane |
-| Browser | integration | `xdg-open` and your default browser |
-| YouTube | integration | `yt-dlp` search, mpv playback |
+| Browser | in-process engine | tinybrowser WASM, live raster viewport, clicks, wheel, typing |
 | Notes | native | Markdown files in one directory |
 | System | native | `/proc`, `/sys`, `statfs` |
+
+## Browser
+
+Browser is an in-process graphical viewport, not Firefox inside a cell grid.
+tinybrowser loads the real document and Mimir displays its rendered viewport
+through OpenTUI's graphics path (Kitty, sixel or blocks as available), refreshing
+while the tab is visible. The engine receives trusted pointer, wheel, hover,
+double-click, keyboard and text input, so links, buttons, form fields and
+ordinary page widgets work.
+
+- Click the page to focus it, or press `f`. Keys then go to the page; `Esc`
+  returns to Mimir's browser controls. `Ctrl+L` always opens the address bar.
+- The wheel scrolls the page and input is followed by an immediate re-render.
+  Terminal resizes also re-render automatically; `Shift+V` is available for a
+  manual refresh.
+- `u` or `/` opens the address bar; `h` / `l` goes back / forward, `r` reloads.
+- `t` opens another browser tab, `w` closes one, and `[` / `]` or `1…9` switch.
+- `v` switches to the readable text/link view. In that view `j` / `k` selects a
+  link and `Enter` follows it.
+- `o` explicitly opens the current page with `xdg-open`, respecting
+  `browser.command`; nothing launches Firefox automatically.
+
+Switching Mimir tabs or browser tabs preserves each page, its history and its
+`sessionStorage`; cookies and storage are shared across browser tabs and saved
+between runs in `browser.json`. The start screen lists the configured
+bookmarks; the defaults are GitHub, YouTube, Gmail, X, Discord and Reddit.
+
+The engine is deliberately behind `src/services/browser/backend.ts`. The
+viewport is a raster image, so native text selection and browser developer tools
+are not available; the reader view is the selectable text path. File pickers and
+drag-and-drop are not wired. Pages are read when
+`DOMContentLoaded` fires; JavaScript runs on QuickJS-ng without a JIT, so heavy
+pages are slower than in Firefox. The embedded fallback font covers Basic Latin,
+so some non-Latin text may render as missing glyphs. The page viewport is
+1280×760 CSS pixels and is fitted to the terminal area.
 
 ## Requirements
 
 - Linux (process probes read `/proc`; the system tab reads `/sys`)
 - Bun 1.4 or newer
 - A shell (`zsh`, `bash` or `sh`)
-- For integrations, whichever tools you want: Neovim, `xdg-open` + a browser,
-  `yt-dlp` and `mpv`. Missing tools are reported in the tab, not faked.
+- For optional integrations: Neovim and `xdg-open` + a browser for the explicit
+  Firefox action. Missing tools are reported in the tab, not faked. Browser's
+  tinybrowser engine ships as a project dependency and needs no separate install.
 
 ## Run
 
@@ -67,10 +104,10 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+6` | Go to tab |
+| `Alt+1` … `Alt+5` | Go to tab |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Alt+P` | Command palette |
-| `Ctrl+N` | New session (split beside the current one) |
+| `Ctrl+N` | New terminal session (split beside the current one) |
 | `Alt+W` | Close session (asks first if a process is running) |
 | `Alt+C` | Copy the mouse selection |
 | `Alt+S` | Session switcher |
@@ -103,12 +140,10 @@ dropped. The prefix times out after 1.5 s.
 | --- | --- |
 | `/` | Focus the filter or search field |
 | `j` / `k` | Move through a list |
-| `Enter` | Open a file, play a video, open an address |
+| `Enter` | Open a file or address |
 | `n` | New note (Notes) |
 | `e` | Open in your editor (Notes, Editor) |
-| `a` | Add to the queue (YouTube) |
-| `Shift+P` | Play the next queued video (YouTube) |
-| `o` | Open the selected video in the browser (YouTube) |
+| `o` | Open in Firefox (Browser) |
 
 ### Kitty keyboard protocol
 
@@ -141,13 +176,17 @@ files keep working.
     "help": "?",
     "sessionSwitcher": "alt+s",
     "commandPalette": "alt+p",
-    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6"]
+    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5"]
   },
   "browser": {
     "command": "xdg-open",
     "bookmarks": [
       { "title": "GitHub", "url": "https://github.com" },
-      { "title": "MDN", "url": "https://developer.mozilla.org" }
+      { "title": "YouTube", "url": "https://www.youtube.com" },
+      { "title": "Gmail", "url": "https://mail.google.com" },
+      { "title": "X", "url": "https://x.com" },
+      { "title": "Discord", "url": "https://discord.com/app" },
+      { "title": "Reddit", "url": "https://www.reddit.com" }
     ]
   },
   "editor": { "command": "auto", "root": "auto" },
@@ -157,18 +196,27 @@ files keep working.
 ```
 
 `ui.theme` is `"dark"` or `"light"`; `Alt+T` flips it and saves the choice.
+Browser's `command` is used only for the explicit `o` action.
+
+Browser tabs, page history, `sessionStorage` and the shared cookie jar live in
+`$XDG_STATE_HOME/mimir/browser.json`, separate from the workspace layout.
 
 `editor.command: "auto"` uses `$EDITOR`, then `nvim`, `vim`, `nano`, `vi`.
 `editor.root: "auto"` is the directory Mimir was started from.
 `notes.directory: "auto"` is `$XDG_DATA_HOME/mimir/notes`.
+
+When the editor is Neovim or Vim, Mimir applies its bundled near-black neon
+theme after loading your configuration, so your init and plugins still run.
+The theme lives at `$XDG_DATA_HOME/mimir/editor/mimir.vim`; other editors keep
+their own colors.
 
 ## Architecture
 
 ```
 src/app          Shell: state, tab bar, status bar, module layers, overlays
 src/core         Config, config checks, chords, keymap, prefix, session registry
-src/modules      terminal/ (PTY, layout, emulator view) + one directory per tab
-src/services     process (PTY, /proc), clipboard, config/state stores, integrations
+src/modules      terminal/ (PTY, layout, emulator view), browser/, and one directory per tab
+src/services     process (PTY, /proc), clipboard, config/state stores, browser engine, integrations
 src/types        Shared tab and session types
 test/            Unit tests and an in-process UI test
 ```
@@ -183,6 +231,9 @@ test/            Unit tests and an in-process UI test
 - "Active work" is detected from `/proc/<pid>/task/<pid>/children`, ignoring
   zombies, and only when you ask to close something — there is no idle polling.
 - The System module samples once a second and only while its tab is visible.
+- The Browser engine starts lazily on first use. Its page sessions stay alive
+  while Browser is hidden; viewport rendering and page timers are pumped only
+  while Browser is visible.
 - Quitting, `SIGTERM`, `SIGINT`, `SIGHUP`, or even `SIGKILL` closes every PTY, so
   no shells are left behind.
 - Clipboard writes try `wl-copy`, then `xclip`, then OSC 52. Clipboard tools stay
@@ -206,5 +257,6 @@ test/            Unit tests and an in-process UI test
 - Desktop notifications: badges are in-TUI only.
 - Editing notes inside Mimir (they open in your editor) and in-app config editing.
 - Per-project configuration files.
-- In-TUI YouTube playback controls: mpv owns its window and its own keys; Mimir
-  shows what is playing.
+- Native text selection, file uploads, drag-and-drop and hover-only menus in the
+  Browser viewport. Clicks, wheel scrolling, keyboard input and ordinary forms
+  are supported; the reader view remains available for selectable text.

@@ -1,8 +1,8 @@
 /**
  * Launching external applications.
  *
- * Mimir is a workspace, not an application host: tools such as Neovim, Firefox
- * and mpv run as their own processes. Nothing here captures their output.
+ * Mimir is a workspace, not an application host: tools such as Neovim and
+ * Firefox run as their own processes. Nothing here captures their output.
  */
 
 /** Resolve a command on PATH without spawning it. */
