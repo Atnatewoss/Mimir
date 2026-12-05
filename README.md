@@ -299,7 +299,11 @@ files keep working.
       { "title": "Gmail", "url": "https://mail.google.com" },
       { "title": "X", "url": "https://x.com" },
       { "title": "Discord", "url": "https://discord.com/app" },
-      { "title": "Reddit", "url": "https://www.reddit.com" }
+      { "title": "Reddit", "url": "https://www.reddit.com" },
+      { "title": "cheat.sh", "url": "https://cheat.sh" },
+      { "title": "w3m", "url": "https://w3m.sourceforge.net" },
+      { "title": "Google Drive", "url": "https://drive.google.com" },
+      { "title": "Browsh", "url": "https://www.brow.sh" }
     ]
   },
   "editor": { "command": "auto", "root": "auto" },
@@ -336,8 +340,10 @@ test/            Unit tests and an in-process UI test
 
 - Sessions live in the workspace, not in a tab view, so tab switches preserve
   scrollback and layout.
-- All tab views stay mounted; only visibility changes, so searches and selections
-  survive a glance at another tab.
+- Tabs mount on first use. A hidden tab keeps its view and local search state for
+  five minutes, then the view is released to stop render work and free memory;
+  Terminal stays mounted so its PTYs are never interrupted. Persistent data
+  (notes, browser sessions, profiles) is reloaded when the tab mounts again.
 - The layout is saved (debounced) and restored on start; `--fresh` skips it.
   Only structure and directories are stored, never command output.
 - A single pane draws no border; split panes get titled frames.
@@ -345,8 +351,8 @@ test/            Unit tests and an in-process UI test
   zombies, and only when you ask to close something — there is no idle polling.
 - The System module samples once a second and only while its tab is visible.
 - The Browser engine starts lazily on first use. Its page sessions stay alive
-  while Browser is hidden; viewport rendering and page timers are pumped only
-  while Browser is visible.
+  while Browser is hidden and are persisted when its view sleeps; viewport
+  rendering and page timers are pumped only while Browser is visible.
 - Quitting, `SIGTERM`, `SIGINT`, `SIGHUP`, or even `SIGKILL` closes every PTY, so
   no shells are left behind.
 - Clipboard writes try `wl-copy`, then `xclip`, then OSC 52. Clipboard tools stay

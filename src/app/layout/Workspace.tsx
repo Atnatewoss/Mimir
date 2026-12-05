@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { MimirConfig } from "../../core/config";
 import type { TerminalSnapshot, TerminalWorkspace } from "../../modules/terminal/terminal-manager";
 import type { TerminalPaneHandle } from "../../modules/terminal/TerminalPane";
@@ -27,12 +27,67 @@ export interface WorkspaceProps {
   onSelectTab: (tab: TabId) => void;
 }
 
+const TAB_SLEEP_MS = 5 * 60_000;
+
 /**
- * All tab views stay mounted, stacked and hidden, so switching tabs never
- * tears down a session, a search or a selection.
+ * Tabs mount on first use. Once hidden, a tab is kept for five minutes so a
+ * quick round-trip keeps its search and selection, then its view is released
+ * to stop render work and free memory. Terminal is always mounted: its PTYs
+ * must outlive navigation.
  */
+function useTabMounts(activeTab: TabId): ReadonlySet<TabId> {
+  const initial = new Set<TabId>(["terminal", activeTab]);
+  const [mounted, setMounted] = useState<ReadonlySet<TabId>>(initial);
+  const mountedRef = useRef<ReadonlySet<TabId>>(initial);
+  const activeRef = useRef(activeTab);
+  const timers = useRef(new Map<TabId, ReturnType<typeof setTimeout>>());
+
+  const mount = (tab: TabId) => {
+    if (mountedRef.current.has(tab)) return;
+    const next = new Set(mountedRef.current);
+    next.add(tab);
+    mountedRef.current = next;
+    setMounted(next);
+  };
+
+  useEffect(() => {
+    activeRef.current = activeTab;
+    mount(activeTab);
+
+    const activeTimer = timers.current.get(activeTab);
+    if (activeTimer) {
+      clearTimeout(activeTimer);
+      timers.current.delete(activeTab);
+    }
+
+    for (const tab of mountedRef.current) {
+      if (tab === activeTab || tab === "terminal" || timers.current.has(tab)) continue;
+      const timer = setTimeout(() => {
+        timers.current.delete(tab);
+        if (activeRef.current === tab) return;
+        const next = new Set(mountedRef.current);
+        next.delete(tab);
+        mountedRef.current = next;
+        setMounted(next);
+      }, TAB_SLEEP_MS);
+      timers.current.set(tab, timer);
+    }
+  }, [activeTab]);
+
+  useEffect(
+    () => () => {
+      for (const timer of timers.current.values()) clearTimeout(timer);
+      timers.current.clear();
+    },
+    [],
+  );
+
+  return mounted;
+}
+
 export function Workspace(props: WorkspaceProps) {
   const { activeTab } = props;
+  const mounted = useTabMounts(activeTab);
   const moduleProps = {
     config: props.config,
     workspace: props.workspace,
@@ -54,30 +109,46 @@ export function Workspace(props: WorkspaceProps) {
           registerPane={props.registerPane}
         />
       </Layer>
-      <Layer visible={activeTab === "editor"}>
-        <EditorView active={activeTab === "editor"} {...moduleProps} />
-      </Layer>
-      <Layer visible={activeTab === "browser"}>
-        <BrowserView active={activeTab === "browser"} {...moduleProps} />
-      </Layer>
-      <Layer visible={activeTab === "files"}>
-        <FilesView active={activeTab === "files"} {...moduleProps} />
-      </Layer>
-      <Layer visible={activeTab === "notes"}>
-        <NotesView active={activeTab === "notes"} {...moduleProps} />
-      </Layer>
-      <Layer visible={activeTab === "system"}>
-        <SystemView active={activeTab === "system"} {...moduleProps} />
-      </Layer>
-      <Layer visible={activeTab === "network"}>
-        <NetworkView active={activeTab === "network"} {...moduleProps} />
-      </Layer>
-      <Layer visible={activeTab === "movies"}>
-        <MoviesView active={activeTab === "movies"} {...moduleProps} />
-      </Layer>
-      <Layer visible={activeTab === "profile"}>
-        <ProfileView active={activeTab === "profile"} {...moduleProps} />
-      </Layer>
+      {mounted.has("editor") ? (
+        <Layer visible={activeTab === "editor"}>
+          <EditorView active={activeTab === "editor"} {...moduleProps} />
+        </Layer>
+      ) : null}
+      {mounted.has("browser") ? (
+        <Layer visible={activeTab === "browser"}>
+          <BrowserView active={activeTab === "browser"} {...moduleProps} />
+        </Layer>
+      ) : null}
+      {mounted.has("files") ? (
+        <Layer visible={activeTab === "files"}>
+          <FilesView active={activeTab === "files"} {...moduleProps} />
+        </Layer>
+      ) : null}
+      {mounted.has("notes") ? (
+        <Layer visible={activeTab === "notes"}>
+          <NotesView active={activeTab === "notes"} {...moduleProps} />
+        </Layer>
+      ) : null}
+      {mounted.has("system") ? (
+        <Layer visible={activeTab === "system"}>
+          <SystemView active={activeTab === "system"} {...moduleProps} />
+        </Layer>
+      ) : null}
+      {mounted.has("network") ? (
+        <Layer visible={activeTab === "network"}>
+          <NetworkView active={activeTab === "network"} {...moduleProps} />
+        </Layer>
+      ) : null}
+      {mounted.has("movies") ? (
+        <Layer visible={activeTab === "movies"}>
+          <MoviesView active={activeTab === "movies"} {...moduleProps} />
+        </Layer>
+      ) : null}
+      {mounted.has("profile") ? (
+        <Layer visible={activeTab === "profile"}>
+          <ProfileView active={activeTab === "profile"} {...moduleProps} />
+        </Layer>
+      ) : null}
     </box>
   );
 }
