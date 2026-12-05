@@ -10,6 +10,17 @@ export interface Osc52Sink {
 
 export type CopyResult = "wl-copy" | "xclip" | "osc52" | "failed";
 
+/** How long to wait before accepting a clipboard owner as running normally. */
+const SETTLE_MS = 400;
+
+/**
+ * Write text through a clipboard tool.
+ *
+ * `wl-copy` and `xclip` normally stay resident while they own the selection, so
+ * waiting for exit would hang the copy forever. A process that is still alive
+ * after a short settle window has accepted the data and keeps serving it; one
+ * that exits must do so successfully to count.
+ */
 async function runTool(command: string, args: string[], text: string): Promise<boolean> {
   try {
     const proc = Bun.spawn([command, ...args], {
@@ -17,10 +28,19 @@ async function runTool(command: string, args: string[], text: string): Promise<b
       stdout: "ignore",
       stderr: "ignore",
     });
-    proc.stdin?.write(text);
-    proc.stdin?.end();
-    const code = await proc.exited;
-    return code === 0;
+    proc.stdin.write(text);
+    await proc.stdin.end();
+
+    const outcome = await Promise.race([
+      proc.exited.then((code) => (code === 0 ? ("ok" as const) : ("failed" as const))),
+      Bun.sleep(SETTLE_MS).then(() => "running" as const),
+    ]);
+    if (outcome === "running") {
+      // It owns the selection now; do not keep Mimir alive for it.
+      proc.unref();
+      return true;
+    }
+    return outcome === "ok";
   } catch {
     return false;
   }

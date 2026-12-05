@@ -57,7 +57,9 @@ export const DEFAULT_CONFIG: MimirConfig = {
     // Ctrl+Shift+W is indistinguishable from the Ctrl+W prefix in terminals
     // without the kitty keyboard protocol, so the default avoids it.
     closeSession: "alt+w",
-    copySelection: "ctrl+shift+c",
+    // Ctrl+Shift+C arrives as Ctrl+C (0x03) in terminals without the kitty
+    // keyboard protocol, which would interrupt the shell instead of copying.
+    copySelection: "alt+c",
     quit: "alt+q",
     help: "?",
     sessionSwitcher: "alt+s",

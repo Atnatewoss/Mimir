@@ -34,7 +34,7 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Ctrl+N` | New session (split beside the current one) |
 | `Alt+W` | Close session (asks first if a process is running) |
-| `Ctrl+Shift+C` | Copy the mouse selection |
+| `Alt+C` | Copy the mouse selection |
 | `Alt+S` | Session switcher |
 | `Alt+Q` | Quit Mimir |
 | `?` | Shortcuts overlay (outside the shell; inside use `Ctrl+W ?`) |
@@ -78,7 +78,7 @@ files keep working.
     "prevTab": "ctrl+shift+tab",
     "newSession": "ctrl+n",
     "closeSession": "alt+w",
-    "copySelection": "ctrl+shift+c",
+    "copySelection": "alt+c",
     "quit": "alt+q",
     "help": "?",
     "sessionSwitcher": "alt+s",
@@ -93,9 +93,12 @@ files keep working.
 
 Chords are written `ctrl+shift+letter`, `alt+letter` or a single character.
 
-`closeSession` defaults to `Alt+W` rather than `Ctrl+Shift+W`: in terminals
-without the kitty keyboard protocol, `Ctrl+Shift+W` is reported as the `Ctrl+W`
-prefix and could never fire.
+`closeSession` defaults to `Alt+W` rather than `Ctrl+Shift+W`, and
+`copySelection` defaults to `Alt+C` rather than `Ctrl+Shift+C`: in terminals
+without the kitty keyboard protocol, shifted letters are reported without the
+shift, so `Ctrl+Shift+W` becomes the `Ctrl+W` prefix and `Ctrl+Shift+C` becomes
+`Ctrl+C` (an interrupt). Configure the shifted chords if your terminal supports
+the kitty protocol.
 
 ## Layout
 
