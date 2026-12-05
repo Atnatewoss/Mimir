@@ -15,7 +15,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <text fg={theme.fgStrong}>Global</text>
       <HintRow keys={formatChord(keys.nextTab)} label="next tab" />
       <HintRow keys={formatChord(keys.prevTab)} label="previous tab" />
-      <HintRow keys="Alt+1 … Alt+6" label="go to tab" />
+      <HintRow keys="Alt+1 … Alt+7" label="go to tab" />
       <HintRow keys={formatChord(keys.newSession)} label="new session" />
       <HintRow keys={formatChord(keys.closeSession)} label="close session" />
       <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />

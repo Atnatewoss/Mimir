@@ -13,7 +13,8 @@ stays opt-in.
 
 - **Native modules** render themselves: Notes (Markdown on disk), System
   (`/proc`, `/sys`), the Browser reader around tinybrowser, and Files with
-  image and video previews.
+  image and video previews. Network shows interfaces and live throughput from
+  the same local kernel state.
 - **Integrations** launch or drive real tools: Terminal (PTY + your shell) and
   Editor (Neovim). Browser can hand a page to your desktop browser only when you
   ask it to.
@@ -26,6 +27,7 @@ stays opt-in.
 | Notes | native | Markdown files in one directory |
 | System | native | `/proc`, `/sys`, `statfs` |
 | Files | native | device files, image previews, MP4/H.264 video, text previews |
+| Network | native | `/proc/net`, `/sys/class/net`, live interface throughput |
 
 ## Browser
 
@@ -81,6 +83,19 @@ root, so mounted disks and other devices are reachable from the same list.
 - `Alt+6` opens Files. Configs written before this tab existed are padded with
   the missing default tab slot on load.
 
+## Network
+
+Network reads the machine's current interfaces without sending traffic. It
+shows the IPv4 default route and gateway, addresses, DNS servers, negotiated
+link speed, wireless signal when the driver exports it, totals, errors and
+dropped packets.
+
+Download and upload are the change in `/proc/net/dev` byte counters between
+samples, so they show current traffic rather than an external bandwidth test.
+Sampling runs once a second only while the tab is visible. Other non-loopback
+interfaces, including virtual and container bridges, are listed below the active
+one. `Alt+7` opens Network; older configs gain the slot on load.
+
 ## Requirements
 
 - Linux (process probes read `/proc`; the system tab reads `/sys`)
@@ -125,7 +140,7 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+6` | Go to tab |
+| `Alt+1` … `Alt+7` | Go to tab |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Alt+P` | Command palette |
 | `Ctrl+N` | New terminal session (split beside the current one) |
@@ -197,7 +212,7 @@ files keep working.
     "help": "?",
     "sessionSwitcher": "alt+s",
     "commandPalette": "alt+p",
-    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6"]
+    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7"]
   },
   "browser": {
     "command": "xdg-open",
@@ -236,8 +251,8 @@ their own colors.
 ```
 src/app          Shell: state, tab bar, status bar, module layers, overlays
 src/core         Config, config checks, chords, keymap, prefix, session registry
-src/modules      terminal/ (PTY, layout, emulator view), browser/, files/, and one directory per tab
-src/services     process (PTY, /proc), clipboard, config/state stores, browser engine, files, integrations
+src/modules      terminal/ (PTY, layout, emulator view), browser/, files/, network/, and one directory per tab
+src/services     process (PTY, /proc), clipboard, config/state stores, browser engine, files, network, integrations
 src/types        Shared tab and session types
 test/            Unit tests and an in-process UI test
 ```
@@ -283,3 +298,5 @@ test/            Unit tests and an in-process UI test
   are supported; the reader view remains available for selectable text.
 - Inline PDF page rendering and audio playback in Files. PDFs and audio open in
   the system handler with `o`; inline video is limited to MP4/H.264.
+- An active internet speed/latency test. Network reports live interface
+  throughput and link speed; it does not contact a remote server.

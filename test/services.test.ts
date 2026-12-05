@@ -6,6 +6,20 @@ import { listProjectFiles } from "../src/services/editor/project-files";
 import { editorThemeArgs, editorThemePath, isVimEditor } from "../src/services/editor/theme";
 import { classifyFile, displayPath, formatFileSize, listDirectory, parentDirectory, readTextPreview } from "../src/services/files/files";
 import { createNote, listNotes, notePreview, readNote } from "../src/services/notes/notes";
+import {
+  formatBitrate,
+  formatLinkSpeed,
+  formatRate,
+  ipv4FromHex,
+  parseDefaultRoute,
+  parseDns,
+  parseNetworkDev,
+  parseWireless,
+  primaryAddress,
+  throughputBetween,
+  totalTraffic,
+  type NetworkAdapter,
+} from "../src/services/network/sample";
 import { cpuPercentBetween, formatBytes, formatUptime, readCpuTimes, sampleSystem } from "../src/services/system/sample";
 
 function temporaryDirectory(prefix: string): string {
@@ -125,5 +139,81 @@ describe("system sampling", () => {
     expect(formatBytes(0)).toBe("0 B");
     expect(formatUptime(3661)).toBe("1h 1m");
     expect(formatUptime(90061)).toBe("1d 1h");
+  });
+});
+
+function networkAdapter(name: string, rxBytes: number, txBytes: number): NetworkAdapter {
+  return {
+    name,
+    state: "up",
+    carrier: true,
+    speedMbps: 1000,
+    mtu: 1500,
+    mac: "00:11:22:33:44:55",
+    addresses: [{ family: "IPv4", address: "192.168.1.20", cidr: "192.168.1.20/24" }],
+    rxBytes,
+    txBytes,
+    rxPackets: 0,
+    txPackets: 0,
+    rxErrors: 0,
+    txErrors: 0,
+    rxDropped: 0,
+    txDropped: 0,
+    wireless: null,
+  };
+}
+
+describe("network sampling", () => {
+  test("parses interface counters, routes, DNS and wireless signal", () => {
+    const dev = [
+      "Inter-|   Receive                                                |  Transmit",
+      " face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed",
+      "    lo: 999 1 0 0 0 0 0 0 999 1 0 0 0 0 0 0",
+      "  eth0: 1000 10 1 2 0 0 0 0 2000 20 3 4 0 0 0 0",
+    ].join("\n");
+    expect(parseNetworkDev(dev).eth0).toEqual({
+      rxBytes: 1000,
+      rxPackets: 10,
+      rxErrors: 1,
+      rxDropped: 2,
+      txBytes: 2000,
+      txPackets: 20,
+      txErrors: 3,
+      txDropped: 4,
+    });
+
+    const route = [
+      "Iface\tDestination\tGateway\t\tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT",
+      "eth0\t00000000\t0102A8C0\t\t0003\t0\t0\t600\t00000000\t0\t0\t0",
+      "wlan0\t00000000\t0101A8C0\t\t0003\t0\t0\t100\t00000000\t0\t0\t0",
+    ].join("\n");
+    expect(ipv4FromHex("0102A8C0")).toBe("192.168.2.1");
+    expect(parseDefaultRoute(route)).toEqual({ interfaceName: "wlan0", gateway: "192.168.1.1" });
+
+    expect(parseDns("nameserver 1.1.1.1\nnameserver 8.8.8.8\nnameserver 1.1.1.1")).toEqual(["1.1.1.1", "8.8.8.8"]);
+    expect(parseWireless("  wlan0: 0000   70.  -42.  -256        0      0      0      0      0        0").wlan0).toEqual({
+      quality: 70,
+      signalDbm: -42,
+    });
+  });
+
+  test("turns counter changes into per-interface rates", () => {
+    const before = [networkAdapter("eth0", 1000, 2000), networkAdapter("wlan0", 100, 100)];
+    const after = [networkAdapter("eth0", 3000, 4000), networkAdapter("wlan0", 50, 50)];
+    const rates = throughputBetween(before, after, 2);
+    expect(rates.eth0).toEqual({ rxBytesPerSecond: 1000, txBytesPerSecond: 1000 });
+    expect(rates.wlan0).toEqual({ rxBytesPerSecond: 0, txBytesPerSecond: 0 });
+    expect(throughputBetween(before, after, 0)).toEqual({});
+  });
+
+  test("formats rates, link speed and addresses", () => {
+    expect(formatRate(1_250_000)).toBe("1.2 MB/s · 10 Mbps");
+    expect(formatBitrate(0)).toBe("0 bps");
+    expect(formatLinkSpeed(1000)).toBe("1.0 Gbps");
+    expect(formatLinkSpeed(100)).toBe("100 Mbps");
+    expect(formatLinkSpeed(null)).toBe("unknown");
+    const adapter = networkAdapter("eth0", 1024, 2048);
+    expect(primaryAddress(adapter)).toBe("192.168.1.20/24");
+    expect(totalTraffic(adapter)).toBe("↓ 1.0 KB  ↑ 2.0 KB");
   });
 });

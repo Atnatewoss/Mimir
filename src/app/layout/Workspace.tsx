@@ -7,6 +7,7 @@ import { EditorView } from "../../modules/editor/EditorView";
 import { BrowserView } from "../../modules/browser/BrowserView";
 import { FilesView } from "../../modules/files/FilesView";
 import { NotesView } from "../../modules/notes/NotesView";
+import { NetworkView } from "../../modules/network/NetworkView";
 import { SystemView } from "../../modules/system/SystemView";
 import type { TabId } from "../../types/tab";
 
@@ -65,6 +66,9 @@ export function Workspace(props: WorkspaceProps) {
       </Layer>
       <Layer visible={activeTab === "system"}>
         <SystemView active={activeTab === "system"} {...moduleProps} />
+      </Layer>
+      <Layer visible={activeTab === "network"}>
+        <NetworkView active={activeTab === "network"} {...moduleProps} />
       </Layer>
     </box>
   );

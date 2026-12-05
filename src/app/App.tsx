@@ -784,6 +784,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     files: "device files · media preview",
     notes: "markdown files",
     system: "/proc",
+    network: "interfaces · live throughput",
   };
   const waiting = snapshot.sessions.filter((session) => session.attention !== "none").length;
   const right =
@@ -803,7 +804,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         ]
       : [
           { keys: formatChord(config.keyboard.help), label: "shortcuts" },
-          { keys: "Alt+1…6", label: "tabs" },
+          { keys: "Alt+1…7", label: "tabs" },
           { keys: formatChord(config.keyboard.quit), label: "quit" },
         ];
 
