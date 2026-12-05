@@ -133,6 +133,7 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const isBlank = !tab || tab.status === "blank";
   const link = tab?.links[tab.selectedLink];
   const compact = width < 96;
+  const secure = tab?.url.startsWith("https://") === true;
 
   useEffect(() => {
     if (active) void browser.ensureStarted();
@@ -489,62 +490,112 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       : "";
 
   return (
-    <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
-      <box flexDirection="row" height={1} flexShrink={0}>
+    <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2}>
+      <box flexDirection="row" height={1} flexShrink={0} backgroundColor={theme.surfaceSoft} paddingLeft={1} paddingRight={1}>
         <text fg={theme.fgStrong}>Browser</text>
-        <box width={2} />
-        <text fg={theme.dim}>tinybrowser · in-process{snapshot.visual ? " · interactive viewport" : " · reader"}</text>
+        <text fg={theme.dim}> · tinybrowser{snapshot.visual ? " · viewport" : " · reader"}</text>
         {snapshot.visual && pageFocused ? <text fg={theme.accent}> · page keys</text> : null}
         <box flexGrow={1} />
         <text fg={tab?.status === "error" ? theme.danger : theme.dim}>{statusDetail(tab)}</text>
       </box>
 
-      <box height={1} />
-
-      <box flexDirection="row" height={1} flexShrink={0}>
+      <box flexDirection="row" height={1} flexShrink={0} backgroundColor={theme.surface} paddingLeft={1} paddingRight={1}>
         {snapshot.tabs.map((item, index) => (
-          <box
-            key={item.id}
-            paddingLeft={1}
-            paddingRight={1}
-            backgroundColor={item.active ? theme.surface : undefined}
-            onMouseDown={() => {
-              blurAddress();
-              setPageFocused(false);
-              void browser.activateTab(item.id);
-            }}
-          >
-            <text fg={item.active ? theme.fgStrong : theme.muted}>
-              <span fg={item.active ? theme.accent : theme.dim}>{index + 1}</span>
-              {item.status === "loading" ? " ◌" : ""} {truncate(item.title || "New tab", compact ? 14 : 22)}
-            </text>
+          <box key={item.id} flexDirection="row" backgroundColor={item.active ? theme.bg : undefined}>
+            <box
+              paddingLeft={1}
+              paddingRight={item.active && snapshot.tabs.length > 1 ? 0 : 1}
+              onMouseDown={() => {
+                blurAddress();
+                setPageFocused(false);
+                void browser.activateTab(item.id);
+              }}
+            >
+              <text fg={item.active ? theme.fgStrong : theme.muted}>
+                <span fg={item.active ? theme.accent : theme.dim}>{item.status === "loading" ? "◌" : "●"}</span>{" "}
+                <span fg={theme.dim}>{index + 1}</span> {truncate(item.title || "New tab", compact ? 14 : 22)}
+              </text>
+            </box>
+            {item.active && snapshot.tabs.length > 1 ? (
+              <box
+                paddingLeft={1}
+                paddingRight={1}
+                onMouseDown={() => {
+                  blurAddress();
+                  setPageFocused(false);
+                  browser.closeTab(item.id);
+                }}
+              >
+                <text fg={theme.dim}>×</text>
+              </box>
+            ) : null}
           </box>
         ))}
         <box paddingLeft={1} onMouseDown={newTab}>
-          <text fg={theme.dim}>+ t</text>
+          <text fg={theme.dim}>+</text>
+        </box>
+        <box flexGrow={1} />
+        <text fg={theme.dim}>{snapshot.tabs.length} tab{snapshot.tabs.length === 1 ? "" : "s"}</text>
+      </box>
+
+      <box height={1} flexShrink={0} />
+      <box flexDirection="row" height={3} flexShrink={0}>
+        <BrowserButton
+          label="‹"
+          enabled={tab?.canGoBack === true}
+          onPress={() => void browser.back()}
+        />
+        <BrowserButton
+          label="›"
+          enabled={tab?.canGoForward === true}
+          onPress={() => void browser.forward()}
+        />
+        <BrowserButton
+          label="⟳"
+          enabled={!isBlank}
+          onPress={() => {
+            if (snapshot.error) void browser.ensureStarted();
+            else void browser.reload();
+          }}
+        />
+        <BrowserButton
+          label="⌂"
+          enabled={!isBlank}
+          onPress={() => void browser.navigate("about:blank")}
+        />
+        <box
+          flexGrow={1}
+          height={3}
+          border
+          borderStyle="single"
+          borderColor={addressFocused ? theme.borderActive : theme.border}
+          backgroundColor={theme.surfaceSoft}
+          paddingLeft={1}
+          paddingRight={1}
+          onMouseDown={openAddress}
+        >
+          <box flexDirection="row" height={1} alignItems="center">
+            <text fg={secure ? theme.accent : theme.dim}>{secure ? "●" : "○"}</text>
+            <box width={1} />
+            <input
+              ref={inputRef}
+              flexGrow={1}
+              value={address}
+              focused={addressFocused}
+              onMouseDown={openAddress}
+              placeholder="Search or enter address"
+              onInput={setAddress}
+              onSubmit={submitAddress}
+              backgroundColor={theme.surfaceSoft}
+              focusedTextColor={theme.fg}
+              cursorColor={theme.accent}
+            />
+            <text fg={theme.dim}>{addressFocused ? "↵" : "u"}</text>
+          </box>
         </box>
       </box>
 
-      <box height={1} />
-      <box flexDirection="row" height={1} flexShrink={0}>
-        <text fg={theme.accent}>› </text>
-        <input
-          ref={inputRef}
-          flexGrow={1}
-          value={address}
-          focused={addressFocused}
-          placeholder="https://example.com  ·  search words  ·  Enter stays in Mimir"
-          onInput={setAddress}
-          onSubmit={submitAddress}
-          backgroundColor={theme.bg}
-          focusedTextColor={theme.fg}
-          cursorColor={theme.accent}
-        />
-        <box width={2} />
-        <text fg={theme.dim}>u address</text>
-      </box>
-
-      <box height={1} />
+      <box height={1} flexShrink={0} />
       {tab?.message ? (
         <text fg={tab.status === "error" ? theme.danger : theme.muted}>{truncate(tab.message, width - 6)}</text>
       ) : (
@@ -564,25 +615,16 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       ) : isBlank ? (
         <box flexGrow={1} flexDirection="column" paddingTop={1}>
           <text fg={theme.fgStrong}>Start a page</text>
-          <text fg={theme.dim}>Type an address with u, or open a bookmark with Enter.</text>
+          <text fg={theme.dim}>Type an address with u, or open a quick link with Enter.</text>
           <box height={2} />
-          {bookmarks.map((bookmark, index) => {
-            const selected = index === bookmarkIndex;
-            return (
-              <box
-                key={`${bookmark.title}-${bookmark.url}`}
-                flexDirection="row"
-                height={1}
-                onMouseDown={() => selectBookmark(index)}
-              >
-                <text fg={selected ? theme.accent : theme.dim}>{selected ? "▌ " : "  "}</text>
-                <box width={20} flexShrink={0}>
-                  <text fg={selected ? theme.fgStrong : theme.fg}>{truncate(bookmark.title, 18)}</text>
-                </box>
-                <text fg={theme.dim}>{truncate(bookmark.url, Math.max(12, width - 34))}</text>
-              </box>
-            );
-          })}
+          <text fg={theme.muted}>QUICK LINKS</text>
+          <box height={1} />
+          <BookmarkGrid
+            bookmarks={bookmarks}
+            selected={bookmarkIndex}
+            width={width}
+            onSelect={selectBookmark}
+          />
           <box flexGrow={1} />
           <text fg={theme.dim}>j k choose · Enter open · t new browser tab · o Firefox</text>
         </box>
@@ -665,7 +707,7 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       )}
 
       <box height={1} />
-      <box flexShrink={0}>
+      <box flexShrink={0} backgroundColor={theme.surfaceSoft} paddingLeft={1} paddingRight={1}>
         <text fg={theme.dim}>
           {link && !isBlank && !snapshot.visual
             ? `${truncate(link.url, width - 8)}`
@@ -677,6 +719,83 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
         </text>
       </box>
       <box height={1} />
+    </box>
+  );
+}
+
+function BrowserButton({
+  label,
+  enabled,
+  onPress,
+}: {
+  label: string;
+  enabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <box
+      paddingLeft={1}
+      paddingRight={1}
+      height={3}
+      alignItems="center"
+      justifyContent="center"
+      onMouseDown={() => {
+        if (enabled) onPress();
+      }}
+    >
+      <text fg={enabled ? theme.fg : theme.dim}>{label}</text>
+    </box>
+  );
+}
+
+function BookmarkGrid({
+  bookmarks,
+  selected,
+  width,
+  onSelect,
+}: {
+  bookmarks: ReadonlyArray<{ title: string; url: string }>;
+  selected: number;
+  width: number;
+  onSelect: (index: number) => void;
+}) {
+  const columns = width >= 76 ? 2 : 1;
+  const gap = 2;
+  const cardWidth = Math.max(24, Math.floor((width - 8 - (columns - 1) * gap) / columns));
+  const rows = Array.from({ length: Math.ceil(bookmarks.length / columns) }, (_, row) =>
+    bookmarks.slice(row * columns, row * columns + columns),
+  );
+
+  return (
+    <box flexDirection="column">
+      {rows.map((row, rowIndex) => (
+        <box key={rowIndex} flexDirection="row" height={2} gap={gap}>
+          {row.map((bookmark, columnIndex) => {
+            const index = rowIndex * columns + columnIndex;
+            const active = index === selected;
+            return (
+              <box
+                key={`${bookmark.title}-${bookmark.url}`}
+                width={cardWidth}
+                height={2}
+                flexDirection="column"
+                backgroundColor={active ? theme.surface : theme.surfaceSoft}
+                paddingLeft={1}
+                onMouseDown={() => onSelect(index)}
+              >
+                <text fg={active ? theme.fgStrong : theme.fg}>
+                  {active ? "▸ " : "  "}
+                  {truncate(bookmark.title, Math.max(12, cardWidth - 4))}
+                </text>
+                <text fg={active ? theme.accent : theme.dim}>
+                  {"  "}
+                  {truncate(hostOf(bookmark.url), Math.max(12, cardWidth - 4))}
+                </text>
+              </box>
+            );
+          })}
+        </box>
+      ))}
     </box>
   );
 }
