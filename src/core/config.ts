@@ -114,6 +114,10 @@ export const DEFAULT_CONFIG: MimirConfig = {
       { title: "X", url: "https://x.com" },
       { title: "Discord", url: "https://discord.com/app" },
       { title: "Reddit", url: "https://www.reddit.com" },
+      { title: "cheat.sh", url: "https://cheat.sh" },
+      { title: "w3m", url: "https://w3m.sourceforge.net" },
+      { title: "Google Drive", url: "https://drive.google.com" },
+      { title: "Browsh", url: "https://www.brow.sh" },
     ],
   },
   editor: {
@@ -159,6 +163,22 @@ function bookmarks(value: unknown, fallback: BrowserBookmark[]): BrowserBookmark
     if (title && url) list.push({ title, url });
   }
   return list.length > 0 ? list : fallback;
+}
+
+const OLD_DEFAULT_BOOKMARKS = [
+  "https://github.com",
+  "https://www.youtube.com",
+  "https://mail.google.com",
+  "https://x.com",
+  "https://discord.com/app",
+  "https://www.reddit.com",
+];
+
+/** Upgrade an untouched old default list without disturbing a curated one. */
+function migrateDefaultBookmarks(list: BrowserBookmark[]): BrowserBookmark[] {
+  if (list.length !== OLD_DEFAULT_BOOKMARKS.length) return list;
+  const urls = new Set(list.map((bookmark) => bookmark.url.replace(/\/$/, "")));
+  return OLD_DEFAULT_BOOKMARKS.every((url) => urls.has(url)) ? DEFAULT_CONFIG.browser.bookmarks : list;
 }
 
 function strList(value: unknown, fallback: string[]): string[] {
@@ -208,7 +228,7 @@ export function normalizeConfig(raw: unknown): MimirConfig {
     },
     browser: {
       command: str(browser.command, defaults.browser.command),
-      bookmarks: bookmarks(browser.bookmarks, defaults.browser.bookmarks),
+      bookmarks: migrateDefaultBookmarks(bookmarks(browser.bookmarks, defaults.browser.bookmarks)),
     },
     editor: {
       command: str(editor.command, defaults.editor.command),

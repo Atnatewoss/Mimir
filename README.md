@@ -56,7 +56,10 @@ ordinary page widgets work.
 Switching Mimir tabs or browser tabs preserves each page, its history and its
 `sessionStorage`; cookies and storage are shared across browser tabs and saved
 between runs in `browser.json`. The start screen lists the configured
-bookmarks; the defaults are GitHub, YouTube, Gmail, X, Discord and Reddit.
+bookmarks; the defaults are GitHub, YouTube, Gmail, X, Discord, Reddit,
+cheat.sh, w3m, Google Drive and Browsh. A config still holding the old six
+untouched defaults is upgraded once so the new bookmarks appear without
+disturbing a curated list.
 
 The engine is deliberately behind `src/services/browser/backend.ts`. The
 viewport is a raster image, so native text selection and browser developer tools
