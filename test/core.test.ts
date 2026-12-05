@@ -4,7 +4,7 @@ import { DEFAULT_CONFIG, normalizeConfig } from "../src/core/config";
 import { configIssues } from "../src/core/config-check";
 import { Keymap, parseChord, PrefixController } from "../src/core/keyboard-manager";
 import { isWorkspaceState } from "../src/modules/terminal/terminal-manager";
-import { applyTheme, otherTheme, theme, themes } from "../src/app/theme";
+import { applyTheme, nextTheme, theme, themes } from "../src/app/theme";
 import { normalizeTarget } from "../src/services/integrations/url";
 import { deleteLayout, loadLayouts, saveLayout } from "../src/services/state/layout-store";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -138,9 +138,11 @@ describe("config", () => {
     expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual([...saved, "alt+0"]);
   });
 
-  test("accepts only known theme names", () => {
+  test("accepts built-in and plugin theme ids", () => {
     expect(normalizeConfig({ ui: { theme: "light" } }).ui.theme).toBe("light");
-    expect(normalizeConfig({ ui: { theme: "solarized" } }).ui.theme).toBe("dark");
+    expect(normalizeConfig({ ui: { theme: "my-plugin" } }).ui.theme).toBe("my-plugin");
+    expect(normalizeConfig({ ui: { theme: "  nord  " } }).ui.theme).toBe("nord");
+    expect(normalizeConfig({ ui: { theme: 42 } }).ui.theme).toBe("dark");
   });
 
   test("reports collisions with the prefix", () => {
@@ -163,11 +165,11 @@ describe("config", () => {
 describe("themes", () => {
   test("swaps the live palette in place", () => {
     applyTheme("light");
-    expect(theme.bg).toBe(themes.light.bg);
-    expect(theme.fg).toBe(themes.light.fg);
-    expect(otherTheme("light")).toBe("dark");
+    expect(theme.bg).toBe(themes.light!.bg);
+    expect(theme.fg).toBe(themes.light!.fg);
+    expect(nextTheme("dark")).toBe("light");
     applyTheme("dark");
-    expect(theme.bg).toBe(themes.dark.bg);
+    expect(theme.bg).toBe(themes.dark!.bg);
   });
 });
 

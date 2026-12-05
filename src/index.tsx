@@ -3,7 +3,7 @@ import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { useEffect, useRef, useState } from "react";
 import { App, type ReloadNotice } from "./app/App";
-import { applyTheme, theme } from "./app/theme";
+import { applyTheme, loadThemePlugins, theme } from "./app/theme";
 import { configIssues } from "./core/config-check";
 import type { MimirConfig } from "./core/config";
 import { TerminalWorkspace } from "./modules/terminal/terminal-manager";
@@ -24,6 +24,7 @@ const loaded = loadConfig();
 const { path: configFile, warning } = loaded;
 
 // The palette must be chosen before the renderer picks up its background.
+loadThemePlugins();
 applyTheme(loaded.config.ui.theme);
 
 const layoutFlagIndex = args.indexOf("--layout");

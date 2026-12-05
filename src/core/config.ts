@@ -57,7 +57,8 @@ export interface NotesConfig {
   directory: string;
 }
 
-export type ThemeName = "dark" | "light";
+/** A built-in theme id or a custom theme plugin id. */
+export type ThemeName = string;
 
 export interface UiConfig {
   targetFps: number;
@@ -68,7 +69,7 @@ export interface UiConfig {
 }
 
 function themeName(value: unknown, fallback: ThemeName): ThemeName {
-  return value === "light" || value === "dark" ? value : fallback;
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : fallback;
 }
 
 export interface MimirConfig {

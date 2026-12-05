@@ -27,7 +27,7 @@ import { LayoutPicker, type LayoutPickerEntry } from "./overlays/LayoutPicker";
 import { PromptDialog } from "./overlays/PromptDialog";
 import { RenameDialog } from "./overlays/RenameDialog";
 import { SessionSwitcher } from "./overlays/SessionSwitcher";
-import { applyTheme, otherTheme, theme } from "./theme";
+import { applyTheme, nextTheme, theme, themeList, themes } from "./theme";
 
 type Overlay =
   | { kind: "none" }
@@ -165,8 +165,8 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   }, [activeTab, workspace]);
 
   useEffect(() => {
-    applyTheme(config.ui.theme);
-    setThemeName(config.ui.theme);
+    const applied = applyTheme(config.ui.theme);
+    setThemeName(applied);
   }, [config.ui.theme]);
 
   useEffect(() => {
@@ -305,18 +305,21 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     [savedLayouts, showNotice, workspace],
   );
 
-  const toggleTheme = useCallback(() => {
-    const next = otherTheme(themeName);
-    applyTheme(next);
-    setThemeName(next);
+  const chooseTheme = useCallback((id: string) => {
+    const applied = applyTheme(id);
+    setThemeName(applied);
     try {
-      saveConfig({ ...config, ui: { ...config.ui, theme: next } });
+      saveConfig({ ...config, ui: { ...config.ui, theme: applied } });
     } catch {
       // The palette still changed; only persistence failed.
     }
     setOverlay({ kind: "none" });
-    showNotice(`${next === "dark" ? "Dark" : "Light"} theme`);
-  }, [config, showNotice, themeName]);
+    showNotice(`${themes[applied]?.name ?? applied} theme`);
+  }, [config, showNotice]);
+
+  const toggleTheme = useCallback(() => {
+    chooseTheme(nextTheme(themeName));
+  }, [chooseTheme, themeName]);
 
   const openRename = useCallback(
     (sessionId?: string) => {
@@ -534,11 +537,19 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       });
     }
     items.push({
-      id: "theme",
-      label: `Use the ${otherTheme(themeName)} theme`,
-      hint: themeName,
+      id: "theme-next",
+      label: `Next theme: ${themes[nextTheme(themeName)]?.name ?? "next"}`,
+      hint: formatChord(config.keyboard.toggleTheme),
       run: toggleTheme,
     });
+    for (const entry of themeList()) {
+      items.push({
+        id: `theme-${entry.id}`,
+        label: `Theme: ${entry.name}`,
+        hint: entry.id === themeName ? "current" : entry.dark ? "dark" : "light",
+        run: () => chooseTheme(entry.id),
+      });
+    }
     for (const session of snapshot.sessions) {
       items.push({
         id: `session-${session.id}`,
@@ -555,6 +566,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     });
     return items;
   }, [
+    chooseTheme,
     config.keyboard,
     copySelection,
     loadNamedLayout,
