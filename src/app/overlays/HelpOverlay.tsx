@@ -19,7 +19,8 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys={formatChord(keys.newSession)} label="new session" />
       <HintRow keys={formatChord(keys.closeSession)} label="close session" />
       <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
-      <HintRow keys={formatChord(keys.commandPalette)} label="command palette" />
+      <HintRow keys={formatChord(keys.commandPalette)} label="command palette (layouts, theme)" />
+      <HintRow keys={formatChord(keys.toggleTheme)} label="dark / light theme" />
       <HintRow keys={formatChord(keys.copySelection)} label="copy selection" />
       <HintRow keys={formatChord(keys.quit)} label="quit mimir" />
       <box height={1} />

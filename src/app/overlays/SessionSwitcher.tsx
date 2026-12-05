@@ -22,6 +22,8 @@ export function SessionSwitcher({ sessions, index }: SessionSwitcherProps) {
                 <text fg={selected ? theme.fgStrong : theme.muted}>{position + 1}</text>
               </box>
               <text fg={selected ? theme.fgStrong : theme.muted}>{session.title}</text>
+              {session.attention === "bell" ? <text fg={theme.accent}> ●</text> : null}
+              {session.attention === "output" ? <text fg={theme.muted}> ·</text> : null}
               <box width={2} />
               <text fg={theme.dim}>{session.cwd}</text>
             </box>

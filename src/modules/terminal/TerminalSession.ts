@@ -28,6 +28,7 @@ export class TerminalSession {
   private readonly startCwd: string;
   private readonly pty: PtyProcess;
   private readonly dataListeners = new Set<(data: Uint8Array) => void>();
+  private readonly activityListeners = new Set<(data: Uint8Array) => void>();
   private readonly exitListeners = new Set<(code: number | null) => void>();
   /** Output produced before a viewer attached (session created while hidden). */
   private pending: Uint8Array[] = [];
@@ -78,6 +79,9 @@ export class TerminalSession {
   }
 
   private handleData(data: Uint8Array): void {
+    // Activity observers are separate from viewers: they must not consume the
+    // buffered output a hidden pane still needs when it finally renders.
+    for (const listener of this.activityListeners) listener(data);
     if (this.dataListeners.size === 0) {
       this.pending.push(data);
       this.pendingBytes += data.byteLength;
@@ -96,6 +100,14 @@ export class TerminalSession {
     this.exited = true;
     this.exitCode = code;
     for (const listener of this.exitListeners) listener(code);
+  }
+
+  /** Observe output without consuming it. Used for attention badges. */
+  onActivity(listener: (data: Uint8Array) => void): () => void {
+    this.activityListeners.add(listener);
+    return () => {
+      this.activityListeners.delete(listener);
+    };
   }
 
   onData(listener: (data: Uint8Array) => void): () => void {
@@ -136,6 +148,7 @@ export class TerminalSession {
     this.disposed = true;
     this.pty.dispose();
     this.dataListeners.clear();
+    this.activityListeners.clear();
     this.pending = [];
     this.pendingBytes = 0;
   }

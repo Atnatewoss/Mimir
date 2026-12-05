@@ -5,9 +5,11 @@ import { theme } from "../theme";
 export interface TabBarProps {
   activeTab: TabId;
   onSelect: (tab: TabId) => void;
+  /** Tabs with unseen work; shown as a dot so attention is visible anywhere. */
+  attention?: Partial<Record<TabId, boolean>>;
 }
 
-export function TabBar({ activeTab, onSelect }: TabBarProps) {
+export function TabBar({ activeTab, onSelect, attention }: TabBarProps) {
   const { width } = useTerminalDimensions();
 
   return (
@@ -27,6 +29,7 @@ export function TabBar({ activeTab, onSelect }: TabBarProps) {
             >
               <text fg={active ? theme.fgStrong : theme.muted}>
                 <span fg={active ? theme.accent : theme.dim}>{index + 1}</span> {tab.label}
+                {attention?.[tab.id] ? <span fg={theme.accent}> ●</span> : null}
               </text>
             </box>
           );

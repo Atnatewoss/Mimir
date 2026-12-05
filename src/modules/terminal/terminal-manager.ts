@@ -32,12 +32,16 @@ export interface SplitNode {
 
 export type LayoutNode = PaneNode | SplitNode;
 
+export type AttentionKind = "none" | "output" | "bell";
+
 export interface TerminalSessionView {
   id: string;
   title: string;
   cwd: string;
   exited: boolean;
   active: boolean;
+  /** Unseen output, or a bell, from a session the user is not looking at. */
+  attention: AttentionKind;
 }
 
 export interface TerminalSnapshot {
@@ -104,7 +108,10 @@ export class TerminalWorkspace {
   private readonly sessions = new SessionManager<TerminalRecord>("terminal");
   private readonly runtimes = new Map<string, TerminalSession>();
   private readonly paneSizes = new Map<string, { cols: number; rows: number }>();
+  private readonly attention = new Map<string, Exclude<AttentionKind, "none">>();
   private readonly listeners = new Set<() => void>();
+  /** Whether the terminal tab is the one on screen. */
+  private terminalVisible = true;
   private layout: LayoutNode | null = null;
   private activePaneId: string | null = null;
   private snapshot: TerminalSnapshot = {
@@ -119,10 +126,15 @@ export class TerminalWorkspace {
   private disposed = false;
 
   constructor(
-    private readonly config: MimirConfig,
+    private config: MimirConfig,
     private readonly initialCwd = process.cwd(),
   ) {
     this.createSession({ cwd: this.initialCwd });
+  }
+
+  /** Apply a reloaded config; new sessions use it, live ones keep their shell. */
+  updateConfig(config: MimirConfig): void {
+    this.config = config;
   }
 
   // --- subscription -------------------------------------------------------
@@ -154,6 +166,7 @@ export class TerminalWorkspace {
         cwd: runtime.currentCwd(),
         exited: runtime.isExited,
         active: pane.paneId === activePane?.paneId,
+        attention: this.attention.get(pane.sessionId) ?? "none",
       });
     }
     return {
@@ -184,6 +197,9 @@ export class TerminalWorkspace {
       env: childEnv(),
     });
     if (command?.title) runtime.title = command.title;
+    this.attention.delete(id);
+    // Record attention without touching the pane's own output path.
+    runtime.onActivity((data) => this.noteActivity(id, data));
     this.runtimes.set(id, runtime);
     this.sessions.add({ id, tabId: "terminal", title: runtime.title, createdAt: runtime.startedAt });
     return id;
@@ -278,7 +294,41 @@ export class TerminalWorkspace {
     const runtime = this.runtimes.get(sessionId);
     runtime?.dispose();
     this.runtimes.delete(sessionId);
+    this.attention.delete(sessionId);
     this.sessions.remove(sessionId);
+  }
+
+  // --- attention ----------------------------------------------------------
+
+  /**
+   * Mark a session that produced output or rang the terminal bell while the
+   * user was elsewhere. Emits only on the first change, so a busy background
+   * pane does not re-render the interface on every byte.
+   */
+  private noteActivity(sessionId: string, data: Uint8Array): void {
+    if (this.terminalVisible && sessionId === this.activeSessionId) return;
+    const current = this.attention.get(sessionId);
+    if (current === "bell") return;
+    const kind: Exclude<AttentionKind, "none"> = data.includes(0x07) ? "bell" : "output";
+    if (current === kind) return;
+    this.attention.set(sessionId, kind);
+    this.emit();
+  }
+
+  attentionFor(sessionId: string): AttentionKind {
+    return this.attention.get(sessionId) ?? "none";
+  }
+
+  /** Clear badges for every visible session when the terminal tab is shown. */
+  setTerminalVisible(visible: boolean): void {
+    if (this.terminalVisible === visible) return;
+    this.terminalVisible = visible;
+    if (!visible) return;
+    let changed = false;
+    for (const session of this.attention.keys()) {
+      if (session === this.activeSessionId) changed = this.attention.delete(session) || changed;
+    }
+    if (changed) this.emit();
   }
 
   renameSession(sessionId: string, title: string): void {
@@ -339,6 +389,7 @@ export class TerminalWorkspace {
     if (!pane) return;
     this.activePaneId = pane.paneId;
     this.sessions.setActive(pane.sessionId);
+    this.attention.delete(pane.sessionId);
     this.emit();
   }
 
@@ -476,6 +527,7 @@ export class TerminalWorkspace {
     this.runtimes.clear();
     this.sessions.removeAll();
     this.paneSizes.clear();
+    this.attention.clear();
     this.layout = null;
     this.activePaneId = null;
 
@@ -527,6 +579,7 @@ export class TerminalWorkspace {
     this.disposed = true;
     for (const runtime of this.runtimes.values()) runtime.dispose();
     this.runtimes.clear();
+    this.attention.clear();
     this.listeners.clear();
   }
 }

@@ -9,9 +9,13 @@ import { isWorkspaceState, type WorkspaceState } from "../../modules/terminal/te
  * through the structural validator.
  */
 
-export function statePath(): string {
+export function stateDirectory(): string {
   const base = process.env.XDG_STATE_HOME?.trim() || join(homedir(), ".local", "state");
-  return join(base, "mimir", "sessions.json");
+  return join(base, "mimir");
+}
+
+export function statePath(path = stateDirectory()): string {
+  return join(path, "sessions.json");
 }
 
 export function loadWorkspaceState(path = statePath()): WorkspaceState | null {

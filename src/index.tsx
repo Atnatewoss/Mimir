@@ -1,11 +1,15 @@
 #!/usr/bin/env bun
 import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
-import { App } from "./app/App";
-import { theme } from "./app/theme";
+import { useEffect, useRef, useState } from "react";
+import { App, type ReloadNotice } from "./app/App";
+import { applyTheme, theme } from "./app/theme";
 import { configIssues } from "./core/config-check";
+import type { MimirConfig } from "./core/config";
 import { TerminalWorkspace } from "./modules/terminal/terminal-manager";
 import { loadConfig } from "./services/config/store";
+import { watchConfig } from "./services/config/watch";
+import { loadLayouts } from "./services/state/layout-store";
 import { loadWorkspaceState, saveWorkspaceState, statePath } from "./services/state/session-store";
 
 /**
@@ -16,16 +20,24 @@ import { loadWorkspaceState, saveWorkspaceState, statePath } from "./services/st
  */
 
 const args = process.argv.slice(2);
-const { config, path: configFile, warning } = loadConfig();
+const loaded = loadConfig();
+const { path: configFile, warning } = loaded;
+
+// The palette must be chosen before the renderer picks up its background.
+applyTheme(loaded.config.ui.theme);
+
+const layoutFlagIndex = args.indexOf("--layout");
+const layoutName = layoutFlagIndex >= 0 ? args[layoutFlagIndex + 1] : undefined;
 
 if (args.includes("--help") || args.includes("-h")) {
   console.log(`mimir — a keyboard-first terminal workspace
 
-usage: mimir [--fresh] [--check-config] [--help]
+usage: mimir [--fresh] [--layout <name>] [--check-config] [--help]
 
-  --fresh         start a new workspace instead of restoring the last layout
-  --check-config  validate the config file and exit
-  --help          show this text
+  --fresh           start a new workspace instead of restoring the last layout
+  --layout <name>   start from a named layout saved from the palette
+  --check-config    validate the config file and exit
+  --help            show this text
 
 config: ${configFile}
 state:  ${statePath()}`);
@@ -33,7 +45,7 @@ state:  ${statePath()}`);
 }
 
 if (args.includes("--check-config")) {
-  const issues = configIssues(config);
+  const issues = configIssues(loaded.config);
   console.log(`config: ${configFile}`);
   if (issues.length === 0) {
     console.log("ok: no problems found");
@@ -44,8 +56,20 @@ if (args.includes("--check-config")) {
   process.exit(process.exitCode ?? 0);
 }
 
-const workspace = new TerminalWorkspace(config);
-if (!args.includes("--fresh")) {
+if (layoutFlagIndex >= 0 && !layoutName) {
+  console.error("mimir: --layout needs a name (see `mimir --help`)");
+  process.exit(1);
+}
+
+const workspace = new TerminalWorkspace(loaded.config);
+let startWarning = warning;
+const namedLayout = layoutName ? loadLayouts().find((layout) => layout.name === layoutName) : undefined;
+if (layoutName && !namedLayout) {
+  startWarning = `No saved layout named “${layoutName}”`;
+}
+if (namedLayout) {
+  workspace.restore(namedLayout.state);
+} else if (!args.includes("--fresh")) {
   const saved = loadWorkspaceState();
   if (saved) workspace.restore(saved);
 }
@@ -74,7 +98,7 @@ const renderer = await createCliRenderer({
   // Ctrl+C belongs to the shell, not to Mimir. Quit is a deliberate shortcut.
   exitOnCtrlC: false,
   exitSignals: [],
-  targetFps: config.ui.targetFps,
+  targetFps: loaded.config.ui.targetFps,
   backgroundColor: theme.bg,
   useMouse: true,
   autoFocus: true,
@@ -120,11 +144,49 @@ process.on("SIGTERM", () => void shutdown(0));
 process.on("SIGINT", () => void shutdown(0));
 process.on("SIGHUP", () => void shutdown(0));
 
-root.render(
-  <App
-    config={config}
-    workspace={workspace}
-    warning={warning ? `Config: ${warning}` : undefined}
-    onQuit={() => void shutdown(0)}
-  />,
-);
+/**
+ * Holds the live config so edits to the file take effect without a restart.
+ * The workspace is updated too: new sessions pick up a changed shell/scrollback
+ * while running shells are left alone.
+ */
+function Root({ initial, path, warning }: { initial: MimirConfig; path: string; warning?: string }) {
+  const [config, setConfig] = useState(initial);
+  const [reload, setReload] = useState<ReloadNotice | null>(null);
+  const configRef = useRef(initial);
+  const noticeId = useRef(0);
+
+  useEffect(() => {
+    configRef.current = config;
+    workspace.updateConfig(config);
+  }, [config]);
+
+  useEffect(
+    () =>
+      watchConfig(path, () => {
+        const result = loadConfig(path);
+        noticeId.current += 1;
+        if (result.warning) {
+          setReload({ text: `Config: ${result.warning}`, id: noticeId.current });
+          return;
+        }
+        // Ignore our own writes (theme toggle, hint dismissal).
+        if (JSON.stringify(result.config) === JSON.stringify(configRef.current)) return;
+        configRef.current = result.config;
+        setConfig(result.config);
+        setReload({ text: "Config reloaded", id: noticeId.current });
+      }),
+    [path],
+  );
+
+  return (
+    <App
+      config={config}
+      workspace={workspace}
+      warning={warning ? `Config: ${warning}` : undefined}
+      reload={reload}
+      onQuit={() => void shutdown(0)}
+    />
+  );
+}
+
+root.render(<Root initial={loaded.config} path={configFile} warning={startWarning} />);

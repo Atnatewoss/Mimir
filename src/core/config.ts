@@ -28,6 +28,7 @@ export interface KeyboardConfig {
   help: string;
   sessionSwitcher: string;
   commandPalette: string;
+  toggleTheme: string;
   tabSlots: string[];
 }
 
@@ -54,10 +55,18 @@ export interface NotesConfig {
   directory: string;
 }
 
+export type ThemeName = "dark" | "light";
+
 export interface UiConfig {
   targetFps: number;
+  /** Palette used for the interface. */
+  theme: ThemeName;
   /** Set after the first-run terminal hints are dismissed. */
   hintsDismissed: boolean;
+}
+
+function themeName(value: unknown, fallback: ThemeName): ThemeName {
+  return value === "light" || value === "dark" ? value : fallback;
 }
 
 export interface MimirConfig {
@@ -91,6 +100,7 @@ export const DEFAULT_CONFIG: MimirConfig = {
     help: "?",
     sessionSwitcher: "alt+s",
     commandPalette: "alt+p",
+    toggleTheme: "alt+t",
     tabSlots: ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6"],
   },
   browser: {
@@ -110,6 +120,7 @@ export const DEFAULT_CONFIG: MimirConfig = {
   },
   ui: {
     targetFps: 30,
+    theme: "dark",
     hintsDismissed: false,
   },
 };
@@ -182,6 +193,7 @@ export function normalizeConfig(raw: unknown): MimirConfig {
       help: str(keyboard.help, defaults.keyboard.help).toLowerCase(),
       sessionSwitcher: str(keyboard.sessionSwitcher, defaults.keyboard.sessionSwitcher).toLowerCase(),
       commandPalette: str(keyboard.commandPalette, defaults.keyboard.commandPalette).toLowerCase(),
+      toggleTheme: str(keyboard.toggleTheme, defaults.keyboard.toggleTheme).toLowerCase(),
       tabSlots: slots.map((slot) => slot.toLowerCase()),
     },
     browser: {
@@ -197,6 +209,7 @@ export function normalizeConfig(raw: unknown): MimirConfig {
     },
     ui: {
       targetFps: num(ui.targetFps, defaults.ui.targetFps, 10, 120),
+      theme: themeName(ui.theme, defaults.ui.theme),
       hintsDismissed: bool(ui.hintsDismissed, defaults.ui.hintsDismissed),
     },
   };

@@ -105,6 +105,7 @@ export type GlobalAction =
   | "help"
   | "sessionSwitcher"
   | "commandPalette"
+  | "toggleTheme"
   | "tabSlot";
 
 export interface GlobalBinding {
@@ -126,6 +127,7 @@ export class Keymap {
     this.add(keyboard.help, { action: "help" });
     this.add(keyboard.sessionSwitcher, { action: "sessionSwitcher" });
     this.add(keyboard.commandPalette, { action: "commandPalette" });
+    this.add(keyboard.toggleTheme, { action: "toggleTheme" });
     keyboard.tabSlots.forEach((spec, index) => this.add(spec, { action: "tabSlot", slot: index }));
   }
 

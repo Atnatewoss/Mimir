@@ -2,7 +2,7 @@ import type { KeyEvent } from "@opentui/core";
 import { homedir } from "node:os";
 import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { formatChord, type MimirConfig } from "../core/config";
+import { formatChord, type MimirConfig, type ThemeName } from "../core/config";
 import {
   Keymap,
   PrefixController,
@@ -14,6 +14,7 @@ import type { TerminalPaneHandle } from "../modules/terminal/TerminalPane";
 import type { TerminalSessionView, TerminalWorkspace } from "../modules/terminal/terminal-manager";
 import { copyText } from "../services/clipboard/clipboard";
 import { saveConfig } from "../services/config/store";
+import { deleteLayout, loadLayouts, saveLayout, type NamedLayout } from "../services/state/layout-store";
 import { TABS, type TabId } from "../types/tab";
 import { StatusBar, type StatusHint } from "./layout/StatusBar";
 import { TabBar } from "./layout/TabBar";
@@ -21,9 +22,11 @@ import { Workspace } from "./layout/Workspace";
 import { CommandPalette, type PaletteItem } from "./overlays/CommandPalette";
 import { ConfirmDialog } from "./overlays/ConfirmDialog";
 import { HelpOverlay } from "./overlays/HelpOverlay";
+import { LayoutPicker, type LayoutPickerEntry } from "./overlays/LayoutPicker";
+import { PromptDialog } from "./overlays/PromptDialog";
 import { RenameDialog } from "./overlays/RenameDialog";
 import { SessionSwitcher } from "./overlays/SessionSwitcher";
-import { theme } from "./theme";
+import { applyTheme, otherTheme, theme } from "./theme";
 
 type Overlay =
   | { kind: "none" }
@@ -31,13 +34,29 @@ type Overlay =
   | { kind: "switcher" }
   | { kind: "palette"; query: string; index: number }
   | { kind: "rename"; sessionId: string; value: string }
+  | { kind: "layoutName"; value: string }
+  | { kind: "layouts"; index: number }
   | { kind: "confirm"; message: string; detail?: string; action: () => void };
+
+export interface ReloadNotice {
+  text: string;
+  id: number;
+}
 
 export interface AppProps {
   config: MimirConfig;
   workspace: TerminalWorkspace;
   onQuit: () => void;
   warning?: string;
+  /** Shown when the config file changed on disk (hot reload). */
+  reload?: ReloadNotice | null;
+}
+
+/** Panes in a saved layout, for the picker's detail column. */
+function layoutPaneCount(layout: NamedLayout): number {
+  const walk = (node: NamedLayout["state"]["layout"]): number =>
+    node.kind === "pane" ? 1 : walk(node.first) + walk(node.second);
+  return walk(layout.state.layout);
 }
 
 const PREFIX_TIMEOUT_MS = 1500;
@@ -51,7 +70,7 @@ function shortenPath(path: string, limit = 30): string {
   return display;
 }
 
-export function App({ config, workspace, onQuit, warning }: AppProps) {
+export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const renderer = useRenderer();
   const { width, height } = useTerminalDimensions();
   const snapshot = useSyncExternalStore(workspace.subscribe, workspace.getSnapshot, workspace.getSnapshot);
@@ -65,6 +84,8 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
   const prefixPendingRef = useRef(false);
   const [hintVisible, setHintVisible] = useState(!config.ui.hintsDismissed);
   const [notice, setNotice] = useState<string | null>(warning ?? null);
+  const [themeName, setThemeName] = useState<ThemeName>(config.ui.theme);
+  const [savedLayouts, setSavedLayouts] = useState<NamedLayout[]>(() => loadLayouts());
 
   const keymap = useMemo(() => new Keymap(config.keyboard), [config]);
   const prefix = useMemo(() => new PrefixController(config.terminal.prefix, PREFIX_TIMEOUT_MS), [config]);
@@ -120,6 +141,22 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
     });
     setOverlay({ kind: "none" });
   }, []);
+
+  // The terminal tab is where sessions are watched; while it is hidden every
+  // session is unattended, so output raises a badge.
+  useEffect(() => {
+    workspace.setTerminalVisible(activeTab === "terminal");
+  }, [activeTab, workspace]);
+
+  useEffect(() => {
+    applyTheme(config.ui.theme);
+    setThemeName(config.ui.theme);
+  }, [config.ui.theme]);
+
+  useEffect(() => {
+    if (reload) showNotice(reload.text);
+    // Each reload gets a fresh id; the text alone can repeat.
+  }, [reload?.id, showNotice]);
 
   const registerPane = useCallback((paneId: string, handle: TerminalPaneHandle) => {
     paneHandles.current.set(paneId, handle);
@@ -201,6 +238,69 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
   const openPalette = useCallback(() => {
     setOverlay({ kind: "palette", query: "", index: 0 });
   }, []);
+
+  // --- layouts and theme ---------------------------------------------------
+
+  const refreshLayouts = useCallback((): NamedLayout[] => {
+    const layouts = loadLayouts();
+    setSavedLayouts(layouts);
+    return layouts;
+  }, []);
+
+  const openLayoutPicker = useCallback(() => {
+    refreshLayouts();
+    setOverlay({ kind: "layouts", index: 0 });
+  }, [refreshLayouts]);
+
+  const saveCurrentLayout = useCallback(
+    (name: string) => {
+      const trimmed = name.trim();
+      if (!trimmed) {
+        showNotice("Layout name required");
+        return;
+      }
+      const state = workspace.serialize();
+      if (!state) {
+        showNotice("No panes to save");
+        return;
+      }
+      try {
+        setSavedLayouts(saveLayout(trimmed, state));
+        showNotice(`Saved layout “${trimmed}”`);
+      } catch {
+        showNotice("Could not save the layout");
+      }
+    },
+    [showNotice, workspace],
+  );
+
+  const loadNamedLayout = useCallback(
+    (name: string) => {
+      const layout = savedLayouts.find((item) => item.name === name) ?? loadLayouts().find((item) => item.name === name);
+      if (!layout) {
+        showNotice(`No layout named “${name}”`);
+        return;
+      }
+      workspace.restore(layout.state);
+      setActiveTab("terminal");
+      setOverlay({ kind: "none" });
+      showNotice(`Loaded layout “${name}”`);
+    },
+    [savedLayouts, showNotice, workspace],
+  );
+
+  const toggleTheme = useCallback(() => {
+    const next = otherTheme(themeName);
+    applyTheme(next);
+    setThemeName(next);
+    try {
+      saveConfig({ ...config, ui: { ...config.ui, theme: next } });
+    } catch {
+      // The palette still changed; only persistence failed.
+    }
+    setOverlay({ kind: "none" });
+    showNotice(`${next === "dark" ? "Dark" : "Light"} theme`);
+  }, [config, showNotice, themeName]);
 
   const openRename = useCallback(
     (sessionId?: string) => {
@@ -335,12 +435,27 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
         case "commandPalette":
           openPalette();
           break;
+        case "toggleTheme":
+          toggleTheme();
+          break;
         case "quit":
           requestQuit();
           break;
       }
     },
-    [activeTab, copySelection, openPalette, openSwitcher, requestClosePane, requestQuit, selectTab, showNotice, stepTab, workspace],
+    [
+      activeTab,
+      copySelection,
+      openPalette,
+      openSwitcher,
+      requestClosePane,
+      requestQuit,
+      selectTab,
+      showNotice,
+      stepTab,
+      toggleTheme,
+      workspace,
+    ],
   );
 
   // --- command palette ------------------------------------------------------
@@ -382,6 +497,32 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
       hint: formatChord(config.keyboard.help),
       run: () => setOverlay({ kind: "help" }),
     });
+    items.push({
+      id: "layout-save",
+      label: "Save current layout…",
+      hint: `${snapshot.paneCount} panes`,
+      run: () => setOverlay({ kind: "layoutName", value: "" }),
+    });
+    items.push({
+      id: "layout-open",
+      label: "Open a saved layout…",
+      hint: savedLayouts.length === 0 ? "none saved" : `${savedLayouts.length} saved`,
+      run: openLayoutPicker,
+    });
+    for (const layout of savedLayouts) {
+      items.push({
+        id: `layout-${layout.name}`,
+        label: `Load layout ${layout.name}`,
+        hint: `${layoutPaneCount(layout)} panes`,
+        run: () => loadNamedLayout(layout.name),
+      });
+    }
+    items.push({
+      id: "theme",
+      label: `Use the ${otherTheme(themeName)} theme`,
+      hint: themeName,
+      run: toggleTheme,
+    });
     for (const session of snapshot.sessions) {
       items.push({
         id: `session-${session.id}`,
@@ -397,7 +538,22 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
       run: requestQuit,
     });
     return items;
-  }, [config.keyboard, copySelection, openSwitcher, requestQuit, selectTab, snapshot.sessions, switchToSession, workspace]);
+  }, [
+    config.keyboard,
+    copySelection,
+    loadNamedLayout,
+    openLayoutPicker,
+    openSwitcher,
+    requestQuit,
+    savedLayouts,
+    selectTab,
+    snapshot.paneCount,
+    snapshot.sessions,
+    switchToSession,
+    themeName,
+    toggleTheme,
+    workspace,
+  ]);
 
   const paletteMatches = useMemo(() => {
     if (overlay.kind !== "palette") return [];
@@ -441,6 +597,39 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
           focusActivePane();
         }
         // Other keys belong to the focused input.
+        return;
+      }
+
+      if (overlay.kind === "layoutName") {
+        if (name === "escape") {
+          key.stopPropagation();
+          setOverlay({ kind: "none" });
+          focusActivePane();
+        }
+        // Enter is handled by the input's onSubmit.
+        return;
+      }
+
+      if (overlay.kind === "layouts") {
+        key.stopPropagation();
+        const current = savedLayouts[overlay.index];
+        if (name === "escape") {
+          setOverlay({ kind: "none" });
+          focusActivePane();
+        } else if (name === "j" || name === "down") {
+          setOverlay({ kind: "layouts", index: Math.min(savedLayouts.length - 1, overlay.index + 1) });
+        } else if (name === "k" || name === "up") {
+          setOverlay({ kind: "layouts", index: Math.max(0, overlay.index - 1) });
+        } else if (name === "return") {
+          if (current) loadNamedLayout(current.name);
+        } else if (name === "d") {
+          if (current) {
+            const remaining = deleteLayout(current.name);
+            setSavedLayouts(remaining);
+            showNotice(`Deleted layout “${current.name}”`);
+            setOverlay({ kind: "layouts", index: Math.max(0, Math.min(overlay.index, remaining.length - 1)) });
+          }
+        }
         return;
       }
 
@@ -565,13 +754,16 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
       focusActivePane,
       hintVisible,
       keymap,
+      loadNamedLayout,
       openRename,
       overlay,
       paletteIndex,
       paletteMatches,
       prefix,
       requestClosePane,
+      savedLayouts,
       setPrefixState,
+      showNotice,
       runGlobal,
       runPrefixCommand,
       switcherIndex,
@@ -593,9 +785,12 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
     notes: "markdown files",
     system: "/proc",
   };
+  const waiting = snapshot.sessions.filter((session) => session.attention !== "none").length;
   const right =
     activeTab === "terminal"
-      ? `${activeSession ? `${activeSession.title} · ${shortenPath(activeSession.cwd)}` : "no session"} · ${width}×${height}`
+      ? `${activeSession ? `${activeSession.title} · ${shortenPath(activeSession.cwd)}` : "no session"}${
+          waiting > 0 ? ` · ${waiting} waiting` : ""
+        } · ${width}×${height}`
       : `${tabLabel} · ${moduleLabel[activeTab] ?? ""}`;
 
   const hints: StatusHint[] =
@@ -614,7 +809,11 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
 
   return (
     <box flexDirection="column" width="100%" height="100%" backgroundColor={theme.bg}>
-      <TabBar activeTab={activeTab} onSelect={selectTab} />
+      <TabBar
+        activeTab={activeTab}
+        onSelect={selectTab}
+        attention={{ terminal: snapshot.sessions.some((session) => session.attention !== "none") }}
+      />
       <Workspace
         activeTab={activeTab}
         workspace={workspace}
@@ -654,6 +853,28 @@ export function App({ config, workspace, onQuit, warning }: AppProps) {
             setOverlay({ kind: "none" });
             focusActivePane();
           }}
+        />
+      ) : null}
+      {overlay.kind === "layoutName" ? (
+        <PromptDialog
+          title="save layout"
+          label="Name for this layout"
+          placeholder="project name"
+          value={overlay.value}
+          onChange={(value) => setOverlay({ kind: "layoutName", value })}
+          onSubmit={() => {
+            saveCurrentLayout(overlay.value);
+            setOverlay({ kind: "none" });
+            focusActivePane();
+          }}
+        />
+      ) : null}
+      {overlay.kind === "layouts" ? (
+        <LayoutPicker
+          entries={savedLayouts.map(
+            (layout): LayoutPickerEntry => ({ name: layout.name, detail: `${layoutPaneCount(layout)} panes` }),
+          )}
+          index={overlay.index}
         />
       ) : null}
       {overlay.kind === "confirm" ? <ConfirmDialog message={overlay.message} detail={overlay.detail} /> : null}

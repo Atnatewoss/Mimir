@@ -62,7 +62,9 @@ function PaneTree({ node, workspace, activePaneId, showBorders, scrollbackBytes,
     const session = workspace.getSession(node.sessionId);
     if (!session) return <box flexGrow={1} />;
     const active = node.paneId === activePaneId;
-    const title = session.isExited ? `${session.title} · ended` : session.title;
+    const attention = workspace.attentionFor(node.sessionId);
+    const marker = attention === "bell" ? "● " : attention === "output" ? "· " : "";
+    const title = session.isExited ? `${session.title} · ended` : `${marker}${session.title}`;
 
     // OpenTUI enables a frame as soon as any border style prop is present, even
     // with border={false}, so those props must be omitted entirely rather than
