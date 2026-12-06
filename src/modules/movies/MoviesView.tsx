@@ -1,5 +1,5 @@
 import type { InputRenderable } from "@opentui/core";
-import { useKeyboard, useTerminalDimensions } from "@opentui/react";
+import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { homedir } from "node:os";
 import type { ModuleProps } from "../../app/modules/types";
@@ -30,7 +30,7 @@ interface MoviePlayer {
  * shell pane. mpv still owns playback in its own window.
  */
 export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
-  const { width, height } = useTerminalDimensions();
+  const { width, height } = useModuleSize(active);
   const [query, setQuery] = useState("");
   const [series, setSeries] = useState(false);
   const [season, setSeason] = useState("");
@@ -217,7 +217,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
     [changeFocus, series],
   );
 
-  useKeyboard((key) => {
+  useModuleKeyboard(active, (key) => {
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
     const stop = () => key.stopPropagation();

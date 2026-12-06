@@ -1,4 +1,4 @@
-import { useKeyboard } from "@opentui/react";
+import { useModuleKeyboard } from "../../app/modules/hooks";
 import { useEffect, useRef, useState } from "react";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
@@ -50,7 +50,7 @@ export function NetworkView({ active, onHelp }: ModuleProps) {
     };
   }, [active]);
 
-  useKeyboard((key) => {
+  useModuleKeyboard(active, (key) => {
     if (!active || key.eventType === "release") return;
     if (key.name.toLowerCase() === "?") {
       key.stopPropagation();

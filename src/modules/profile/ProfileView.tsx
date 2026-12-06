@@ -1,5 +1,6 @@
 import type { InputRenderable, ScrollBoxRenderable } from "@opentui/core";
-import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react";
+import { useRenderer } from "@opentui/react";
+import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
@@ -102,7 +103,7 @@ function accountUrl(account: ProfileAccount): string {
  * is ever read, displayed or stored.
  */
 export function ProfileView({ active, onNotice, onHelp }: ModuleProps) {
-  const { width } = useTerminalDimensions();
+  const { width } = useModuleSize(active);
   const renderer = useRenderer();
   const [state, setState] = useState<ProfileState>(() => loadProfileState());
   const [detected, setDetected] = useState<ProfileAccount[]>([]);
@@ -368,7 +369,7 @@ export function ProfileView({ active, onNotice, onHelp }: ModuleProps) {
     }
   }, [draft.category, formFocus, saveForm]);
 
-  useKeyboard((key) => {
+  useModuleKeyboard(active, (key) => {
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
     const stop = () => key.stopPropagation();

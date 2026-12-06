@@ -5,7 +5,8 @@ import {
   type ScrollBoxRenderable,
   type TextareaRenderable,
 } from "@opentui/core";
-import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react";
+import { useRenderer } from "@opentui/react";
+import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
@@ -67,7 +68,7 @@ function sizeLabel(bytes: number): string {
  */
 export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenTerminal }: ModuleProps) {
   const directory = useMemo(() => notesDirectory(config.notes.directory), [config.notes.directory]);
-  const { width, height } = useTerminalDimensions();
+  const { width, height } = useModuleSize(active);
   const [notes, setNotes] = useState<NoteEntry[]>([]);
   const [selected, setSelected] = useState(0);
   const [preview, setPreview] = useState("");
@@ -212,7 +213,7 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenT
     [directory, draft, onNotice, refresh],
   );
 
-  useKeyboard((key) => {
+  useModuleKeyboard(active, (key) => {
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
 

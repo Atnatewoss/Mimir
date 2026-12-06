@@ -1,5 +1,5 @@
 import type { InputRenderable, ScrollBoxRenderable } from "@opentui/core";
-import { useKeyboard, useTerminalDimensions } from "@opentui/react";
+import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
@@ -25,7 +25,7 @@ function clip(value: string, max: number): string {
  * nothing here can end a process by accident; use the shell for that.
  */
 export function ProcessesView({ active, onHelp, onNotice }: ModuleProps) {
-  const { width } = useTerminalDimensions();
+  const { width } = useModuleSize(active);
   const [snapshot, setSnapshot] = useState<ProcessSnapshot | null>(null);
   const [sort, setSort] = useState<ProcessSort>("cpu");
   const [selected, setSelected] = useState(0);
@@ -82,7 +82,7 @@ export function ProcessesView({ active, onHelp, onNotice }: ModuleProps) {
     listRef.current?.scrollChildIntoView(`process-${selected}`, { align: "nearest" });
   }, [active, current, selected]);
 
-  useKeyboard((key) => {
+  useModuleKeyboard(active, (key) => {
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
     if (searching) {

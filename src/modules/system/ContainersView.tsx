@@ -1,5 +1,5 @@
 import type { InputRenderable, ScrollBoxRenderable } from "@opentui/core";
-import { useKeyboard, useTerminalDimensions } from "@opentui/react";
+import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
@@ -46,7 +46,7 @@ function shortImage(image: string): string {
  * the selection, because that is what trips people up in a terminal.
  */
 export function ContainersView({ active, workspace, onNotice, onHelp, onOpenTerminal }: ModuleProps) {
-  const { width, height } = useTerminalDimensions();
+  const { width, height } = useModuleSize(active);
   const [snapshot, setSnapshot] = useState<DockerSnapshot | null>(null);
   const [showAll, setShowAll] = useState(true);
   const [selected, setSelected] = useState(0);
@@ -161,7 +161,7 @@ export function ContainersView({ active, workspace, onNotice, onHelp, onOpenTerm
     [onNotice, refresh],
   );
 
-  useKeyboard((key) => {
+  useModuleKeyboard(active, (key) => {
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
 

@@ -1,5 +1,5 @@
 import type { InputRenderable, NativeImage, ScrollBoxRenderable, VideoMetadata, VideoRenderable } from "@opentui/core";
-import { useKeyboard, useTerminalDimensions } from "@opentui/react";
+import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
@@ -92,7 +92,7 @@ interface VideoPreviewState {
  * paused by unloading the node whenever Files is not the visible tab.
  */
 export function FilesView({ active, onNotice, onHelp, initialDirectory }: ModuleProps & { initialDirectory?: string }) {
-  const { width } = useTerminalDimensions();
+  const { width } = useModuleSize(active);
   const home = useMemo(() => initialDirectory ?? homeDirectory(), [initialDirectory]);
   const [directory, setDirectory] = useState(home);
   const [entries, setEntries] = useState<FileEntry[]>([]);
@@ -244,7 +244,7 @@ export function FilesView({ active, onNotice, onHelp, initialDirectory }: Module
     setAudioEnabled((value) => !value);
   }, [current, onNotice, videoMeta]);
 
-  useKeyboard((key) => {
+  useModuleKeyboard(active, (key) => {
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
     const stop = () => key.stopPropagation();

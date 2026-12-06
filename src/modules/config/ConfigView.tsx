@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { TextareaRenderable } from "@opentui/core";
-import { useKeyboard, useTerminalDimensions } from "@opentui/react";
+import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { theme } from "../../app/theme";
 import { configIssues } from "../../core/config-check";
@@ -33,7 +33,7 @@ function readConfigText(): string | null {
 }
 
 export function ConfigView({ active, config, onNotice }: ConfigViewProps) {
-  const { width, height } = useTerminalDimensions();
+  const { width, height } = useModuleSize(active);
   const [text, setText] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -101,7 +101,7 @@ export function ConfigView({ active, config, onNotice }: ConfigViewProps) {
     onNotice("Config reloaded from disk");
   }, [load, onNotice]);
 
-  useKeyboard((key) => {
+  useModuleKeyboard(active, (key) => {
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
     if ((key.ctrl || key.meta) && name === "s") {

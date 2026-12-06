@@ -1,5 +1,6 @@
 import type { InputRenderable, ScrollBoxRenderable } from "@opentui/core";
-import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react";
+import { useRenderer } from "@opentui/react";
+import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
@@ -91,7 +92,7 @@ function scopeLabel(scope: Scope): string {
  * Mimir never reads a token and never mutates a repository from this view.
  */
 export function ReposView({ active, onNotice, onHelp, onOpenBrowser }: ModuleProps) {
-  const { width, height } = useTerminalDimensions();
+  const { width, height } = useModuleSize(active);
   const renderer = useRenderer();
   const [settings, setSettings] = useState<RepoSettings>(() => loadRepoSettings());
   const [local, setLocal] = useState<LocalRepo[]>([]);
@@ -356,7 +357,7 @@ export function ReposView({ active, onNotice, onHelp, onOpenBrowser }: ModulePro
     onNotice(mode === "root" ? "Local repository parent updated" : "GitHub owner updated");
   }, [draft, mode, onNotice, refresh, settings]);
 
-  useKeyboard((key) => {
+  useModuleKeyboard(active, (key) => {
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
     const stop = () => key.stopPropagation();

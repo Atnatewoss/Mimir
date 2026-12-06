@@ -1,5 +1,5 @@
 import type { ImageRenderable, InputRenderable, KeyEvent, MouseEvent, ScrollBoxRenderable } from "@opentui/core";
-import { useKeyboard, useTerminalDimensions } from "@opentui/react";
+import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { BrowserRequest, ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
@@ -112,7 +112,7 @@ interface BrowserViewProps extends ModuleProps {
 export function BrowserView({ active, config, onNotice, onHelp, request, onRequestHandled }: BrowserViewProps) {
   const [browser] = useState(() => new BrowserWorkspace());
   const snapshot = useSyncExternalStore(browser.subscribe, browser.getSnapshot, browser.getSnapshot);
-  const { width, height } = useTerminalDimensions();
+  const { width, height } = useModuleSize(active);
   const [address, setAddress] = useState("");
   const [addressFocused, setAddressFocused] = useState(false);
   const [pageFocused, setPageFocused] = useState(false);
@@ -315,7 +315,7 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     [browser, snapshot.viewport],
   );
 
-  useKeyboard((key) => {
+  useModuleKeyboard(active, (key) => {
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
 

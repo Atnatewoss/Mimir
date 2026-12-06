@@ -1,5 +1,5 @@
 import type { InputRenderable } from "@opentui/core";
-import { useKeyboard, useTerminalDimensions } from "@opentui/react";
+import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ModuleProps } from "../../app/modules/types";
 import { healthColor, theme } from "../../app/theme";
@@ -43,7 +43,7 @@ export function SystemView({ active, onHelp, onNotice, onOpenSection }: ModulePr
   const [sample, setSample] = useState<SystemSample | null>(null);
   const [cpu, setCpu] = useState<number | null>(null);
   const previousTimes = useRef<CpuTimes | null>(null);
-  const { width, height } = useTerminalDimensions();
+  const { width, height } = useModuleSize(active);
   const [machine, setMachine] = useState<MachineInfo | null>(null);
   const [topTasks, setTopTasks] = useState<Array<Omit<ProcessInfo, "cpuPercent">>>([]);
   const [weather, setWeather] = useState<WeatherReport | null>(null);
@@ -177,7 +177,7 @@ export function SystemView({ active, onHelp, onNotice, onOpenSection }: ModulePr
     [loadWeather, onNotice],
   );
 
-  useKeyboard((key) => {
+  useModuleKeyboard(active, (key) => {
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
     if (editingLocation) {
