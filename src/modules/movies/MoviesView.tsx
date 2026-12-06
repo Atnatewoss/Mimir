@@ -26,7 +26,7 @@ interface MoviePlayer {
 /**
  * Integration: flix-cli is the search/scrape tool, fzf is its picker and mpv is
  * the player. The picker runs in this section's own terminal, not in the
- * Workbench, so a movie search never moves the user out of Movies or reuses a
+ * Terminal, so a movie search never moves the user out of Movies or reuses a
  * shell pane. mpv still owns playback in its own window.
  */
 export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {

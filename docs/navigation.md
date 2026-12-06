@@ -1,31 +1,40 @@
 # Navigation and keys
 
-There are two levels. The top bar holds one tab per kind of work, and `Machine`
-opens first because machine state is the ambient view. The left rail exists only
-inside `Machine`: System, Processes, Containers and Network. Every other tab gets
-the full width.
+One flat top bar, ordered by use. `Terminal` opens first because it is where the
+work happens; `System` is the ambient view of the machine. `System` owns the only
+rail in the app — Overview, Processes, Containers and Network — so those four
+share a place without becoming top-level destinations, and every other section
+gets the full width.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+9` | Go to a top tab (`Alt+1` is Machine) |
-| `[` / `]` | Previous / next machine section |
+| `Alt+1` … `Alt+7` | Go to a top tab (`Alt+1` is Terminal) |
+| `[` / `]` | Previous / next System view |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous top tab |
-| `Alt+P` | Command palette (sections, layouts, themes, sessions) |
+| `Alt+P` | Command palette (actions, sections, projects, layouts, themes, sessions) |
+| `Ctrl+,` | Settings |
 | `Alt+T` | Cycle themes |
 | `Alt+Q` | Quit |
 | `?` | This help |
 | `Esc` | Close an overlay or leave a field |
 
-Clicking a tab or rail row works too. `Machine` remembers the last machine
-section you were on, so returning to it does not reset to System. The machine
-sections have no `Alt` slots of their own: the top bar needs all nine, and
-brackets are quicker than counting rows. Settings is a top-level tab, not part of
-the machine rail.
+Clicking a tab or rail row works too. `System` remembers the last view you were
+on, so returning to it does not reset to Overview. The System views have no `Alt`
+slots of their own: the top bar uses those, and brackets are quicker than counting
+rows.
 
-## Workbench
+Settings is global configuration, not a destination. It has no top-bar slot; it
+opens with `Ctrl+,` or from the palette and shows a quiet `⚙ settings` marker
+while it is open.
 
-Workbench is the terminal section: real shells, split panes, and `nvim` from the
-shell. There is no separate editor section.
+## Terminal
+
+Terminal is the shell section: real PTYs, split panes, and `nvim` from the shell.
+There is no separate editor section.
+
+New shells start in the Current Project when one is selected; existing shells keep
+their own working directory. The project name, branch and dirty marker sit at the
+right of the top bar.
 
 The prefix is **`Ctrl+G`**. It is held back from the program while Mimir waits
 for the key that follows.
@@ -52,6 +61,23 @@ still splits a window. The default avoids the question entirely.
 Anything unknown after the prefix is forwarded to the program instead of being
 dropped, and the prefix times out after 1.5 s.
 
+## Project
+
+A project is a working directory, usually a Git checkout. It is context, not a
+section: there is no Project tab.
+
+| Keys | Action |
+| --- | --- |
+| Palette → `Project: switch…` | Pick a recent project, a checkout below the local parent, or type a path |
+| Palette → `Project: status, diff, pull requests` | Open the project panel |
+| Panel `o` / `Enter` | Open the repository on GitHub in Browser |
+| Panel `p` / `d` / `f` | Pull requests / working-tree diff / fork page |
+| Panel `y` / `c` | Copy the path / clone URL |
+| Panel `r` | Read git status again |
+| Panel `Esc` | Back one level, then close |
+
+The panel is read-only. Mimir never clones, fetches, commits or pushes.
+
 ## Per-section keys
 
 ### Notes
@@ -61,7 +87,7 @@ dropped, and the prefix times out after 1.5 s.
 | `n` | New note |
 | `e` / `Enter` | Edit the note in place (text formats) |
 | `o` | Open the file in its desktop application |
-| `x` | Open the file in `$EDITOR` inside Workbench |
+| `x` | Open the file in `$EDITOR` inside Terminal |
 | `Ctrl+S` | Save while editing |
 | `Esc` | Leave the editor (unsaved changes are discarded) |
 | `j` / `k` | Move through the list |
@@ -96,6 +122,7 @@ The table is read-only. Mimir never sends signals; use the shell for that.
 | `R` | Restart |
 | `x` | Remove a stopped container (asks first) |
 | `e` | Open a shell inside the container |
+| `l` | lazydocker: images, volumes, networks, Compose projects |
 | `/` | Filter |
 | `r` | Refresh |
 
@@ -106,10 +133,11 @@ The table is read-only. Mimir never sends signals; use the shell for that.
 | `Ctrl+S` | Validate and save the config |
 | `r` | Reload the file from disk |
 
-### Browser, Files, Movies, Profile, Repos
+### Browser, Files, Movies, Identities
 
 Each section lists its keys in the footer and in `?`. The full browser workflow
-is in [browser.md](browser.md); Movies is in [movies.md](movies.md).
+is in [browser.md](browser.md); Movies is in [movies.md](movies.md); project
+inspection is in [project.md](project.md).
 
 ## Kitty keyboard protocol
 

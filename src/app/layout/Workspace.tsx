@@ -9,7 +9,6 @@ import { MoviesView } from "../../modules/movies/MoviesView";
 import { NotesView } from "../../modules/notes/NotesView";
 import { NetworkView } from "../../modules/network/NetworkView";
 import { ProfileView } from "../../modules/profile/ProfileView";
-import { ReposView } from "../../modules/repos/ReposView";
 import { SystemView } from "../../modules/system/SystemView";
 import { ProcessesView } from "../../modules/system/ProcessesView";
 import { ContainersView } from "../../modules/system/ContainersView";
@@ -39,7 +38,7 @@ const TAB_SLEEP_MS = 5 * 60_000;
 /**
  * Tabs mount on first use. Once hidden, a tab is kept for five minutes so a
  * quick round-trip keeps its search and selection, then its view is released
- * to stop render work and free memory. Workbench is always mounted: its PTYs
+ * to stop render work and free memory. Terminal is always mounted: its PTYs
  * must outlive navigation.
  */
 function useTabMounts(activeTab: TabId): ReadonlySet<TabId> {
@@ -175,11 +174,6 @@ export function Workspace(props: WorkspaceProps) {
       {mounted.has("profile") ? (
         <Layer visible={activeTab === "profile"}>
           <ProfileView active={activeTab === "profile"} {...moduleProps} />
-        </Layer>
-      ) : null}
-      {mounted.has("repos") ? (
-        <Layer visible={activeTab === "repos"}>
-          <ReposView active={activeTab === "repos"} {...moduleProps} />
         </Layer>
       ) : null}
     </box>

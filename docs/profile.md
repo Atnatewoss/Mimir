@@ -1,6 +1,7 @@
-# Profile
+# Identities
 
-Profile is a local inventory of identities you already have. It stores
+Identities (the `profile` module) is a local inventory of the identities you
+already have. It stores
 **metadata only** in `profiles.json` beside the config, mode `0600`: name,
 provider, handle, URL, note, category, local/remote scope and a favorite flag.
 Mimir never stores passwords, OAuth tokens or API-key values, and never signs in

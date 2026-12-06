@@ -25,6 +25,7 @@ export function configIssues(config: MimirConfig): string[] {
     ["sessionSwitcher", config.keyboard.sessionSwitcher],
     ["commandPalette", config.keyboard.commandPalette],
     ["toggleTheme", config.keyboard.toggleTheme],
+    ["settings", config.keyboard.settings],
     ...config.keyboard.tabSlots.map((spec, index): [string, string] => [`tabSlots[${index}]`, spec]),
   ];
 

@@ -1,18 +1,19 @@
 import { useTerminalDimensions } from "@opentui/react";
 import { theme } from "../theme";
-import { MACHINE_TABS, TAB_GLYPHS, labelForTab, type TabId } from "../../types/tab";
+import { SYSTEM_TABS, TAB_GLYPHS, railLabelForTab, type TabId } from "../../types/tab";
 
-export interface MachineRailProps {
+export interface SystemRailProps {
   activeTab: TabId;
   onSelect: (tab: TabId) => void;
 }
 
 /**
- * The only left rail in the app: the sections under the Machine top tab.
- * It is a selector, not a second content pane, and it disappears for every
- * other section so those get the full width.
+ * The System views, in the order they are used: what the machine is doing now,
+ * then the tasks, containers and network that explain it. This is the only rail
+ * in the app and it disappears outside System, so every other section gets the
+ * full width.
  */
-export function MachineRail({ activeTab, onSelect }: MachineRailProps) {
+export function SystemRail({ activeTab, onSelect }: SystemRailProps) {
   const { width } = useTerminalDimensions();
   const compact = width < 96;
 
@@ -27,11 +28,11 @@ export function MachineRail({ activeTab, onSelect }: MachineRailProps) {
       paddingTop={1}
     >
       <box height={1} flexShrink={0} paddingLeft={1}>
-        <text fg={theme.dim}>MACHINE</text>
+        <text fg={theme.dim}>SYSTEM</text>
       </box>
       <box height={1} flexShrink={0} />
 
-      {MACHINE_TABS.map((id) => {
+      {SYSTEM_TABS.map((id) => {
         const active = id === activeTab;
         return (
           <box
@@ -44,7 +45,7 @@ export function MachineRail({ activeTab, onSelect }: MachineRailProps) {
           >
             <text fg={active ? theme.accent : theme.dim}>{active ? "▌" : " "}</text>
             <text fg={active ? theme.fgStrong : theme.muted}>
-              {TAB_GLYPHS[id]} {labelForTab(id)}
+              {TAB_GLYPHS[id]} {railLabelForTab(id)}
             </text>
           </box>
         );
@@ -52,7 +53,7 @@ export function MachineRail({ activeTab, onSelect }: MachineRailProps) {
 
       <box flexGrow={1} />
       <text fg={theme.dim}>[ ] switch</text>
-      <text fg={theme.dim}>Alt+1 Machine</text>
+      <text fg={theme.dim}>Alt+2 System</text>
       <box height={1} flexShrink={0} />
     </box>
   );

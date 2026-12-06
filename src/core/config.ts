@@ -13,7 +13,7 @@ export interface TerminalConfig {
   /** Arguments passed to the shell. */
   args: string[];
   /**
-   * Chord that enters Workbench prefix mode ("ctrl+g" by default). Deliberately
+   * Chord that enters Terminal prefix mode ("ctrl+g" by default). Deliberately
    * not Ctrl+W, which Neovim uses for window commands; pressing the prefix twice
    * still sends it to the program.
    */
@@ -35,6 +35,8 @@ export interface KeyboardConfig {
   sessionSwitcher: string;
   commandPalette: string;
   toggleTheme: string;
+  /** Global configuration is outside the top bar; this chord opens it. */
+  settings: string;
   tabSlots: string[];
 }
 
@@ -108,6 +110,7 @@ export const DEFAULT_CONFIG: MimirConfig = {
     sessionSwitcher: "alt+s",
     commandPalette: "alt+p",
     toggleTheme: "alt+t",
+    settings: "ctrl+,",
     tabSlots: [
       "alt+1",
       "alt+2",
@@ -279,6 +282,7 @@ export function normalizeConfig(raw: unknown): MimirConfig {
       sessionSwitcher: str(keyboard.sessionSwitcher, defaults.keyboard.sessionSwitcher).toLowerCase(),
       commandPalette: str(keyboard.commandPalette, defaults.keyboard.commandPalette).toLowerCase(),
       toggleTheme: str(keyboard.toggleTheme, defaults.keyboard.toggleTheme).toLowerCase(),
+      settings: str(keyboard.settings, defaults.keyboard.settings).toLowerCase(),
       tabSlots: slots.map((slot) => slot.toLowerCase()),
     },
     browser: {

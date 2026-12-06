@@ -10,6 +10,9 @@ import type { MimirConfig } from "./core/config";
 import { TerminalWorkspace } from "./modules/terminal/terminal-manager";
 import { loadConfig } from "./services/config/store";
 import { watchConfig } from "./services/config/watch";
+import { resolveProjectPath } from "./services/project/project";
+import { currentProjectPath, setCurrentProject } from "./services/project/store";
+import { loadRepoSettings } from "./services/repos/store";
 import { loadLayouts } from "./services/state/layout-store";
 import { loadWorkspaceState, saveWorkspaceState, statePath } from "./services/state/session-store";
 
@@ -35,11 +38,17 @@ if (args.includes("--help") || args.includes("-h")) {
   console.log(`mimir — a keyboard-first terminal workspace
 
 usage: mimir [--fresh] [--layout <name>] [--check-config] [--help]
+       mimir project [<name|path>] [--clear]
 
   --fresh           start a new workspace instead of restoring the last layout
   --layout <name>   start from a named layout saved from the palette
   --check-config    validate the config file and exit
   --help            show this text
+
+  project           print the current project
+  project <name>    select a project by name (below the local parent)
+  project <path>    select a project by path
+  project --clear   forget the current project
 
 config: ${configFile}
 state:  ${statePath()}`);
@@ -58,13 +67,39 @@ if (args.includes("--check-config")) {
   process.exit(process.exitCode ?? 0);
 }
 
+// `mimir project` reports or selects the working directory new shells start in.
+// It is a one-shot command: no renderer, no PTYs.
+if (args[0] === "project") {
+  const target = args[1];
+  if (!target) {
+    const current = currentProjectPath();
+    console.log(current ?? "no project selected");
+    if (!current) console.log("usage: mimir project <name|path>");
+    process.exit(0);
+  }
+  if (target === "--clear" || target === "none") {
+    setCurrentProject(null);
+    console.log("project cleared");
+    process.exit(0);
+  }
+  const resolved = resolveProjectPath(target, { root: loadRepoSettings().localRoot });
+  if (!resolved) {
+    console.error(`mimir: no folder for “${target}”`);
+    process.exit(1);
+  }
+  setCurrentProject(resolved);
+  console.log(`project: ${resolved}`);
+  console.log("new shells start here; running Mimir windows are unchanged");
+  process.exit(0);
+}
+
 if (layoutFlagIndex >= 0 && !layoutName) {
   console.error("mimir: --layout needs a name (see `mimir --help`)");
   process.exit(1);
 }
 
-// Start in the user's home, not wherever mimir was launched (often the repo).
-const workspace = new TerminalWorkspace(loaded.config, homedir());
+// Start in the current project, then home — never wherever mimir was launched.
+const workspace = new TerminalWorkspace(loaded.config, currentProjectPath() ?? homedir());
 let startWarning = warning;
 const namedLayout = layoutName ? loadLayouts().find((layout) => layout.name === layoutName) : undefined;
 if (layoutName && !namedLayout) {

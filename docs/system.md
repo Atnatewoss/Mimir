@@ -1,7 +1,8 @@
 # System view
 
-System is the first section because it is the ambient one: what the machine is,
-how hard it is working, and whether anything is already in trouble.
+System is the ambient section, one keystroke from anywhere: what the machine
+is, how hard it is working, and whether anything is already in trouble. It owns
+the only rail in the app: Overview, Processes, Containers and Network.
 
 ## Health colors
 

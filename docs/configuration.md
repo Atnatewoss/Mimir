@@ -1,8 +1,8 @@
 # Configuration
 
-Mimir reads one JSON file. Settings can be edited in **Settings** (the in-app
-editor validates before writing) or in any editor — the file is watched, so the
-running app picks up changes without a restart.
+Mimir reads one JSON file. Settings can be edited in **Settings** (`Ctrl+,`; the
+in-app editor validates before writing) or in any editor — the file is watched,
+so the running app picks up changes without a restart.
 
 ```
 $XDG_CONFIG_HOME/mimir/config.json
@@ -34,8 +34,9 @@ deletes a key it does not understand.
     "sessionSwitcher": "alt+s",
     "commandPalette": "alt+p",
     "toggleTheme": "alt+t",
-    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5",
-                 "alt+6", "alt+7", "alt+8", "alt+9"]
+    "settings": "ctrl+,",
+    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4",
+                 "alt+5", "alt+6", "alt+7"]
   },
   "browser": {
     "command": "xdg-open",
@@ -59,7 +60,8 @@ deletes a key it does not understand.
 | `terminal.scrollbackBytes` | Per-session history budget. |
 | `terminal.confirmOnActiveWork` | Ask before closing a pane that still has a running child. |
 | `keyboard.*` | Chords. See [navigation.md](navigation.md) for defaults and conflicts. |
-| `keyboard.tabSlots` | Up to nine chords for direct section jumps. Extra slots are ignored. |
+| `keyboard.settings` | Opens Settings, which has no permanent top-bar slot. |
+| `keyboard.tabSlots` | One chord per top-bar section (seven). Extra slots are ignored. |
 | `browser.command` | External opener used by `o`. |
 | `browser.bookmarks` | Order is kept. `group` is free text; entries are grouped in the start screen in order of first appearance. |
 | `editor.command` | `auto` resolves `$VISUAL`, `$EDITOR`, then `nvim`, `vim`, `nano`. |
@@ -80,8 +82,8 @@ shell) are shown above the buffer and do not block saving.
 ## Validation rules
 
 - Chords must parse (`modifier+key`, one key).
-- `tabSlots` is padded to the number of sections, so newly added sections can
-  take a spare slot after an upgrade without rewriting your file.
+- `tabSlots` is padded to the number of top-bar sections (seven), so a saved
+  file keeps its chords when the bar changes without being rewritten.
 - Numbers are clamped rather than rejected.
 - Bookmarks missing a title or URL are dropped.
 

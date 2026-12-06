@@ -10,7 +10,7 @@ import { TerminalWorkspace } from "../src/modules/terminal/terminal-manager";
 const hasShell = Bun.which("zsh") !== null || Bun.which("bash") !== null;
 
 test.skipIf(!hasShell)(
-  "shell renders, palette switches tabs, notes are created",
+  "terminal opens first, system has the only rail, palette reaches notes",
   async () => {
     const notes = mkdtempSync(join(tmpdir(), "mimir-app-notes-"));
     const config = {
@@ -37,25 +37,46 @@ test.skipIf(!hasShell)(
     };
 
     try {
-      // Machine is the default top tab; its rail lists only machine sections.
-      const rail = await waitFor((frame) => frame.includes("MACHINE") && frame.includes("Workbench"));
-      expect(rail).toContain("System");
-      expect(rail).toContain("Network");
-      expect(rail).toContain("Processes");
-      expect(rail).toContain("Containers");
-      expect(rail).not.toContain("Movies");
+      // Terminal is the default section, and the first shell owns the pane.
+      const start = await waitFor(
+        (frame) => frame.includes("Identities") && (frame.includes("❯") || frame.includes("$")),
+      );
+      expect(start).toContain("Terminal");
+      expect(start).toContain("System");
+      expect(start).not.toContain("Repos");
       expect(workspace.getSnapshot().paneCount).toBe(1);
 
+      // Alt+2 opens System; its rail is the only rail in the app.
       await mockInput.pressKey("2", { meta: true });
-      const shell = await waitFor((frame) => frame.includes("❯") || frame.includes("$"));
-      expect(shell).toContain("Workbench");
+      const system = await waitFor((frame) => frame.includes("SYSTEM") && frame.includes("Overview"));
+      expect(system).toContain("Processes");
+      expect(system).toContain("Containers");
+      expect(system).toContain("Network");
+      expect(system).toContain("Alt+2 System");
 
+      // The palette opens on actions, project context included, and filters to
+      // every section from there.
       await mockInput.pressKey("p", { meta: true });
       let frame = await waitFor((f) => f.includes("palette"));
-      expect(frame).toContain("Go to Workbench");
+      expect(frame).toContain("New shell");
+      expect(frame).toContain("Project: switch");
+      expect(frame).toContain("Settings");
 
+      // Switching projects opens the picker; Esc returns to the shell.
+      await mockInput.typeText("switch");
+      await waitFor((f) => f.includes("Project: switch"));
+      await mockInput.pressEnter();
+      frame = await waitFor((f) => f.includes("Filter projects"));
+      expect(frame).toContain("project");
+      await mockInput.pressEscape();
+      await waitFor((f) => !f.includes("Filter projects"));
+
+      await mockInput.pressKey("p", { meta: true });
+      await waitFor((f) => f.includes("palette"));
+      await renderOnce();
       await mockInput.typeText("notes");
       frame = await waitFor((f) => f.includes("Go to Notes"));
+      await renderOnce();
       await mockInput.pressEnter();
       frame = await waitFor((f) => f.includes("No notes yet"));
       expect(frame).toContain("No notes yet");

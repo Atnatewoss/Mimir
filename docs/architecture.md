@@ -10,9 +10,10 @@ Mimir decides where they run and how their output is shown.
 src/app          Shell: section state, rail, status bar, module layers, overlays
 src/core         Config, config checks, chords, keymap, prefix state machine
 src/modules      terminal/ (PTY + split layout), browser/, notes/, system/,
-                 files/, network/, movies/, profile/, repos/, config/
+                 files/, network/, movies/, profile/, project/, config/
 src/services     process (PTY, /proc), config/state stores, browser engine,
-                 files, network, movies, profile, repos, integrations
+                 files, network, movies, profile, project, repos (git reads),
+                 integrations
 src/types        Shared section and session types
 test/            Unit tests and in-process UI tests
 ```
@@ -29,16 +30,24 @@ Two contracts keep the layers apart:
 `src/types/tab.ts` keeps navigation declarative:
 
 - `SECTIONS` — every section id and its label.
-- `TOP_TABS` — the top bar order used by `Alt+1…9` slots. `Machine` is a group,
-  and existing shortcuts keep pointing at the same tabs when new ones are added.
-- `MACHINE_TABS` — the sections under `Machine`: System, Processes, Containers
-  and Network. They share the left rail instead of taking top-bar slots.
-- `TAB_GLYPHS` — one glyph per section, for the rail and compact top bar.
+- `TOP_TABS` — the flat top bar: Terminal, System, Files, Browser, Notes, Movies,
+  Identities. Their order is the order of the `Alt+1…7` slots.
+- `SYSTEM_TABS` — the views inside System: Overview, Processes, Containers and
+  Network. They share the only rail in the app instead of taking top-bar slots.
+- `TAB_GLYPHS` — one glyph per section, for the rail.
 
-`src/app/App.tsx` owns the active section and remembers the last machine section
-so `Machine` returns to it. `src/app/layout/Workspace.tsx` mounts a section on
-first use, keeps it for five minutes after you leave, then releases its view to
-free memory. Workbench is always mounted so its PTYs are never interrupted.
+Settings is a section but not a destination: it is absent from `TOP_TABS` and is
+reached with `Ctrl+,` or the palette. `src/app/App.tsx` owns the active section
+and remembers the last System view so System returns to it.
+`src/app/layout/Workspace.tsx` mounts a section on first use, keeps it for five
+minutes after you leave, then releases its view to free memory. Terminal is
+always mounted so its PTYs are never interrupted.
+
+`src/services/project/` holds the Current Project: the selected directory, a
+short recent list, and resolution of a bare name or path. It is context, not a
+section — `ProjectPicker` and `ProjectPanel` are overlays, and new shells take
+their cwd from it. Repository facts come from the read-only git adapters in
+`src/services/repos/repos.ts`.
 
 Mounted is not the same as listening. A hidden view keeps its state, but its
 keyboard and resize subscriptions are gated on `active` by
@@ -66,6 +75,7 @@ and only when a close is requested. There is no idle polling.
 | `$XDG_DATA_HOME/mimir/notes/` | Notes and documents | user default |
 | `$XDG_STATE_HOME/mimir/sessions.json` | Saved pane layout | user default |
 | `$XDG_STATE_HOME/mimir/layouts.json` | Named layouts | user default |
+| `$XDG_STATE_HOME/mimir/project.json` | Current project and recent projects | user default |
 | `$XDG_STATE_HOME/mimir/browser.json` | Tabs, history, cookies | 0600 |
 
 The config file is watched at the directory level (editors save by renaming), so
@@ -95,12 +105,13 @@ restores the terminal. No shells are left behind.
 ## Adding a section
 
 1. Add the id to `TabId` and a `SECTIONS` entry in `src/types/tab.ts`.
-2. Put it in `TOP_TABS`, or in `MACHINE_TABS` if it belongs with the machine
-   tools, and give it a glyph.
+2. Put it in `TOP_TABS`, or in `SYSTEM_TABS` if it belongs with the machine
+   views, and give it a glyph.
 3. Add a view under `src/modules/<section>/` that accepts `ModuleProps`.
 4. Mount it in `Workspace.tsx` behind a `Layer` and use the gated module hooks.
 5. Add a command-palette entry if it needs one, and extend the help overlay.
 
-`Alt` slots stop at nine; machine sections cycle with `[` / `]`, and any extra
-section is reachable from `Ctrl+Tab` and the palette. That keeps the shortcut set
-honest instead of inventing chords that silently do nothing.
+`Alt` slots stop at the length of `TOP_TABS`; System views cycle with `[` / `]`,
+and Settings stays off the bar. That keeps the shortcut set honest instead of
+inventing chords that silently do nothing. An integration that does not need a
+permanent destination belongs in the palette, not in the top bar.

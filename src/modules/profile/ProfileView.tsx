@@ -548,7 +548,7 @@ export function ProfileView({ active, onNotice, onHelp }: ModuleProps) {
   return (
     <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
       <box flexDirection="row" height={1} flexShrink={0}>
-        <text fg={theme.accent}>PROFILE</text>
+        <text fg={theme.accent}>IDENTITIES</text>
         <box flexGrow={1} />
         <text fg={theme.dim}>
           {accountCount} accounts · {ai.models.length} local models
@@ -1225,7 +1225,7 @@ function SettingsPanel({
         );
       })}
       <box height={1} />
-      <text fg={theme.dim}>Profile store: {clip(storage, Math.max(36, width - 16))}</text>
+      <text fg={theme.dim}>Identities store: {clip(storage, Math.max(36, width - 16))}</text>
       <text fg={theme.dim}>Metadata only. Mimir never stores passwords, OAuth tokens or API key values.</text>
       <box height={1} />
       <text fg={theme.dim}>Changing a detection setting refreshes the inventory immediately.</text>

@@ -37,6 +37,7 @@ describe("chords", () => {
     const keymap = new Keymap(DEFAULT_CONFIG.keyboard);
     expect(keymap.resolve(key("p", { meta: true }))?.action).toBe("commandPalette");
     expect(keymap.resolve(key("p", { ctrl: true }))).toBeNull();
+    expect(keymap.resolve(key(",", { ctrl: true }))?.action).toBe("settings");
   });
 });
 
@@ -85,23 +86,14 @@ describe("config", () => {
     expect(config.editor.command).toBe("auto");
     expect(config.notes.directory).toBe("auto");
     expect(config.keyboard.commandPalette).toBe("alt+p");
-    expect(config.keyboard.tabSlots).toHaveLength(9);
+    expect(config.keyboard.settings).toBe("ctrl+,");
+    expect(config.keyboard.tabSlots).toHaveLength(TOP_TABS.length);
     expect(config.ui.theme).toBe("dark");
   });
 
   test("adds default slots for tabs a saved config predates", () => {
     const config = normalizeConfig({ keyboard: { tabSlots: ["alt+1"] } });
-    expect(config.keyboard.tabSlots).toEqual([
-      "alt+1",
-      "alt+2",
-      "alt+3",
-      "alt+4",
-      "alt+5",
-      "alt+6",
-      "alt+7",
-      "alt+8",
-      "alt+9",
-    ]);
+    expect(config.keyboard.tabSlots).toEqual(TOP_TABS.map((_, index) => `alt+${index + 1}`));
   });
 
   test("keeps five saved tab slots and adds the newer tabs", () => {
@@ -110,40 +102,11 @@ describe("config", () => {
       ...saved,
       "alt+6",
       "alt+7",
-      "alt+8",
-      "alt+9",
     ]);
   });
 
-  test("keeps six saved tab slots and adds the newer tabs", () => {
-    const saved = ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6"];
-    expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual([
-      ...saved,
-      "alt+7",
-      "alt+8",
-      "alt+9",
-    ]);
-  });
-
-  test("keeps seven saved tab slots and adds the newer tabs", () => {
-    const saved = ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7"];
-    expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual([
-      ...saved,
-      "alt+8",
-      "alt+9",
-    ]);
-  });
-
-  test("keeps eight saved tab slots and adds newer tabs", () => {
-    const saved = ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8"];
-    expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual([
-      ...saved,
-      "alt+9",
-    ]);
-  });
-
-  test("keeps nine saved tab slots", () => {
-    const saved = ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8", "alt+9"];
+  test("keeps a full set of custom slots", () => {
+    const saved = ["meta+1", "meta+2", "meta+3", "meta+4", "meta+5", "meta+6", "meta+7"];
     expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual(saved);
   });
 

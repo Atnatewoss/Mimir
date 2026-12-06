@@ -141,7 +141,7 @@ function parseStatus(raw: string): { branch: string; ahead: number; behind: numb
   };
 }
 
-async function scanRepo(path: string): Promise<LocalRepo> {
+export async function scanRepo(path: string): Promise<LocalRepo> {
   const [log, status, origin] = await Promise.all([
     run("git", ["log", "-1", "--format=%ct%x00%h%x00%s%x00%an"], path),
     run("git", ["status", "--porcelain=v1", "--branch"], path),

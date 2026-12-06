@@ -95,7 +95,7 @@ test(
     };
 
     try {
-      let frame = await waitFor((text) => text.includes("PROFILE") && text.includes("Work mail"));
+      let frame = await waitFor((text) => text.includes("IDENTITIES") && text.includes("Work mail"));
       expect(frame).toContain("Identity & AI");
       expect(frame).toContain("LOCAL");
       expect(frame).toContain("REMOTE");
@@ -108,7 +108,7 @@ test(
 
       await mockInput.pressKey("3");
       frame = await waitFor((text) => text.includes("Detect git identity"));
-      expect(frame).toContain("Profile store");
+      expect(frame).toContain("Identities store");
       await mockInput.pressKey(" ");
       await renderOnce();
       await Bun.sleep(50);
@@ -163,10 +163,10 @@ test(
       for (let i = 0; i < 30; i += 1) {
         await renderOnce();
         frame = captureCharFrame();
-        if (frame.includes("PROFILE")) break;
+        if (frame.includes("IDENTITIES")) break;
         await Bun.sleep(50);
       }
-      expect(frame).toContain("PROFILE");
+      expect(frame).toContain("IDENTITIES");
       expect(frame).toContain("Accounts");
       expect(frame).toContain("AI Models");
       expect(frame).toContain("Settings");

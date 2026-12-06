@@ -21,7 +21,7 @@ terminals stack the panes instead.
 - Follows the selected container's logs (`docker logs --tail 200`), refreshed
   every few seconds without timestamps — most images print their own, and
   docker's ISO prefix makes every line wrap.
-- `e` opens a shell in the container as a real Workbench pane
+- `e` opens a shell in the container as a real Terminal pane
   (`docker exec -it <name> sh`), so history, resize and scrollback work.
 
 ## Keys

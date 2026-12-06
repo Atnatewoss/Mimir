@@ -15,24 +15,37 @@ import type { TerminalSessionView, TerminalWorkspace } from "../modules/terminal
 import type { BrowserRequest } from "./modules/types";
 import { copyText } from "../services/clipboard/clipboard";
 import { saveConfig } from "../services/config/store";
+import {
+  inspectProject,
+  listProjectCandidates,
+  projectName,
+  resolveProjectPath,
+} from "../services/project/project";
+import { currentProjectPath, recentProjectPaths, setCurrentProject } from "../services/project/store";
+import type { LocalRepo } from "../services/repos/repos";
+import { loadRepoSettings, saveRepoSettings } from "../services/repos/store";
 import { deleteLayout, loadLayouts, saveLayout, type NamedLayout } from "../services/state/layout-store";
 import {
   DEFAULT_TAB,
-  MACHINE_TABS,
+  SYSTEM_TABS,
   TOP_TABS,
-  isMachineTab,
+  isSystemTab,
   labelForTab,
+  railLabelForTab,
+  topTabFor,
   type TabId,
   type TopTabId,
 } from "../types/tab";
 import { StatusBar, type StatusHint } from "./layout/StatusBar";
-import { MachineRail } from "./layout/MachineRail";
+import { SystemRail } from "./layout/SystemRail";
 import { TabBar } from "./layout/TabBar";
 import { Workspace } from "./layout/Workspace";
 import { CommandPalette, type PaletteItem } from "./overlays/CommandPalette";
 import { ConfirmDialog } from "./overlays/ConfirmDialog";
 import { HelpOverlay } from "./overlays/HelpOverlay";
 import { LayoutPicker, type LayoutPickerEntry } from "./overlays/LayoutPicker";
+import { ProjectPicker } from "./overlays/ProjectPicker";
+import { ProjectPanel } from "../modules/project/ProjectPanel";
 import { PromptDialog } from "./overlays/PromptDialog";
 import { RenameDialog } from "./overlays/RenameDialog";
 import { SessionSwitcher } from "./overlays/SessionSwitcher";
@@ -46,6 +59,9 @@ type Overlay =
   | { kind: "rename"; sessionId: string; value: string }
   | { kind: "layoutName"; value: string }
   | { kind: "layouts"; index: number }
+  | { kind: "projectPicker"; query: string; index: number }
+  | { kind: "projectRoot"; value: string }
+  | { kind: "project"; path: string }
   | { kind: "confirm"; message: string; detail?: string; action: () => void };
 
 export interface ReloadNotice {
@@ -86,9 +102,15 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const snapshot = useSyncExternalStore(workspace.subscribe, workspace.getSnapshot, workspace.getSnapshot);
 
   const [activeTab, setActiveTab] = useState<TabId>(DEFAULT_TAB);
-  // Remembered so Machine returns to the section you were reading, not always
-  // to the first one.
-  const [machineTab, setMachineTab] = useState<TabId>(DEFAULT_TAB);
+  // Remembered so System returns to the view you were reading, not always to
+  // the overview.
+  const [systemTab, setSystemTab] = useState<TabId>("system");
+  // Project context: new shells start here, existing shells keep their cwd.
+  const [project, setProject] = useState<string | null>(() => currentProjectPath());
+  const [projectStatus, setProjectStatus] = useState<LocalRepo | null>(null);
+  const [recentProjects, setRecentProjects] = useState<string[]>(() => recentProjectPaths());
+  // Where the picker looks for checkouts and how a bare project name resolves.
+  const [repoSettings, setRepoSettings] = useState(() => loadRepoSettings());
   const [browserRequest, setBrowserRequest] = useState<BrowserRequest | null>(null);
   const browserRequestId = useRef(0);
   const [overlay, setOverlay] = useState<Overlay>({ kind: "none" });
@@ -144,17 +166,17 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   }, [config]);
 
   const selectTab = useCallback((tab: TabId) => {
-    if (isMachineTab(tab)) setMachineTab(tab);
+    if (isSystemTab(tab)) setSystemTab(tab);
     setActiveTab(tab);
     setOverlay({ kind: "none" });
   }, []);
 
   const selectTopTab = useCallback(
     (top: TopTabId) => {
-      setActiveTab(top === "machine" ? machineTab : top);
+      setActiveTab(top === "system" ? systemTab : top);
       setOverlay({ kind: "none" });
     },
-    [machineTab],
+    [systemTab],
   );
 
   const openBrowser = useCallback(
@@ -172,18 +194,24 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
 
   const stepTab = useCallback(
     (delta: number) => {
-      const current = TOP_TABS.findIndex((tab) => tab.id === (isMachineTab(activeTab) ? "machine" : activeTab));
+      const current = TOP_TABS.findIndex((tab) => tab.id === topTabFor(activeTab));
+      if (current < 0) {
+        // Settings lives outside the row; stepping from it lands at an end.
+        const edge = delta > 0 ? TOP_TABS[0] : TOP_TABS.at(-1);
+        if (edge) selectTopTab(edge.id);
+        return;
+      }
       const next = TOP_TABS[(current + delta + TOP_TABS.length) % TOP_TABS.length];
       if (next) selectTopTab(next.id);
     },
     [activeTab, selectTopTab],
   );
 
-  // The rail has no Alt slots of its own; brackets move within it.
-  const stepMachine = useCallback(
+  // The System rail has no Alt slots of its own; brackets move within it.
+  const stepSystem = useCallback(
     (delta: number) => {
-      const current = MACHINE_TABS.findIndex((tab) => tab === activeTab);
-      const next = MACHINE_TABS[(current + delta + MACHINE_TABS.length) % MACHINE_TABS.length];
+      const current = SYSTEM_TABS.findIndex((tab) => tab === activeTab);
+      const next = SYSTEM_TABS[(current + delta + SYSTEM_TABS.length) % SYSTEM_TABS.length];
       if (next) selectTab(next);
     },
     [activeTab, selectTab],
@@ -194,6 +222,25 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   useEffect(() => {
     workspace.setTerminalVisible(activeTab === "terminal");
   }, [activeTab, workspace]);
+
+  // Branch and dirty marker for the top bar. One read-only git call on change.
+  useEffect(() => {
+    if (!project) {
+      setProjectStatus(null);
+      return;
+    }
+    let cancelled = false;
+    void inspectProject(project)
+      .then((info) => {
+        if (!cancelled) setProjectStatus(info);
+      })
+      .catch(() => {
+        if (!cancelled) setProjectStatus(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [project]);
 
   useEffect(() => {
     const applied = applyTheme(config.ui.theme);
@@ -273,7 +320,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
 
   const openSwitcher = useCallback(() => {
     if (activeTab !== "terminal") {
-      showNotice("Sessions live in Workbench");
+      showNotice("Sessions live in Terminal");
       return;
     }
     const sessions = workspace.getSnapshot().sessions;
@@ -285,6 +332,63 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const openPalette = useCallback(() => {
     setOverlay({ kind: "palette", query: "", index: 0 });
   }, []);
+
+  // --- project context -----------------------------------------------------
+
+  const chooseProject = useCallback(
+    (input: string | null) => {
+      if (!input) {
+        setCurrentProject(null);
+        setProject(null);
+        setProjectStatus(null);
+        showNotice("Project cleared · new shells start at home");
+        return;
+      }
+      const resolved = resolveProjectPath(input, { root: repoSettings.localRoot });
+      if (!resolved) {
+        showNotice(`No folder at ${input}`);
+        return;
+      }
+      const state = setCurrentProject(resolved);
+      setProject(resolved);
+      setRecentProjects(state.recent);
+      showNotice(`Project ${projectName(resolved)} · new shells start here`);
+    },
+    [repoSettings.localRoot, showNotice],
+  );
+
+  const openProjectRoot = useCallback(() => {
+    setOverlay({ kind: "projectRoot", value: repoSettings.localRoot });
+  }, [repoSettings.localRoot]);
+
+  const saveProjectRoot = useCallback(
+    (value: string) => {
+      const next = { ...repoSettings, localRoot: value.trim() };
+      try {
+        saveRepoSettings(next);
+      } catch {
+        showNotice("Could not save the local parent");
+        return;
+      }
+      setRepoSettings(next);
+      setOverlay({ kind: "none" });
+      focusActivePane();
+      showNotice(next.localRoot ? `Local parent ${next.localRoot}` : "Local parent cleared");
+    },
+    [focusActivePane, repoSettings, showNotice],
+  );
+
+  const openProjectPicker = useCallback(() => {
+    setOverlay({ kind: "projectPicker", query: "", index: 0 });
+  }, []);
+
+  const openProjectPanel = useCallback(() => {
+    if (!project) {
+      showNotice("No project selected");
+      return;
+    }
+    setOverlay({ kind: "project", path: project });
+  }, [project, showNotice]);
 
   // --- layouts and theme ---------------------------------------------------
 
@@ -459,16 +563,19 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           if (tab) selectTopTab(tab.id);
           break;
         }
+        case "settings":
+          selectTab("settings");
+          break;
         case "newSession":
           if (activeTab !== "terminal") {
-            showNotice("Only Workbench has sessions so far");
+            showNotice("Only Terminal has sessions so far");
             break;
           }
-          workspace.newSession();
+          workspace.newSession(project ?? undefined);
           break;
         case "closeSession":
           if (activeTab !== "terminal") {
-            showNotice("Only Workbench has sessions so far");
+            showNotice("Only Terminal has sessions so far");
             break;
           }
           requestClosePane();
@@ -498,8 +605,10 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       copySelection,
       openPalette,
       openSwitcher,
+      project,
       requestClosePane,
       requestQuit,
+      selectTab,
       selectTopTab,
       showNotice,
       stepTab,
@@ -511,28 +620,50 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   // --- command palette ------------------------------------------------------
 
   const paletteItems = useMemo<PaletteItem[]>(() => {
-    const items: PaletteItem[] = TOP_TABS.map((tab, index) => ({
-      id: `tab-${tab.id}`,
-      label: `Go to ${tab.label}`,
-      hint: config.keyboard.tabSlots[index] ? formatChord(config.keyboard.tabSlots[index]!) : "top bar",
-      run: () => selectTopTab(tab.id),
-    }));
-    for (const id of MACHINE_TABS) {
+    // Actions first; section navigation follows. The palette opens on work you
+    // can start here, and Alt slots already cover the sections.
+    const items: PaletteItem[] = [
+      {
+        id: "new-session",
+        label: project ? `New shell in ${projectName(project)}` : "New shell",
+        hint: formatChord(config.keyboard.newSession),
+        run: () => {
+          selectTab("terminal");
+          workspace.newSession(project ?? undefined);
+        },
+      },
+      {
+        id: "project-switch",
+        label: "Project: switch…",
+        hint: project ? projectName(project) : "none selected",
+        run: openProjectPicker,
+      },
+      {
+        id: "project-inspect",
+        label: "Project: status, diff, pull requests",
+        hint: project ? "inspect" : "no project",
+        run: openProjectPanel,
+      },
+    ];
+    items.push({
+      id: "project-root",
+      label: "Project: set local parent…",
+      hint: repoSettings.localRoot ? shortenPath(repoSettings.localRoot, 28) : "unset",
+      run: openProjectRoot,
+    });
+    if (project) {
       items.push({
-        id: `machine-${id}`,
-        label: `Machine: ${labelForTab(id)}`,
-        hint: "rail · [ ]",
-        run: () => selectTab(id),
+        id: "project-clear",
+        label: "Project: clear",
+        hint: projectName(project),
+        run: () => chooseProject(null),
       });
     }
     items.push({
-      id: "new-session",
-      label: "New shell",
-      hint: formatChord(config.keyboard.newSession),
-      run: () => {
-        selectTab("terminal");
-        workspace.newSession();
-      },
+      id: "settings",
+      label: "Settings",
+      hint: formatChord(config.keyboard.settings),
+      run: () => selectTab("settings"),
     });
     items.push({
       id: "switcher",
@@ -567,6 +698,32 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       hint: savedLayouts.length === 0 ? "none saved" : `${savedLayouts.length} saved`,
       run: openLayoutPicker,
     });
+    TOP_TABS.forEach((tab, index) => {
+      const slot = config.keyboard.tabSlots[index];
+      items.push({
+        id: `tab-${tab.id}`,
+        label: `Go to ${tab.label}`,
+        hint: slot ? formatChord(slot) : "top bar",
+        run: () => selectTopTab(tab.id),
+      });
+    });
+    for (const id of SYSTEM_TABS) {
+      items.push({
+        id: `system-${id}`,
+        label: `System: ${railLabelForTab(id)}`,
+        hint: "rail · [ ]",
+        run: () => selectTab(id),
+      });
+    }
+    for (const path of recentProjects.slice(0, 4)) {
+      if (path === project) continue;
+      items.push({
+        id: `project-${path}`,
+        label: `Project: ${projectName(path)}`,
+        hint: shortenPath(path, 34),
+        run: () => chooseProject(path),
+      });
+    }
     for (const layout of savedLayouts) {
       items.push({
         id: `layout-${layout.name}`,
@@ -605,12 +762,19 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     });
     return items;
   }, [
+    chooseProject,
     chooseTheme,
     config.keyboard,
     copySelection,
     loadNamedLayout,
     openLayoutPicker,
+    openProjectPanel,
+    openProjectPicker,
+    openProjectRoot,
     openSwitcher,
+    project,
+    recentProjects,
+    repoSettings.localRoot,
     requestQuit,
     savedLayouts,
     selectTab,
@@ -632,12 +796,66 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const paletteIndex =
     overlay.kind === "palette" ? Math.min(overlay.index, Math.max(0, paletteMatches.length - 1)) : 0;
 
+  // --- project picker ------------------------------------------------------
+
+  const projectCandidates = useMemo(
+    () =>
+      overlay.kind === "projectPicker"
+        ? listProjectCandidates({ root: repoSettings.localRoot, current: project })
+        : [],
+    [overlay.kind, project, repoSettings.localRoot],
+  );
+
+  const projectMatches = useMemo(() => {
+    if (overlay.kind !== "projectPicker") return [];
+    const needle = overlay.query.trim().toLowerCase();
+    if (!needle) return projectCandidates;
+    return projectCandidates.filter((candidate) =>
+      `${candidate.name} ${candidate.path}`.toLowerCase().includes(needle),
+    );
+  }, [overlay, projectCandidates]);
+
+  const pickerPath =
+    overlay.kind === "projectPicker" && overlay.query.trim()
+      ? resolveProjectPath(overlay.query, { root: repoSettings.localRoot })
+      : null;
+
+  const pickerIndex =
+    overlay.kind === "projectPicker" ? Math.min(overlay.index, Math.max(0, projectMatches.length - 1)) : 0;
+
   // --- keyboard -----------------------------------------------------------
 
   const handleKey = useCallback(
     (key: KeyEvent) => {
       if (key.eventType === "release") return;
       const name = key.name.toLowerCase();
+
+      // The project panel is modal and handles its own keys; it stops them from
+      // reaching the shell behind it.
+      if (overlay.kind === "project") return;
+
+      if (overlay.kind === "projectPicker") {
+        if (name === "escape") {
+          key.stopPropagation();
+          setOverlay({ kind: "none" });
+          focusActivePane();
+        } else if (name === "down") {
+          key.stopPropagation();
+          setOverlay({ ...overlay, index: Math.min(projectMatches.length - 1, overlay.index + 1) });
+        } else if (name === "up") {
+          key.stopPropagation();
+          setOverlay({ ...overlay, index: Math.max(0, overlay.index - 1) });
+        } else if (name === "return") {
+          key.stopPropagation();
+          const candidate = projectMatches[pickerIndex];
+          const typed = overlay.query.trim();
+          setOverlay({ kind: "none" });
+          if (candidate) chooseProject(candidate.path);
+          else if (typed) chooseProject(typed);
+          focusActivePane();
+        }
+        return;
+      }
 
       if (overlay.kind === "confirm") {
         key.stopPropagation();
@@ -667,7 +885,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         return;
       }
 
-      if (overlay.kind === "layoutName") {
+      if (overlay.kind === "layoutName" || overlay.kind === "projectRoot") {
         if (name === "escape") {
           key.stopPropagation();
           setOverlay({ kind: "none" });
@@ -757,14 +975,14 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         return;
       }
 
-      // The machine rail has no Alt slots; brackets cycle its sections.
-      if (!key.ctrl && !key.meta && !key.option && isMachineTab(activeTab) && (name === "[" || name === "]")) {
+      // The System rail has no Alt slots; brackets cycle its views.
+      if (!key.ctrl && !key.meta && !key.option && isSystemTab(activeTab) && (name === "[" || name === "]")) {
         key.stopPropagation();
-        stepMachine(name === "]" ? 1 : -1);
+        stepSystem(name === "]" ? 1 : -1);
         return;
       }
 
-      // Workbench prefix (tmux-style). Consumed deliberately so the chord never
+      // Terminal prefix (tmux-style). Consumed deliberately so the chord never
       // reaches the shell on its own; pressing it twice passes it through.
       if (activeTab === "terminal") {        if (prefixPendingRef.current) {
           key.stopPropagation();
@@ -823,6 +1041,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     },
     [
       activeTab,
+      chooseProject,
       clearPrefixTimer,
       dismissHint,
       focusActivePane,
@@ -833,14 +1052,16 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       overlay,
       paletteIndex,
       paletteMatches,
+      pickerIndex,
       prefix,
+      projectMatches,
       requestClosePane,
       savedLayouts,
       setPrefixState,
       showNotice,
       runGlobal,
       runPrefixCommand,
-      stepMachine,
+      stepSystem,
       switcherIndex,
       switchToSession,
       workspace,
@@ -863,7 +1084,6 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     settings: "edit config.json",
     movies: "flix-cli · mpv",
     profile: "accounts · models",
-    repos: "local checkouts · github",
   };
   const waiting = snapshot.sessions.filter((session) => session.attention !== "none").length;
   const right =
@@ -882,6 +1102,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           { keys: formatChord(config.keyboard.copySelection), label: "copy" },
         ]
       : [
+          ...(isSystemTab(activeTab) ? [{ keys: "[ ]", label: "views" }] : []),
           { keys: formatChord(config.keyboard.help), label: "shortcuts" },
           { keys: "Ctrl+Tab", label: "sections" },
           { keys: formatChord(config.keyboard.quit), label: "quit" },
@@ -893,9 +1114,18 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         activeTab={activeTab}
         onSelect={selectTopTab}
         attention={{ terminal: snapshot.sessions.some((session) => session.attention !== "none") }}
+        project={
+          project
+            ? {
+                name: projectName(project),
+                branch: projectStatus?.path === project ? projectStatus.branch : undefined,
+                dirty: projectStatus?.path === project ? projectStatus.dirty : false,
+              }
+            : null
+        }
       />
       <box flexDirection="row" flexGrow={1} minWidth={1}>
-        {isMachineTab(activeTab) ? <MachineRail activeTab={activeTab} onSelect={selectTab} /> : null}
+        {isSystemTab(activeTab) ? <SystemRail activeTab={activeTab} onSelect={selectTab} /> : null}
         <Workspace
         activeTab={activeTab}
         workspace={workspace}
@@ -926,6 +1156,26 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           index={paletteIndex}
           query={overlay.query}
           onQueryChange={(query) => setOverlay({ kind: "palette", query, index: 0 })}
+        />
+      ) : null}
+      {overlay.kind === "projectPicker" ? (
+        <ProjectPicker
+          candidates={projectMatches}
+          index={pickerIndex}
+          query={overlay.query}
+          pathHint={pickerPath}
+          onQueryChange={(query) => setOverlay({ kind: "projectPicker", query, index: 0 })}
+        />
+      ) : null}
+      {overlay.kind === "project" ? (
+        <ProjectPanel
+          path={overlay.path}
+          onClose={() => {
+            setOverlay({ kind: "none" });
+            focusActivePane();
+          }}
+          onOpenBrowser={openBrowser}
+          onNotice={showNotice}
         />
       ) : null}
       {overlay.kind === "help" ? <HelpOverlay config={config} /> : null}
@@ -961,6 +1211,16 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
             (layout): LayoutPickerEntry => ({ name: layout.name, detail: `${layoutPaneCount(layout)} panes` }),
           )}
           index={overlay.index}
+        />
+      ) : null}
+      {overlay.kind === "projectRoot" ? (
+        <PromptDialog
+          title="local parent"
+          label="Folder whose checkouts the picker offers"
+          placeholder="~/github"
+          value={overlay.value}
+          onChange={(value) => setOverlay({ kind: "projectRoot", value })}
+          onSubmit={() => saveProjectRoot(overlay.value)}
         />
       ) : null}
       {overlay.kind === "confirm" ? <ConfirmDialog message={overlay.message} detail={overlay.detail} /> : null}

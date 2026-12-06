@@ -31,7 +31,7 @@ buffer differs from the file the header says `unsaved`, and leaving without
 saving discards the change.
 
 `x` is the escape hatch to your editor. It opens the file with
-`$VISUAL`/`$EDITOR` (or `nvim`, `vim`, `nano`) inside a Workbench pane, so the
+`$VISUAL`/`$EDITOR` (or `nvim`, `vim`, `nano`) inside a Terminal pane, so the
 file ends up in the same session HUD as everything else. `o` opens it with the
 desktop's default application instead, which is what you want for a PDF or a
 drawing.

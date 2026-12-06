@@ -224,7 +224,10 @@ export class TerminalWorkspace {
   ): PaneNode | null {
     const current = this.activePane();
     const currentSession = current ? this.runtimes.get(current.sessionId) : undefined;
-    const cwd = options.cwd ?? currentSession?.currentCwd() ?? this.initialCwd;
+    // A project directory can disappear between selections; a stale cwd must not
+    // stop the shell from starting.
+    const requested = options.cwd && existsSync(options.cwd) ? options.cwd : null;
+    const cwd = requested ?? currentSession?.currentCwd() ?? this.initialCwd;
     const base = current ? (this.paneSizes.get(current.paneId) ?? { cols: 80, rows: 24 }) : { cols: 80, rows: 24 };
     const size =
       options.splitAxis === "row"
@@ -247,9 +250,12 @@ export class TerminalWorkspace {
     return pane;
   }
 
-  /** Ctrl+N: a new shell, shown beside the current one. */
-  newSession(): PaneNode | null {
-    return this.createSession();
+  /**
+   * Ctrl+N: a new shell, shown beside the current one. It starts in the current
+   * project when one is selected; existing shells keep their own directory.
+   */
+  newSession(cwd?: string): PaneNode | null {
+    return this.createSession({ cwd });
   }
 
   splitActive(axis: SplitAxis): PaneNode | null {

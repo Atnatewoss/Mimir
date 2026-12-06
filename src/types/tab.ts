@@ -1,12 +1,14 @@
 /**
- * Sections are working areas (tools). Sessions live inside Workbench; a
- * section never owns a process.
+ * Sections are working areas (tools). Sessions live inside Terminal; a section
+ * never owns a process.
  *
- * Navigation has two levels:
+ * Navigation is one flat row plus one nested group:
  *
- * - `TOP_TABS` is the top bar. `machine` is a group: the left rail lists the
- *   machine sections and the content pane shows the selected one.
- * - `MACHINE_TABS` is that rail. Everything else is a plain top-level tab.
+ * - `TOP_TABS` is the top bar, in the order the activities are used.
+ * - `SYSTEM_TABS` are the machine views inside System. They share a small rail
+ *   instead of taking seven slots in the top bar; no other section has one.
+ * - Settings is deliberately absent from `TOP_TABS`: it is global configuration,
+ *   reached with `Ctrl+,` and the command palette.
  */
 export type TabId =
   | "terminal"
@@ -19,13 +21,13 @@ export type TabId =
   | "files"
   | "network"
   | "movies"
-  | "profile"
-  | "repos";
+  | "profile";
 
-export const MACHINE_TABS = ["system", "processes", "containers", "network"] as const;
-export type MachineTabId = (typeof MACHINE_TABS)[number];
+export const SYSTEM_TABS = ["system", "processes", "containers", "network"] as const;
+export type SystemTabId = (typeof SYSTEM_TABS)[number];
 
-export type TopTabId = TabId | "machine";
+/** The sections that get a permanent slot in the top bar. */
+export type TopTabId = Exclude<TabId, "processes" | "containers" | "network" | "settings">;
 
 export interface TabDefinition {
   readonly id: TabId;
@@ -39,64 +41,65 @@ export interface TopTabDefinition {
 
 /** Every section, for labels and lookups. Presentation lives in TOP_TABS. */
 export const SECTIONS: readonly TabDefinition[] = [
-  { id: "terminal", label: "Workbench" },
-  { id: "files", label: "Files" },
-  { id: "repos", label: "Repos" },
-  { id: "browser", label: "Browser" },
-  { id: "notes", label: "Notes" },
-  { id: "movies", label: "Movies" },
-  { id: "profile", label: "Profile" },
+  { id: "terminal", label: "Terminal" },
   { id: "system", label: "System" },
   { id: "processes", label: "Processes" },
   { id: "containers", label: "Containers" },
   { id: "network", label: "Network" },
+  { id: "files", label: "Files" },
+  { id: "browser", label: "Browser" },
+  { id: "notes", label: "Notes" },
+  { id: "movies", label: "Movies" },
+  { id: "profile", label: "Identities" },
   { id: "settings", label: "Settings" },
 ];
 
 /**
- * Top bar order is by use: machine state first because it is the default view,
- * then the workbench and the places used most often. The machine sections are
- * not separate tabs; they live under `Machine` in the rail.
+ * Top bar order is by use: Terminal is where the work happens, System is the
+ * ambient machine view, then the places used next. Settings is not here.
  */
 export const TOP_TABS: readonly TopTabDefinition[] = [
-  { id: "machine", label: "Machine" },
-  { id: "terminal", label: "Workbench" },
+  { id: "terminal", label: "Terminal" },
+  { id: "system", label: "System" },
   { id: "files", label: "Files" },
   { id: "browser", label: "Browser" },
   { id: "notes", label: "Notes" },
-  { id: "repos", label: "Repos" },
   { id: "movies", label: "Movies" },
-  { id: "profile", label: "Profile" },
-  { id: "settings", label: "Settings" },
+  { id: "profile", label: "Identities" },
 ];
 
-export const DEFAULT_TAB: TabId = "system";
+export const DEFAULT_TAB: TabId = "terminal";
 
 export const TAB_GLYPHS: Partial<Record<TabId, string>> = {
+  terminal: "›",
   system: "▦",
   processes: "≣",
   containers: "⬢",
   network: "⇅",
   settings: "⚙",
-  terminal: "›",
   files: "▢",
-  repos: "⑂",
   browser: "◍",
   notes: "✎",
   movies: "▶",
   profile: "◉",
 };
 
-export function isMachineTab(tab: TabId): tab is MachineTabId {
-  return (MACHINE_TABS as readonly TabId[]).includes(tab);
+export function isSystemTab(tab: TabId): tab is SystemTabId {
+  return (SYSTEM_TABS as readonly TabId[]).includes(tab);
 }
 
-export function topTabFor(tab: TabId): TopTabId {
-  return isMachineTab(tab) ? "machine" : tab;
+/** The top-bar tab that owns a section; settings owns nothing. */
+export function topTabFor(tab: TabId): TabId {
+  return isSystemTab(tab) ? "system" : tab;
 }
 
 export function labelForTab(tab: TabId): string {
   return SECTIONS.find((section) => section.id === tab)?.label ?? tab;
+}
+
+/** The first System view is the overview; calling it "System" twice is noise. */
+export function railLabelForTab(tab: TabId): string {
+  return tab === "system" ? "Overview" : labelForTab(tab);
 }
 
 export function tabIndex(id: TabId): number {

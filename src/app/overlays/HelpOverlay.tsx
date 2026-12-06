@@ -15,18 +15,19 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <text fg={theme.fgStrong}>Global</text>
       <HintRow keys={formatChord(keys.nextTab)} label="next tab" />
       <HintRow keys={formatChord(keys.prevTab)} label="previous tab" />
-      <HintRow keys="Alt+1 … Alt+9" label="go to top tab (Alt+1 is Machine)" />
-      <HintRow keys="[ / ]" label="previous / next machine section" />
+      <HintRow keys="Alt+1 … Alt+7" label="go to top tab (Alt+1 is Terminal)" />
+      <HintRow keys="[ / ]" label="previous / next System view" />
       <HintRow keys="click · Ctrl+Tab" label="top tab · next top tab" />
       <HintRow keys={formatChord(keys.newSession)} label="new session" />
       <HintRow keys={formatChord(keys.closeSession)} label="close session" />
       <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
       <HintRow keys={formatChord(keys.commandPalette)} label="command palette (layouts, themes)" />
       <HintRow keys={formatChord(keys.toggleTheme)} label="cycle themes" />
+      <HintRow keys={formatChord(keys.settings)} label="settings (outside the top bar)" />
       <HintRow keys={formatChord(keys.copySelection)} label="copy selection" />
       <HintRow keys={formatChord(keys.quit)} label="quit mimir" />
       <box height={1} />
-      <text fg={theme.fgStrong}>Workbench ({prefix} prefix)</text>
+      <text fg={theme.fgStrong}>Terminal ({prefix} prefix)</text>
       <HintRow keys={`${prefix} S`} label="split horizontal" />
       <HintRow keys={`${prefix} V`} label="split vertical" />
       <HintRow keys={`${prefix} H J K L`} label="focus pane" />
@@ -55,8 +56,8 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys="x · e" label="remove (asks first) · shell in a container (Containers)" />
       <HintRow keys="l" label="lazydocker: images, volumes, networks, Compose (Containers)" />
       <HintRow keys="r" label="refresh (System, Processes, Containers, Settings)" />
-      <HintRow keys="s · Shift+S" label="repos local parent · GitHub owner" />
-      <HintRow keys="p · d · f" label="repos PRs · diff · fork page" />
+      <HintRow keys="o · p · d · f" label="project: open · PRs · diff · fork page" />
+      <HintRow keys="y · c" label="project: copy path · clone URL" />
       <HintRow keys="Esc" label="leave the input field" />
       <box height={1} />
       <text fg={theme.fgStrong}>Browser (tinybrowser)</text>
@@ -70,10 +71,11 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys="j k · Enter" label="select · open folder or file" />
       <HintRow keys="h H R · Space m" label="parent/home/root · play/sound" />
       <text fg={theme.dim}>
-        Top tabs: Machine (System, Processes, Containers, Network), Workbench, Files, Browser, Notes, Repos, Movies,
-        Profile, Settings.
+        Top tabs: Terminal, System (Overview, Processes, Containers, Network), Files, Browser, Notes, Movies,
+        Identities. Settings is {formatChord(keys.settings)}.
       </text>
-      <text fg={theme.dim}>Neovim keeps Ctrl+W for windows; the Workbench prefix is {prefix}.</text>
+      <text fg={theme.dim}>Projects are selected from the palette; new shells start in the current one.</text>
+      <text fg={theme.dim}>Neovim keeps Ctrl+W for windows; the Terminal prefix is {prefix}.</text>
       <text fg={theme.dim}>? works outside the shell; inside a shell use {prefix} ?</text>
       <text fg={theme.dim}>Esc closes overlays, never your shell.</text>
     </OverlayFrame>
