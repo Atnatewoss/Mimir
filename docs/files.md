@@ -22,7 +22,7 @@ copied or indexed; the list is the directory.
   toggles audio. The player is unloaded when you leave the section so it cannot
   keep running in the background.
 - **Text and source** files show a bounded preview.
-- **Everything else** — PDFs, audio, archives, unsupported codecs — stays as
+- **Everything else** - PDFs, audio, archives, unsupported codecs - stays as
   metadata and opens with the desktop handler.
 
 Symlinks are marked with `@`. Photo and video previews never write anything to

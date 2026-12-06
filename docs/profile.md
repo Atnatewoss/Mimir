@@ -32,7 +32,7 @@ Detected accounts are read-only; add a manual entry to get an editable copy.
 ## AI models
 
 The AI Models view lists models reported by `ollama list` and shows which known
-provider environment variables are set — variable names only, never values.
+provider environment variables are set - variable names only, never values.
 Provider rows are an inventory, not a chat client.
 
 ## Settings

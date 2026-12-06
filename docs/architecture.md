@@ -29,12 +29,12 @@ Two contracts keep the layers apart:
 
 `src/types/tab.ts` keeps navigation declarative:
 
-- `SECTIONS` — every section id and its label.
-- `TOP_TABS` — the flat top bar: Terminal, System, Files, Browser, Notes, Movies,
+- `SECTIONS` - every section id and its label.
+- `TOP_TABS` - the flat top bar: Terminal, System, Files, Browser, Notes, Movies,
   Identities. Their order is the order of the `Alt+1…7` slots.
-- `SYSTEM_TABS` — the views inside System: Overview, Processes, Containers and
+- `SYSTEM_TABS` - the views inside System: Overview, Processes, Containers and
   Network. They share the only rail in the app instead of taking top-bar slots.
-- `TAB_GLYPHS` — one glyph per section, for the rail.
+- `TAB_GLYPHS` - one glyph per section, for the rail.
 
 Settings is a section but not a destination: it is absent from `TOP_TABS` and is
 reached with `Ctrl+,` or the palette. `src/app/App.tsx` owns the active section
@@ -45,7 +45,7 @@ always mounted so its PTYs are never interrupted.
 
 `src/services/project/` holds the Current Project: the selected directory, a
 short recent list, and resolution of a bare name or path. It is context, not a
-section — `ProjectPicker` and `ProjectPanel` are overlays, and new shells take
+section - `ProjectPicker` and `ProjectPanel` are overlays, and new shells take
 their cwd from it. Repository facts come from the read-only git adapters in
 `src/services/repos/repos.ts`.
 
@@ -104,8 +104,8 @@ Nothing polls in the background:
 
 ## Shutdown
 
-Quitting, `SIGTERM`, `SIGINT`, `SIGHUP` — and renderer destruction on `SIGKILL`
-of the parent — closes every PTY process group, persists the layout, and
+Quitting, `SIGTERM`, `SIGINT`, `SIGHUP` - and renderer destruction on `SIGKILL`
+of the parent - closes every PTY process group, persists the layout, and
 restores the terminal. No shells are left behind.
 
 ## Adding a section

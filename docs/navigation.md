@@ -2,7 +2,7 @@
 
 One flat top bar, ordered by use. `Terminal` opens first because it is where the
 work happens; `System` is the ambient view of the machine. `System` owns the only
-rail in the app — Overview, Processes, Containers and Network — so those four
+rail in the app - Overview, Processes, Containers and Network - so those four
 share a place without becoming top-level destinations, and every other section
 gets the full width.
 

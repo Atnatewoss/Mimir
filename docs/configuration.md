@@ -1,7 +1,7 @@
 # Configuration
 
 Mimir reads one JSON file. Settings can be edited in **Settings** (`Ctrl+,`; the
-in-app editor validates before writing) or in any editor — the file is watched,
+in-app editor validates before writing) or in any editor - the file is watched,
 so the running app picks up changes without a restart.
 
 ```
@@ -66,7 +66,7 @@ deletes a key it does not understand.
 | `browser.bookmarks` | Order is kept. `group` is free text; entries are grouped in the start screen in order of first appearance. |
 | `editor.command` | `auto` resolves `$VISUAL`, `$EDITOR`, then `nvim`, `vim`, `nano`. |
 | `notes.directory` | `auto` is `$XDG_DATA_HOME/mimir/notes`. A path may start with `~`. |
-| `ui.targetFps` | Render loop ceiling (10–120). |
+| `ui.targetFps` | Render loop ceiling (10-120). |
 | `ui.theme` | A built-in id or a custom theme id. |
 | `ui.hintsDismissed` | Hides first-run hint lines. |
 
@@ -75,7 +75,7 @@ deletes a key it does not understand.
 Settings shows the file exactly as it is on disk, including keys Mimir does not
 know about. `Ctrl+S` validates JSON before writing and writes your text, not a
 re-serialized copy; `r` reloads after an external edit when there is nothing
-unsaved. Invalid JSON is never written — the parser's error is shown and the
+unsaved. Invalid JSON is never written - the parser's error is shown and the
 buffer stays dirty. Warnings (a chord that needs the kitty protocol, a missing
 shell) are shown above the buffer and do not block saving.
 

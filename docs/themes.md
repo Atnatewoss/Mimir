@@ -53,5 +53,5 @@ Plugins are reloaded when the app starts; restart after adding one.
 | `hot` | High load |
 
 The last three are optional. A theme without them inherits the base palette's
-severity colors, which is why an old plugin keeps working — and why health
+severity colors, which is why an old plugin keeps working - and why health
 colors stay meaningful in every theme instead of becoming decorative.

@@ -13,18 +13,18 @@
 ![Mimir showing System: its rail, green/yellow health meters, device details, top tasks and weather](docs/images/mimir.png)
 
 Mimir is a **TUI workspace, not a terminal emulator**. It orchestrates tools you
-already use — shells and Neovim run in real PTYs, mpv plays video in its own
+already use: shells and Neovim run in real PTYs, mpv plays video in its own
 window, documents open in their own applications. The browser is the exception
 with its own in-process engine, and Firefox is always opt-in.
 
 ## Why it is shaped this way
 
 - **One bar, one rail.** The top bar is a flat list in the order the work
-  happens, Terminal first. Only System has a rail — Overview, Processes,
-  Containers and Network — so the machine views share one place without becoming
+  happens, Terminal first. Only System has a rail: Overview, Processes,
+  Containers and Network, so the machine views share one place without becoming
   four more destinations, and every other section gets the full width.
 - **Health is a color with a number.** Green is normal, yellow wants a glance,
-  orange is busy, red needs attention — with the same thresholds for every theme,
+  orange is busy, red needs attention, with the same thresholds for every theme,
   and the value and bar always visible so color is never the only signal.
 - **Notes are files, editing is in place.** Markdown and text open in an editor
   inside Mimir; PDFs, Word documents, drawings and images keep their bytes and
@@ -54,7 +54,7 @@ it, `mimir project` sets it, new shells start in it, and the project panel shows
 branch, working diff and pull requests. There is no Repos tab and no Git client.
 
 The **Vault** is palette-only: a Bitwarden view over `bw` that unlocks, searches,
-copies one field at a time and locks. It has no tab, no setting and no file — the
+copies one field at a time and locks. It has no tab, no setting and no file: the
 session key stays in memory and secrets are never rendered or stored. A
 `BW_SESSION` inherited from the shell is read-only for Mimir: it is never locked
 or rotated by an unlock.
@@ -152,4 +152,4 @@ Bug reports, focused patches and new sections are welcome. Start with
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

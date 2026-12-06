@@ -19,7 +19,7 @@ terminals stack the panes instead.
 - Details for the selected container: image, ports, created date, network and
   block I/O, PID count.
 - Follows the selected container's logs (`docker logs --tail 200`), refreshed
-  every few seconds without timestamps — most images print their own, and
+  every few seconds without timestamps - most images print their own, and
   docker's ISO prefix makes every line wrap.
 - `e` opens a shell in the container as a real Terminal pane
   (`docker exec -it <name> sh`), so history, resize and scrollback work.
@@ -76,7 +76,7 @@ press `r` there to recheck without leaving Mimir.
 ## Requirements
 
 `docker` on `PATH` and a reachable daemon. If either is missing, the section
-says exactly that — "not found on PATH" versus "cannot connect" — and `r`
+says exactly that - "not found on PATH" versus "cannot connect" - and `r`
 retries after you fix it. `lazydocker` is optional; without it, Containers still
 covers the container loop.
 
