@@ -6,7 +6,8 @@ Movies is a launcher around the real flix-cli flow, not a catalogue or a player.
 2. For a series, choose a season and an episode or range.
 3. `Enter` runs flix-cli in the Movies section's own terminal — the picker does
    not move you to Terminal or occupy one of its panes. Its `fzf` picker chooses
-   the result and **mpv** plays the stream in its own window.
+   the result and **mpv** plays the stream in its own window. The pane shows a
+   starting state until flix-cli writes its first output.
 4. The picker owns the keyboard while it runs. `Esc` backs out of its menus;
    `Ctrl+Alt+X` (or the `× close` control) closes it and returns to Movies.
 
@@ -24,6 +25,9 @@ becomes active, so installing one does not need a restart.
 
 flix-cli's upstream README marks the project as discontinued in favour of luffy;
 Mimir keeps the integration because flix-cli is the tool this project targets.
+If the pane stays on “starting flix-cli…”, the picker has not produced output:
+check network access to its provider or run `flix-cli` directly. Mimir does not
+download or proxy media.
 
 No other video engine is used, and the section never downloads media itself.
 The embedded terminal is a real PTY, disposed when flix-cli exits or the picker

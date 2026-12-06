@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { SessionManager } from "../../core/session-manager";
 import type { MimirConfig } from "../../core/config";
+import { childEnvironment } from "../../services/process/env";
 import { resolveShell } from "../../services/process/probes";
 import type { SessionRecord } from "../../types/session";
 import { TerminalSession } from "./TerminalSession";
@@ -90,19 +91,6 @@ const MIN_ROWS = 4;
 const MIN_RATIO = 0.15;
 const MAX_RATIO = 0.85;
 const RESIZE_STEP = 0.04;
-
-/** Shell environment for a child: a color terminal with a stable TERM. */
-function childEnv(): Record<string, string> {
-  const env: Record<string, string> = {};
-  for (const [key, value] of Object.entries(process.env)) {
-    if (typeof value === "string") env[key] = value;
-  }
-  env.TERM = "xterm-256color";
-  env.COLORTERM = "truecolor";
-  env.TERM_PROGRAM = "mimir";
-  delete env.BUN_INSPECT;
-  return env;
-}
 
 export class TerminalWorkspace {
   private readonly sessions = new SessionManager<TerminalRecord>("terminal");
@@ -194,7 +182,7 @@ export class TerminalWorkspace {
       cwd,
       cols: Math.max(MIN_COLS, size.cols),
       rows: Math.max(MIN_ROWS, size.rows),
-      env: childEnv(),
+      env: childEnvironment(),
     });
     if (command?.title) runtime.title = command.title;
     this.attention.delete(id);

@@ -41,6 +41,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
   const [error, setError] = useState<string | null>(null);
   const [deps, setDeps] = useState<MovieDependencyStatus>(() => moviesDependencies());
   const [player, setPlayer] = useState<MoviePlayer | null>(null);
+  const [playerOutput, setPlayerOutput] = useState(false);
   const playerRef = useRef<MoviePlayer | null>(null);
   const queryRef = useRef<InputRenderable | null>(null);
   const seasonRef = useRef<InputRenderable | null>(null);
@@ -92,6 +93,17 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
     },
     [],
   );
+
+  // The picker can spend a moment scraping before its first byte. Holding the
+  // terminal until then keeps the screen from looking like a dead black pane.
+  useEffect(() => {
+    if (!player) {
+      setPlayerOutput(false);
+      return;
+    }
+    setPlayerOutput(player.session.hasOutput);
+    return player.session.onActivity(() => setPlayerOutput(true));
+  }, [player]);
 
   useEffect(() => {
     if (!player) return;
@@ -197,6 +209,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
       });
       const next: MoviePlayer = { session, title: target };
       playerRef.current = next;
+      setPlayerOutput(false);
       setPlayer(next);
       setError(null);
       changeFocus(null);
@@ -308,13 +321,20 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
           paddingLeft={1}
           paddingRight={1}
         >
-          <TerminalPane
-            session={player.session}
-            active={active}
-            scrollbackBytes={config.terminal.scrollbackBytes}
-            onResize={() => {}}
-            onReady={() => () => {}}
-          />
+          {playerOutput ? (
+            <TerminalPane
+              session={player.session}
+              active={active}
+              scrollbackBytes={config.terminal.scrollbackBytes}
+              onResize={() => {}}
+              onReady={() => () => {}}
+            />
+          ) : (
+            <box flexGrow={1} flexDirection="column" justifyContent="center" alignItems="center">
+              <text fg={theme.accent}>starting flix-cli…</text>
+              <text fg={theme.muted}>{clip(`searching for ${player.title}`, width - 10)}</text>
+            </box>
+          )}
         </box>
         <text fg={theme.dim} flexShrink={0}>
           Ctrl+Alt+X closes the picker · closing it returns to Movies

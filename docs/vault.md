@@ -22,20 +22,25 @@ store; Mimir is a keyboard-first view over it that copies one field at a time.
 - A logged-in account. Run `bw login` once in Terminal (or anywhere); Mimir does
   not collect credentials for login.
 
-`MIMIR_BW` may name a specific binary when `bw` is not on `PATH`. `BW_SESSION`,
-if it is already exported when Mimir starts, is used as-is, so a window started
-from an unlocked shell does not rotate that session.
+`MIMIR_BW` may name a specific binary when `bw` is not on `PATH`.
+
+If `BW_SESSION` is exported when Mimir starts, that session belongs to the
+shell: Mimir reads with it but never runs `bw lock` or `bw unlock` against it.
+If it expires, the panel explains the situation and asks you to refresh the key
+in that shell and restart Mimir. It does not offer a password unlock there,
+because a new `bw unlock` would rotate the session it inherited.
 
 ## Using it
 
 | Step | What happens |
 | --- | --- |
 | Palette → `Vault: Bitwarden secrets…` | Opens the panel and reads `bw status` |
-| Locked | Type the master password, `Enter` to unlock |
+| `BW_SESSION` set | Use the shell's session read-only; no password prompt and no lock |
+| Locked, no `BW_SESSION` | Type the master password, `Enter` to unlock |
 | Unlocked | The item list opens; `/` filters locally |
 | `Enter` / `u` / `t` | Copy the password / username / one-time code |
-| `l` | Lock and drop the session |
-| `Esc` | Close the panel (the session stays in memory for this window) |
+| `l` | Lock a session Mimir created; an inherited session is left alone |
+| `Esc` | Close the panel (an unlocked session stays in memory for this window) |
 
 List keys: `j`/`k` or arrows move, `Enter` copies the password, `u` the username,
 `t` the TOTP code, `/` filters, `r` reloads, `l` locks, `Esc` closes. In the
@@ -51,12 +56,18 @@ before it opens, so a paste cannot fall through into a shell or an editor.
 
 ## Security model
 
-- **Nothing is stored.** The session key exists only in Mimir's memory. No file,
-  log, notice or config entry contains it, and closing Mimir ends it.
+- **Nothing is stored.** A session key Mimir creates exists only in Mimir's
+  memory; an inherited `BW_SESSION` stays in the environment where it already
+  lived. No file, log, notice or config entry contains either, and closing
+  Mimir ends its own key.
 - **The master password never enters a widget.** The unlock screen is drawn from
   a length counter; the password is held in a ref and passed to `bw` through its
   environment (`unlock --passwordenv`), not through the command line, so it does
-  not appear in `ps`.
+  not appear in argv. A same-user process can still inspect the child's
+  environment while `bw` runs; that is the limit of a CLI-based unlock.
+- **Session keys travel by environment, never argv.** Reads and locks pass the
+  key to `bw` in the child environment. Mimir never writes it to a file, log or
+  config entry.
 - **Searches see summaries only.** `bw list items` is filtered down to name,
   username, host and whether a TOTP exists. Passwords, notes and TOTP seeds are
   dropped before anything reaches the UI.
@@ -67,10 +78,16 @@ before it opens, so a paste cannot fall through into a shell or an editor.
   (and possibly a clipboard manager) until it is replaced. Mimir does not clear
   it; on a remote shell the copy may use OSC 52 and end up in the terminal's
   clipboard.
+- **Sessions have an owner.** A key Mimir unlocked is Mimir's and `l` may lock
+  it. A `BW_SESSION` inherited from the shell is the user's: Mimir only reads
+  with it, never locks or rotates it, and reports an invalid one instead of
+  falling back to the password prompt. A transient `bw` failure keeps the
+  session and offers `r`; an authentication failure drops a Mimir-owned session
+  or rejects an inherited one.
 
-`bw unlock` issues a new session key and invalidates earlier ones. Unlocking
-Mimir's vault therefore also invalidates a `BW_SESSION` used in another terminal,
-which is standard Bitwarden CLI behaviour.
+When no `BW_SESSION` is present, unlocking here issues a new key and Bitwarden
+invalidates earlier keys. That is the CLI's behaviour; Mimir only does it when
+the user explicitly unlocks a session it will own.
 
 ## What stays outside Mimir
 

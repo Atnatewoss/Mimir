@@ -90,11 +90,12 @@ Bitwarden is palette-only: there is no Vault tab or `Alt` slot. Open it with
 | `Enter` / `u` / `t` | Copy password / username / TOTP code |
 | `/` | Filter by name, username or host |
 | `r` | Reload items |
-| `l` | Lock and drop the session |
-| `Esc` | Back to the list, then close |
+| `l` | Lock a session Mimir created (never an inherited `BW_SESSION`) |
+| `Esc` | Back to the list, then close (close does not lock) |
 
-Secrets are copied, never shown or saved. The session key stays in memory. See
-[vault.md](vault.md).
+Secrets are copied, never shown or saved. The session key stays in memory. If
+`BW_SESSION` came from the shell, Mimir treats it as read-only and never unlocks
+or locks it. See [vault.md](vault.md).
 
 ## Per-section keys
 
