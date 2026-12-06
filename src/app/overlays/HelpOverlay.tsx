@@ -88,6 +88,10 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
         <HintRow keys="r" label="refresh machine details and weather" />
 
         <box height={1} />
+        <text fg={theme.fgStrong}>Screen time</text>
+        <HintRow keys="Tab" label="today / session / history" />
+        <HintRow keys="j k" label="previous / next day (history)" />
+        <box height={1} />
         <text fg={theme.fgStrong}>Processes</text>
         <HintRow keys="j k · /" label="move · filter" />
         <HintRow keys="s · r" label="cycle sort · sample again" />

@@ -25,6 +25,7 @@ import { currentProjectPath, recentProjectPaths, setCurrentProject } from "../se
 import type { LocalRepo } from "../services/repos/repos";
 import { loadRepoSettings, saveRepoSettings } from "../services/repos/store";
 import { deleteLayout, loadLayouts, saveLayout, type NamedLayout } from "../services/state/layout-store";
+import { ScreenTimeTracker } from "../services/screentime/screentime";
 import {
   loadStickyNote,
   saveStickyNote,
@@ -149,6 +150,21 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   // `theme` is mutated in place; previews need a render without a new theme name.
   const [, setThemeTick] = useState(0);
   const [savedLayouts, setSavedLayouts] = useState<NamedLayout[]>(() => loadLayouts());
+
+  // --- screen time --------------------------------------------------------
+
+  const screenTimeTracker = useRef(new ScreenTimeTracker());
+
+  // Track time spent per tab. Flush and persist on every tab change.
+  useEffect(() => {
+    screenTimeTracker.current.setTab(activeTab);
+    return () => {
+      screenTimeTracker.current.persist();
+    };
+  }, [activeTab]);
+
+  // Also persist on unmount (quit).
+  useEffect(() => () => screenTimeTracker.current.persist(), []);
 
   // --- sticky note --------------------------------------------------------
 
@@ -1318,6 +1334,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     settings: "edit config.json",
     movies: "luffy · mpv",
     profile: "accounts · models",
+    screentime: "time per section · today and history",
   };
   const waiting = snapshot.sessions.filter((session) => session.attention !== "none").length;
   const right =
@@ -1379,6 +1396,11 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         browserRequest={browserRequest}
         onBrowserRequestHandled={clearBrowserRequest}
         onOpenBrowser={openBrowser}
+        screenTime={{
+          getToday: () => screenTimeTracker.current.todaySeconds(),
+          getSession: () => screenTimeTracker.current.sessionSeconds_(),
+          getAllDays: () => screenTimeTracker.current.allDays(),
+        }}
       />
       </box>
       <StatusBar
