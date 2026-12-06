@@ -5,8 +5,6 @@ import { configPath } from "../config/store";
 export interface RepoSettings {
   /** Parent directory whose immediate children are checked for `.git`. */
   localRoot: string;
-  /** GitHub owner/org for remote repos; empty means the authenticated account. */
-  remoteOwner: string;
 }
 
 export function reposStorePath(): string {
@@ -15,16 +13,15 @@ export function reposStorePath(): string {
 
 export function loadRepoSettings(path = reposStorePath()): RepoSettings {
   try {
-    if (!existsSync(path)) return { localRoot: "", remoteOwner: "" };
+    if (!existsSync(path)) return { localRoot: "" };
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
-    if (typeof parsed !== "object" || parsed === null) return { localRoot: "", remoteOwner: "" };
+    if (typeof parsed !== "object" || parsed === null) return { localRoot: "" };
     const root = parsed as Record<string, unknown>;
     return {
       localRoot: typeof root.localRoot === "string" ? root.localRoot.trim().slice(0, 500) : "",
-      remoteOwner: typeof root.remoteOwner === "string" ? root.remoteOwner.trim().slice(0, 120) : "",
     };
   } catch {
-    return { localRoot: "", remoteOwner: "" };
+    return { localRoot: "" };
   }
 }
 
@@ -33,7 +30,7 @@ export function saveRepoSettings(settings: RepoSettings, path = reposStorePath()
   const temporary = `${path}.tmp`;
   writeFileSync(
     temporary,
-    `${JSON.stringify({ version: 1, localRoot: settings.localRoot.trim(), remoteOwner: settings.remoteOwner.trim() }, null, 2)}\n`,
+    `${JSON.stringify({ version: 1, localRoot: settings.localRoot.trim() }, null, 2)}\n`,
     { encoding: "utf8", mode: 0o600 },
   );
   renameSync(temporary, path);

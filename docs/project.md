@@ -73,7 +73,7 @@ Browser already covers GitHub.
 | File | Purpose |
 | --- | --- |
 | `$XDG_STATE_HOME/mimir/project.json` | Current project and a short recent list |
-| `$XDG_CONFIG_HOME/mimir/repos.json` | Local parent (and the legacy GitHub owner field) |
+| `$XDG_CONFIG_HOME/mimir/repos.json` | Local parent for the project picker |
 
 `project.json` is workspace state, written atomically, and is safe to delete: the
 picker then starts from the local parent alone.

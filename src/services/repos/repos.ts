@@ -32,21 +32,6 @@ export interface LocalRepo {
   activity: number;
 }
 
-export interface RemoteRepo {
-  id: string;
-  name: string;
-  nameWithOwner: string;
-  description: string;
-  isFork: boolean;
-  isPrivate: boolean;
-  url: string;
-  stars: number;
-  language: string;
-  pushedAt: string;
-  /** Epoch milliseconds used for recent-first sorting. */
-  activity: number;
-}
-
 export interface PullRequest {
   number: number;
   title: string;
@@ -201,66 +186,6 @@ export async function scanLocalRepos(root: string, limit = 80): Promise<LocalRep
   const unique = [...new Set(paths)].slice(0, limit);
   const repos = await Promise.all(unique.map(scanRepo));
   return repos.sort((left, right) => right.activity - left.activity);
-}
-
-export function normalizeOwner(value: string): string {
-  const trimmed = value
-    .trim()
-    .replace(/^@/, "")
-    .replace(/^https?:\/\/github\.com\//i, "")
-    .replace(/^git@github\.com:/i, "")
-    .replace(/\/+$/, "");
-  return trimmed.split("/")[0] ?? "";
-}
-
-export function parseRemoteRepos(raw: string): RemoteRepo[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(parsed)) return [];
-  return parsed
-    .map((entry): RemoteRepo | null => {
-      const repo = record(entry);
-      const nameWithOwner = text(repo.nameWithOwner);
-      if (!nameWithOwner.includes("/")) return null;
-      const name = nameWithOwner.split("/")[1];
-      const language = record(repo.primaryLanguage);
-      const pushedAt = text(repo.pushedAt);
-      return {
-        id: `remote:${nameWithOwner}`,
-        name: name ?? nameWithOwner,
-        nameWithOwner,
-        description: text(repo.description),
-        isFork: repo.isFork === true,
-        isPrivate: repo.isPrivate === true,
-        url: text(repo.url, `https://github.com/${nameWithOwner}`),
-        stars: count(repo.stargazerCount),
-        language: text(language.name),
-        pushedAt,
-        activity: isoTime(pushedAt),
-      };
-    })
-    .filter((repo): repo is RemoteRepo => repo !== null)
-    .sort((left, right) => right.activity - left.activity);
-}
-
-export async function fetchRemoteRepos(ownerInput: string, limit = 50): Promise<RemoteRepo[]> {
-  if (Bun.which("gh") === null) throw new Error("GitHub CLI (gh) is not installed");
-  const owner = normalizeOwner(ownerInput);
-  const args = ["repo", "list"];
-  if (owner) args.push(owner);
-  args.push(
-    "--limit",
-    String(Math.max(1, Math.min(100, limit))),
-    "--json",
-    "nameWithOwner,description,isFork,isPrivate,url,pushedAt,updatedAt,stargazerCount,primaryLanguage",
-  );
-  const result = await run("gh", args);
-  if (!result.ok) throw new Error(commandError(result, "Could not list GitHub repositories"));
-  return parseRemoteRepos(result.stdout);
 }
 
 export function parsePullRequests(raw: string): PullRequest[] {
