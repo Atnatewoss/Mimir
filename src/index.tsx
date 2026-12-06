@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { homedir } from "node:os";
 import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { useEffect, useRef, useState } from "react";
@@ -62,7 +63,8 @@ if (layoutFlagIndex >= 0 && !layoutName) {
   process.exit(1);
 }
 
-const workspace = new TerminalWorkspace(loaded.config);
+// Start in the user's home, not wherever mimir was launched (often the repo).
+const workspace = new TerminalWorkspace(loaded.config, homedir());
 let startWarning = warning;
 const namedLayout = layoutName ? loadLayouts().find((layout) => layout.name === layoutName) : undefined;
 if (layoutName && !namedLayout) {
