@@ -1,5 +1,4 @@
 import type { MouseEvent } from "@opentui/core";
-import { useRef } from "react";
 import {
   formatTimerRemaining,
   type TimerMode,
@@ -15,35 +14,21 @@ export interface FocusTimerProps {
   focusCycles: number;
   focusDuration: number;
   breakDuration: number;
-  left: number;
-  top: number;
+  /** Left column where the panel anchors (aligns to the "r t" button in the tab bar). */
+  anchorLeft: number;
   width: number;
   viewportWidth: number;
   viewportHeight: number;
   onToggle: () => void;
   onAdvance: () => void;
   onReset: () => void;
-  onMinimize: () => void;
-  onMove: (left: number, top: number) => void;
-  onMoveEnd: () => void;
-}
-
-export interface FocusTimerTabProps {
-  mode: TimerMode;
-  status: TimerStatus;
-  remaining: number;
-  left: number;
-  top: number;
-  width: number;
-  viewportWidth: number;
-  onOpen: () => void;
+  onClose: () => void;
 }
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-/** Width of the progress bar in characters, filled to represent elapsed time. */
 function progressBar(remaining: number, total: number, width: number): string {
   if (total <= 0 || width <= 0) return "";
   const filled = Math.round(((total - remaining) / total) * width);
@@ -54,28 +39,23 @@ function modeLabel(mode: TimerMode): string {
   return mode === "focus" ? "focus" : "break";
 }
 
-function statusLabel(status: TimerStatus): string {
+function statusHint(status: TimerStatus): string {
   switch (status) {
-    case "idle":
-      return "Space to start";
-    case "running":
-      return "Space to pause";
-    case "paused":
-      return "Space to resume";
-    case "done":
-      return "Enter to continue";
+    case "idle":    return "Space start";
+    case "running": return "Space pause";
+    case "paused":  return "Space resume";
+    case "done":    return "Enter continue";
   }
 }
 
 function accentForMode(mode: TimerMode): string {
-  // Break uses the success/green hue when the theme defines one; focus uses
-  // the primary accent.
   return mode === "focus" ? theme.accent : (theme.success ?? theme.accent);
 }
 
 /**
- * Floating focus/break timer. The header is the drag handle. Space toggles
- * start/pause, Enter advances to the next session, r resets everything.
+ * Focus/break timer panel. Opens directly below the tab bar, anchored to the
+ * position of the "r t" button. No drag; the tab bar button and the hotkey
+ * both toggle it.
  */
 export function FocusTimer({
   mode,
@@ -85,53 +65,31 @@ export function FocusTimer({
   focusCycles,
   focusDuration,
   breakDuration,
-  left,
-  top,
+  anchorLeft,
   width,
   viewportWidth,
-  viewportHeight,
   onToggle,
   onAdvance,
   onReset,
-  onMinimize,
-  onMove,
-  onMoveEnd,
+  onClose,
 }: FocusTimerProps) {
   const HEIGHT = 7;
-  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const accent = accentForMode(mode);
   const barWidth = Math.max(0, width - 4);
+  const left = clamp(anchorLeft, 0, Math.max(0, viewportWidth - width));
 
-  const startDrag = (event: MouseEvent) => {
-    if (event.button !== 0) return;
-    event.stopPropagation();
-    drag.current = { x: event.x, y: event.y, left, top };
-  };
-
-  const dragTo = (event: MouseEvent) => {
-    const origin = drag.current;
-    if (!origin) return;
-    event.stopPropagation();
-    onMove(
-      clamp(origin.left + event.x - origin.x, 0, Math.max(0, viewportWidth - width)),
-      clamp(origin.top + event.y - origin.y, 1, Math.max(1, viewportHeight - HEIGHT - 2)),
-    );
-  };
-
-  const endDrag = () => {
-    if (!drag.current) return;
-    drag.current = null;
-    onMoveEnd();
-  };
-
-  const cycleHint = focusCycles === 1 ? "1 session done" : focusCycles > 1 ? `${focusCycles} sessions done` : "";
+  const cycleHint = focusCycles === 1
+    ? "1 done"
+    : focusCycles > 1
+      ? `${focusCycles} done`
+      : "";
   const durationHint = `${focusDuration}m / ${breakDuration}m`;
 
   return (
     <box
       position="absolute"
-      left={clamp(left, 0, Math.max(0, viewportWidth - width))}
-      top={clamp(top, 1, Math.max(1, viewportHeight - HEIGHT - 2))}
+      left={left}
+      top={2}
       width={width}
       height={HEIGHT}
       zIndex={9}
@@ -140,38 +98,25 @@ export function FocusTimer({
       borderStyle="single"
       borderColor={accent}
       backgroundColor={theme.surface}
-      title=" timer "
-      titleColor={accent}
-      titleAlignment="left"
     >
-      {/* drag handle row */}
-      <box
-        flexDirection="row"
-        height={1}
-        flexShrink={0}
-        paddingLeft={1}
-        paddingRight={1}
-        onMouseDown={startDrag}
-        onMouseDrag={dragTo}
-        onMouseDragEnd={endDrag}
-      >
-        <text fg={accent}>⠿</text>
-        <text fg={theme.fgStrong}> {modeLabel(mode)}</text>
+      {/* header */}
+      <box flexDirection="row" height={1} flexShrink={0} paddingLeft={1} paddingRight={1}>
+        <text fg={accent}>⏱ {modeLabel(mode)}</text>
         <box flexGrow={1} />
         <text fg={theme.dim}>{durationHint}</text>
         <box
           width={4}
           flexShrink={0}
-          onMouseDown={(event) => {
+          onMouseDown={(event: MouseEvent) => {
             event.stopPropagation();
-            onMinimize();
+            onClose();
           }}
         >
-          <text fg={theme.muted}> [−]</text>
+          <text fg={theme.muted}> [×]</text>
         </box>
       </box>
 
-      {/* countdown */}
+      {/* countdown + cycles */}
       <box flexDirection="row" height={1} flexShrink={0} paddingLeft={1} paddingRight={1}>
         <text fg={status === "done" ? (theme.success ?? accent) : theme.fgStrong}>
           {formatTimerRemaining(remaining)}
@@ -185,82 +130,25 @@ export function FocusTimer({
         <text fg={accent}>{progressBar(remaining, total, barWidth)}</text>
       </box>
 
-      {/* status hint */}
+      {/* status */}
       <box height={1} flexShrink={0} paddingLeft={1} paddingRight={1}>
-        <text fg={theme.dim}>{statusLabel(status)}</text>
+        <text fg={theme.dim}>{statusHint(status)}</text>
       </box>
 
       {/* key hints */}
       <box flexDirection="row" height={1} flexShrink={0} paddingLeft={1} paddingRight={1}>
-        <box
-          onMouseDown={(event) => {
-            event.stopPropagation();
-            onToggle();
-          }}
-        >
+        <box onMouseDown={(event: MouseEvent) => { event.stopPropagation(); onToggle(); }}>
           <text fg={theme.muted}>Space</text>
         </box>
-        <text fg={theme.dim}> start/pause  </text>
-        <box
-          onMouseDown={(event) => {
-            event.stopPropagation();
-            onAdvance();
-          }}
-        >
+        <text fg={theme.dim}>  </text>
+        <box onMouseDown={(event: MouseEvent) => { event.stopPropagation(); onAdvance(); }}>
           <text fg={theme.muted}>Enter</text>
         </box>
         <text fg={theme.dim}> next  </text>
-        <box
-          onMouseDown={(event) => {
-            event.stopPropagation();
-            onReset();
-          }}
-        >
+        <box onMouseDown={(event: MouseEvent) => { event.stopPropagation(); onReset(); }}>
           <text fg={theme.muted}>r</text>
         </box>
         <text fg={theme.dim}> reset</text>
-      </box>
-    </box>
-  );
-}
-
-/** The minimized pill shown when the timer is hidden. */
-export function FocusTimerTab({
-  mode,
-  status,
-  remaining,
-  left,
-  top,
-  width,
-  viewportWidth,
-  onOpen,
-}: FocusTimerTabProps) {
-  const accent = accentForMode(mode);
-  const label = status === "running"
-    ? `${modeLabel(mode)} ${formatTimerRemaining(remaining)}`
-    : `timer (${modeLabel(mode)})`;
-
-  return (
-    <box
-      position="absolute"
-      left={clamp(left, 0, Math.max(0, viewportWidth - width))}
-      top={clamp(top, 1, 1)}
-      width={width}
-      height={3}
-      zIndex={9}
-      border
-      borderStyle="single"
-      borderColor={theme.borderActive}
-      backgroundColor={theme.surface}
-      onMouseDown={onOpen}
-    >
-      <box flexDirection="row" height={1} paddingLeft={1} paddingRight={1}>
-        <text fg={accent}>⏱ {label}</text>
-        <box flexGrow={1} />
-        <text fg={theme.dim}>{status === "running" ? "running" : "paused"}</text>
-      </box>
-      <box flexDirection="row" height={1} paddingLeft={1} paddingRight={1}>
-        <text fg={theme.dim}>click or Alt+F to open</text>
       </box>
     </box>
   );
