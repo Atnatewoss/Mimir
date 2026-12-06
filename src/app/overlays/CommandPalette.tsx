@@ -8,6 +8,8 @@ export interface PaletteItem {
   label: string;
   hint?: string;
   run: () => void;
+  /** Theme id to preview while the pointer is on this row. */
+  previewTheme?: string;
 }
 
 export interface CommandPaletteProps {
@@ -15,15 +17,38 @@ export interface CommandPaletteProps {
   index: number;
   query: string;
   onQueryChange: (query: string) => void;
+  /** Move the selection by whole rows; used by the mouse wheel. */
+  onMove?: (delta: number) => void;
+  /** The row under the pointer, or null when it leaves the list. */
+  onItemHover?: (item: PaletteItem | null) => void;
 }
 
+/** Rows on screen at once; the window follows the selection beyond that. */
+const VISIBLE_ROWS = 10;
+
 /** One overlay over actions, tabs and sessions. Typing filters; arrows move. */
-export function CommandPalette({ items, index, query, onQueryChange }: CommandPaletteProps) {
+export function CommandPalette({
+  items,
+  index,
+  query,
+  onQueryChange,
+  onMove,
+  onItemHover,
+}: CommandPaletteProps) {
   const inputRef = useRef<InputRenderable | null>(null);
+  const hoverRef = useRef(onItemHover);
+  hoverRef.current = onItemHover;
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  // A hovered theme preview must not outlive the row or the palette itself.
+  useEffect(() => () => hoverRef.current?.(null), [items]);
+
+  const maxStart = Math.max(0, items.length - VISIBLE_ROWS);
+  const start = Math.min(Math.max(0, index - Math.floor(VISIBLE_ROWS / 2)), maxStart);
+  const visible = items.slice(start, start + VISIBLE_ROWS);
 
   return (
     <OverlayFrame title="palette" width={64}>
@@ -44,20 +69,40 @@ export function CommandPalette({ items, index, query, onQueryChange }: CommandPa
       {items.length === 0 ? (
         <text fg={theme.muted}>Nothing matches.</text>
       ) : (
-        items.slice(0, 10).map((item, position) => {
-          const selected = position === index;
-          return (
-            <box key={item.id} flexDirection="row" height={1} backgroundColor={selected ? theme.surfaceSoft : undefined}>
-              <text fg={selected ? theme.accent : theme.dim}>{selected ? "▌ " : "  "}</text>
-              <text fg={selected ? theme.fgStrong : theme.fg}>{item.label}</text>
-              <box flexGrow={1} />
-              {item.hint ? <text fg={theme.dim}>{item.hint}</text> : null}
-            </box>
-          );
-        })
+        <box
+          flexDirection="column"
+          onMouseScroll={(event) => {
+            const direction = event.scroll?.direction;
+            if (direction === "up") onMove?.(-1);
+            else if (direction === "down") onMove?.(1);
+          }}
+        >
+          {visible.map((item, offset) => {
+            const selected = start + offset === index;
+            return (
+              <box
+                key={item.id}
+                flexDirection="row"
+                height={1}
+                backgroundColor={selected ? theme.surfaceSoft : undefined}
+                onMouseOver={() => onItemHover?.(item)}
+                onMouseOut={() => onItemHover?.(null)}
+              >
+                <text fg={selected ? theme.accent : theme.dim}>{selected ? "▌ " : "  "}</text>
+                <text fg={selected ? theme.fgStrong : theme.fg}>{item.label}</text>
+                <box flexGrow={1} />
+                {item.hint ? <text fg={theme.dim}>{item.hint}</text> : null}
+              </box>
+            );
+          })}
+        </box>
       )}
       <box height={1} />
-      <text fg={theme.dim}>↑↓ move · Enter run · Esc close</text>
+      <text fg={theme.dim}>
+        {items.length > VISIBLE_ROWS
+          ? `${start + 1}-${Math.min(items.length, start + VISIBLE_ROWS)} of ${items.length} · ↑↓ scroll · Enter · Esc`
+          : "↑↓ move · Enter run · Esc close"}
+      </text>
     </OverlayFrame>
   );
 }
