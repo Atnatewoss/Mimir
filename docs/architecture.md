@@ -30,14 +30,14 @@ Two contracts keep the layers apart:
 `src/types/tab.ts` keeps navigation declarative:
 
 - `SECTIONS` - every section id and its label.
-- `TOP_TABS` - the flat top bar: Terminal, System, Files, Browser, Notes, Movies,
-  Identities. Their order is the order of the `Alt+1…7` slots.
+- `TOP_TABS` - the flat top bar: Terminal, System, Files, Browser, Notes, Movies.
+  Their order is the order of the `Alt+1…6` slots.
 - `SYSTEM_TABS` - the views inside System: Overview, Processes, Containers and
   Network. They share the only rail in the app instead of taking top-bar slots.
 - `TAB_GLYPHS` - one glyph per section, for the rail.
 
-Settings is a section but not a destination: it is absent from `TOP_TABS` and is
-reached with `Ctrl+,` or the palette. `src/app/App.tsx` owns the active section
+Settings and Identities are sections but not destinations: they are absent from
+`TOP_TABS`, and the palette is the way in (`Ctrl+,` also opens Settings). `src/app/App.tsx` owns the active section
 and remembers the last System view so System returns to it.
 `src/app/layout/Workspace.tsx` mounts a section on first use, keeps it for five
 minutes after you leave, then releases its view to free memory. Terminal is

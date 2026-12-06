@@ -101,12 +101,11 @@ describe("config", () => {
     expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual([
       ...saved,
       "alt+6",
-      "alt+7",
     ]);
   });
 
   test("keeps a full set of custom slots", () => {
-    const saved = ["meta+1", "meta+2", "meta+3", "meta+4", "meta+5", "meta+6", "meta+7"];
+    const saved = ["meta+1", "meta+2", "meta+3", "meta+4", "meta+5", "meta+6"];
     expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual(saved);
   });
 

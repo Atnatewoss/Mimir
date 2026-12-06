@@ -1,7 +1,8 @@
 # Identities
 
 Identities (the `profile` module) is a local inventory of the identities you
-already have. It stores
+already have. It has no top-bar slot: `Alt+P` then `Identities` opens it. It
+stores
 **metadata only** in `profiles.json` beside the config, mode `0600`: name,
 provider, handle, URL, note, category, local/remote scope and a favorite flag.
 Mimir never stores passwords, OAuth tokens or API-key values, and never signs in

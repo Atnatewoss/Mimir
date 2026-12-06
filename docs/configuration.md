@@ -36,7 +36,7 @@ deletes a key it does not understand.
     "toggleTheme": "alt+t",
     "settings": "ctrl+,",
     "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4",
-                 "alt+5", "alt+6", "alt+7"]
+                 "alt+5", "alt+6"]
   },
   "browser": {
     "command": "xdg-open",
