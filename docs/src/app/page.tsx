@@ -27,7 +27,7 @@ const sections = [
   },
   {
     name: "Identities",
-    copy: "Local accounts and the AI models on this machine. Metadata only, never credentials.",
+    copy: "Local accounts and the AI models on this machine, opened from the palette. Metadata only, never credentials.",
   },
   {
     name: "Settings",
@@ -59,10 +59,10 @@ const principles = [
 ];
 
 const keys = [
-  ["Alt+1 to Alt+7", "Go to a top tab, Terminal first"],
+  ["Alt+1 to Alt+6", "Go to a top tab, Terminal first"],
   ["[ / ]", "Next or previous System view"],
   ["Ctrl+Tab", "Cycle the top bar"],
-  ["Alt+P", "Command palette: actions, sections, projects"],
+  ["Alt+P", "Command palette: actions, sections, identities, projects"],
   ["Ctrl+,", "Settings"],
   ["Alt+T", "Cycle themes"],
   ["Alt+Q", "Quit"],
@@ -231,7 +231,7 @@ export default function HomePage() {
             <dl className="stats">
               <div>
                 <dt>Top tabs</dt>
-                <dd>7</dd>
+                <dd>6</dd>
                 <span>Terminal first</span>
               </div>
               <div>
