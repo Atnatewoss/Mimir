@@ -46,11 +46,15 @@ The **Current Project** is context rather than a section: the palette switches
 it, `mimir project` sets it, new shells start in it, and the project panel shows
 branch, working diff and pull requests. There is no Repos tab and no Git client.
 
+The **Vault** is palette-only: a Bitwarden view over `bw` that unlocks, searches,
+copies one field at a time and locks. It has no tab, no setting and no file — the
+session key stays in memory and secrets are never rendered or stored.
+
 Deeper notes live in [docs/](docs/): [architecture](docs/architecture.md) ·
 [navigation and keys](docs/navigation.md) · [configuration](docs/configuration.md) ·
 [system](docs/system.md) · [containers](docs/containers.md) · [notes](docs/notes.md) · [browser](docs/browser.md) ·
 [files](docs/files.md) · [movies](docs/movies.md) · [project](docs/project.md) ·
-[profile](docs/profile.md) · [themes](docs/themes.md).
+[vault](docs/vault.md) · [profile](docs/profile.md) · [themes](docs/themes.md).
 
 ## Requirements
 
@@ -60,8 +64,9 @@ Deeper notes live in [docs/](docs/): [architecture](docs/architecture.md) ·
 - Optional: Neovim; `xdg-open` for explicit desktop handoffs; `flix-cli` + `mpv`
   + `fzf` for Movies; `lazydocker` for images, volumes, networks and Compose
   projects (builds stay with `docker compose`); `git` and `gh` for project
-  inspection; Thunderbird or Ollama for Identities detections. Missing tools are
-  reported where they are used, never faked.
+  inspection; the Bitwarden CLI (`bw`) for Vault; Thunderbird or Ollama for
+  Identities detections. Missing tools are reported where they are used, never
+  faked.
 
 ## Run
 
@@ -126,9 +131,6 @@ Bug reports, focused patches and new sections are welcome. Start with
 - Attaching a second Mimir to a running one (layouts are snapshots, not sockets).
 - Desktop notifications; attention markers are in-TUI only.
 - Per-project configuration files.
-- Vault: a Bitwarden integration (`bw`) isolated from the rest of the workspace.
-  It needs its own module and a real `bw` session to test against; until then
-  secrets stay in Bitwarden's own clients.
 - Native text selection, uploads, drag-and-drop in the Browser viewport; reader
   view remains the selectable text path.
 - Inline PDF rendering and audio playback in Files.

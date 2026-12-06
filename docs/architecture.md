@@ -10,10 +10,10 @@ Mimir decides where they run and how their output is shown.
 src/app          Shell: section state, rail, status bar, module layers, overlays
 src/core         Config, config checks, chords, keymap, prefix state machine
 src/modules      terminal/ (PTY + split layout), browser/, notes/, system/,
-                 files/, network/, movies/, profile/, project/, config/
+                 files/, network/, movies/, profile/, project/, vault/, config/
 src/services     process (PTY, /proc), config/state stores, browser engine,
-                 files, network, movies, profile, project, repos (git reads),
-                 integrations
+                 files, network, movies, profile, project, vault (bw CLI),
+                 repos (git reads), integrations
 src/types        Shared section and session types
 test/            Unit tests and in-process UI tests
 ```
@@ -48,6 +48,12 @@ short recent list, and resolution of a bare name or path. It is context, not a
 section — `ProjectPicker` and `ProjectPanel` are overlays, and new shells take
 their cwd from it. Repository facts come from the read-only git adapters in
 `src/services/repos/repos.ts`.
+
+`src/services/vault/` and `src/modules/vault/` are the Bitwarden integration and
+nothing else: the `bw` CLI is the only boundary, the session key lives in the
+service module's memory, and the panel is palette-only. It stores no state and
+has no config, so removing the module leaves the rest of the workspace
+untouched.
 
 Mounted is not the same as listening. A hidden view keeps its state, but its
 keyboard and resize subscriptions are gated on `active` by

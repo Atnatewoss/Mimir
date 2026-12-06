@@ -11,7 +11,7 @@ gets the full width.
 | `Alt+1` … `Alt+7` | Go to a top tab (`Alt+1` is Terminal) |
 | `[` / `]` | Previous / next System view |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous top tab |
-| `Alt+P` | Command palette (actions, sections, projects, layouts, themes, sessions) |
+| `Alt+P` | Command palette (actions, vault, sections, projects, layouts, themes, sessions) |
 | `Ctrl+,` | Settings |
 | `Alt+T` | Cycle themes |
 | `Alt+Q` | Quit |
@@ -78,6 +78,24 @@ section: there is no Project tab.
 
 The panel is read-only. Mimir never clones, fetches, commits or pushes.
 
+## Vault
+
+Bitwarden is palette-only: there is no Vault tab or `Alt` slot. Open it with
+`Alt+P` → `Vault: Bitwarden secrets…`.
+
+| Keys | Action |
+| --- | --- |
+| Type, then `Enter` | Enter the master password and unlock |
+| `j` / `k` | Move through items |
+| `Enter` / `u` / `t` | Copy password / username / TOTP code |
+| `/` | Filter by name, username or host |
+| `r` | Reload items |
+| `l` | Lock and drop the session |
+| `Esc` | Back to the list, then close |
+
+Secrets are copied, never shown or saved. The session key stays in memory. See
+[vault.md](vault.md).
+
 ## Per-section keys
 
 ### Notes
@@ -137,7 +155,8 @@ The table is read-only. Mimir never sends signals; use the shell for that.
 
 Each section lists its keys in the footer and in `?`. The full browser workflow
 is in [browser.md](browser.md); Movies is in [movies.md](movies.md); project
-inspection is in [project.md](project.md).
+inspection is in [project.md](project.md); the Bitwarden panel is in
+[vault.md](vault.md).
 
 ## Kitty keyboard protocol
 

@@ -46,6 +46,7 @@ import { HelpOverlay } from "./overlays/HelpOverlay";
 import { LayoutPicker, type LayoutPickerEntry } from "./overlays/LayoutPicker";
 import { ProjectPicker } from "./overlays/ProjectPicker";
 import { ProjectPanel } from "../modules/project/ProjectPanel";
+import { VaultPanel } from "../modules/vault/VaultPanel";
 import { PromptDialog } from "./overlays/PromptDialog";
 import { RenameDialog } from "./overlays/RenameDialog";
 import { SessionSwitcher } from "./overlays/SessionSwitcher";
@@ -62,6 +63,7 @@ type Overlay =
   | { kind: "projectPicker"; query: string; index: number }
   | { kind: "projectRoot"; value: string }
   | { kind: "project"; path: string }
+  | { kind: "vault" }
   | { kind: "confirm"; message: string; detail?: string; action: () => void };
 
 export interface ReloadNotice {
@@ -660,6 +662,12 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       });
     }
     items.push({
+      id: "vault",
+      label: "Vault: Bitwarden secrets…",
+      hint: "unlock · search · copy · lock",
+      run: () => setOverlay({ kind: "vault" }),
+    });
+    items.push({
       id: "settings",
       label: "Settings",
       hint: formatChord(config.keyboard.settings),
@@ -830,9 +838,9 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       if (key.eventType === "release") return;
       const name = key.name.toLowerCase();
 
-      // The project panel is modal and handles its own keys; it stops them from
-      // reaching the shell behind it.
-      if (overlay.kind === "project") return;
+      // The project panel and the vault are modal and handle their own keys;
+      // they stop them from reaching the shell behind it.
+      if (overlay.kind === "project" || overlay.kind === "vault") return;
 
       if (overlay.kind === "projectPicker") {
         if (name === "escape") {
@@ -1175,6 +1183,15 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
             focusActivePane();
           }}
           onOpenBrowser={openBrowser}
+          onNotice={showNotice}
+        />
+      ) : null}
+      {overlay.kind === "vault" ? (
+        <VaultPanel
+          onClose={() => {
+            setOverlay({ kind: "none" });
+            focusActivePane();
+          }}
           onNotice={showNotice}
         />
       ) : null}
