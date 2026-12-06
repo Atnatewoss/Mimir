@@ -99,6 +99,21 @@ the change in the body when the subject cannot carry it.
 
 ## Pull requests
 
+Work on a branch; `main` takes changes through pull requests.
+
+```sh
+git switch main
+git pull --ff-only
+git switch -c fix/short-description
+# commit with conventional prefixes, then:
+git push -u origin fix/short-description
+gh pr create --fill
+```
+
+The PR template is in `.github/PULL_REQUEST_TEMPLATE.md`; issue templates are
+under `.github/ISSUE_TEMPLATE/`. Fill in the verification section with the
+commands you actually ran, not the ones you meant to run.
+
 - Say what changed and how you checked it. "Typecheck passes; pressed `e`,
   edited, `Ctrl+S`, file on disk has the new line" is a good check note.
 - Mention anything you could not verify (no Wayland terminal, no `gh` login).

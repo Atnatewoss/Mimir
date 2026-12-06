@@ -1,0 +1,85 @@
+name: Bug report
+description: Something in Mimir behaved differently from what was documented.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please include enough detail to reproduce the
+        problem without guessing at the terminal or the active section.
+  - type: input
+    id: version
+    attributes:
+      label: Mimir version or commit
+      description: The release, `git rev-parse --short HEAD`, or the commit you built.
+      placeholder: e.g. 0.1.0 or 04c20eb
+    validations:
+      required: true
+  - type: input
+    id: terminal
+    attributes:
+      label: Terminal and keyboard protocol
+      description: Terminal emulator, version, and whether the kitty keyboard protocol is enabled.
+      placeholder: e.g. kitty 0.44 with kitty keyboard protocol
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Section
+      options:
+        - Terminal
+        - System
+        - Files
+        - Browser
+        - Notes
+        - Movies
+        - Identities
+        - Vault
+        - Settings
+        - Not section-specific
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the exact keys, clicks, and sequence that trigger the problem.
+      placeholder: |
+        1. Open Mimir with ...
+        2. Press ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the visible text, a screenshot, or the relevant log lines.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Distro, desktop/Wayland or X11, and any relevant tool versions (`bw`, `flix-cli`, `mpv`, `docker`, `gh`).
+      placeholder: |
+        Distro:
+        Session:
+        Relevant tools:
+    validations:
+      required: false
+  - type: textarea
+    id: checks
+    attributes:
+      label: Checks already run
+      description: Typecheck, tests, build, `mimir --check-config`, or manual checks you tried.
+    validations:
+      required: false

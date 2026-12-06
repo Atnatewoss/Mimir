@@ -1,0 +1,56 @@
+name: Feature request
+description: Propose a focused addition or behavior change for Mimir.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Mimir favors small, focused additions that keep sections independent.
+        Describe the problem first, then the smallest change that solves it.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: What should Mimir do instead? Include keys or a flow if it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing workarounds or a smaller change that would also work.
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Section or area
+      options:
+        - Terminal
+        - System
+        - Files
+        - Browser
+        - Notes
+        - Movies
+        - Identities
+        - Vault
+        - Settings
+        - Documentation
+        - Cross-section
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      description: Any compatibility, security, performance, or dependency requirements.
+    validations:
+      required: false
