@@ -1,7 +1,14 @@
-# Mimir
-
-A keyboard-first terminal workspace for Linux: real shells first, the state of
-the machine one keystroke away, and one flat top bar for everything else.
+<table cellpadding="12" cellspacing="0">
+  <tr>
+    <td width="150" align="center" valign="middle">
+      <img src="docs/images/logo-badge.png" width="112" height="112" alt="Mimir logo">
+    </td>
+    <td valign="middle">
+      <h1>Mimir</h1>
+      <p>A keyboard-first terminal workspace for Linux: real shells first, the state of the machine one keystroke away, and one flat top bar for everything else.</p>
+    </td>
+  </tr>
+</table>
 
 ![Mimir showing System: its rail, green/yellow health meters, device details, top tasks and weather](docs/images/mimir.png)
 
