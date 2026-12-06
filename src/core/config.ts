@@ -37,6 +37,10 @@ export interface KeyboardConfig {
   toggleTheme: string;
   /** Global configuration is outside the top bar; this chord opens it. */
   settings: string;
+  /** Opens and minimizes the floating daily note. */
+  stickyNote: string;
+  /** Opens and minimizes the floating focus timer. */
+  focusTimer: string;
   tabSlots: string[];
 }
 
@@ -63,6 +67,18 @@ export interface NotesConfig {
   directory: string;
 }
 
+export interface StickyNoteConfig {
+  /** Where daily sticky files go; "auto" uses the notes directory. */
+  directory: string;
+}
+
+export interface TimerConfig {
+  /** Focus session length in minutes (1-120). */
+  focusDuration: number;
+  /** Break session length in minutes (1-60). */
+  breakDuration: number;
+}
+
 /** A built-in theme id or a custom theme plugin id. */
 export type ThemeName = string;
 
@@ -84,6 +100,8 @@ export interface MimirConfig {
   browser: BrowserConfig;
   editor: EditorConfig;
   notes: NotesConfig;
+  stickyNote: StickyNoteConfig;
+  timer: TimerConfig;
   ui: UiConfig;
 }
 
@@ -113,6 +131,8 @@ export const DEFAULT_CONFIG: MimirConfig = {
     commandPalette: "alt+p",
     toggleTheme: "alt+t",
     settings: "ctrl+,",
+    stickyNote: "alt+k",
+    focusTimer: "alt+f",
     tabSlots: [
       "alt+1",
       "alt+2",
@@ -157,6 +177,13 @@ export const DEFAULT_CONFIG: MimirConfig = {
   },
   notes: {
     directory: "auto",
+  },
+  stickyNote: {
+    directory: "auto",
+  },
+  timer: {
+    focusDuration: 25,
+    breakDuration: 5,
   },
   ui: {
     targetFps: 30,
@@ -262,6 +289,8 @@ export function normalizeConfig(raw: unknown): MimirConfig {
   const browser = isRecord(root.browser) ? root.browser : {};
   const editor = isRecord(root.editor) ? root.editor : {};
   const notes = isRecord(root.notes) ? root.notes : {};
+  const stickyNote = isRecord(root.stickyNote) ? root.stickyNote : {};
+  const timer = isRecord(root.timer) ? root.timer : {};
   const ui = isRecord(root.ui) ? root.ui : {};
   const defaults = DEFAULT_CONFIG;
 
@@ -294,6 +323,8 @@ export function normalizeConfig(raw: unknown): MimirConfig {
       commandPalette: str(keyboard.commandPalette, defaults.keyboard.commandPalette).toLowerCase(),
       toggleTheme: str(keyboard.toggleTheme, defaults.keyboard.toggleTheme).toLowerCase(),
       settings: str(keyboard.settings, defaults.keyboard.settings).toLowerCase(),
+      stickyNote: str(keyboard.stickyNote, defaults.keyboard.stickyNote).toLowerCase(),
+      focusTimer: str(keyboard.focusTimer, defaults.keyboard.focusTimer).toLowerCase(),
       tabSlots: slots.map((slot) => slot.toLowerCase()),
     },
     browser: {
@@ -305,6 +336,13 @@ export function normalizeConfig(raw: unknown): MimirConfig {
     },
     notes: {
       directory: str(notes.directory, defaults.notes.directory),
+    },
+    stickyNote: {
+      directory: str(stickyNote.directory, defaults.stickyNote.directory),
+    },
+    timer: {
+      focusDuration: num(timer.focusDuration, defaults.timer.focusDuration, 1, 120),
+      breakDuration: num(timer.breakDuration, defaults.timer.breakDuration, 1, 60),
     },
     ui: {
       targetFps: num(ui.targetFps, defaults.ui.targetFps, 10, 120),

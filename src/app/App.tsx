@@ -26,6 +26,26 @@ import type { LocalRepo } from "../services/repos/repos";
 import { loadRepoSettings, saveRepoSettings } from "../services/repos/store";
 import { deleteLayout, loadLayouts, saveLayout, type NamedLayout } from "../services/state/layout-store";
 import {
+  loadStickyNote,
+  saveStickyNote,
+  stickyDirectory,
+  formatStickyDate,
+  formatStickyTime,
+  loadStickyViewState,
+  saveStickyViewState,
+  type StickyViewState,
+} from "../services/sticky/sticky";
+import {
+  initialTimerState,
+  timerTick,
+  timerToggle,
+  timerAdvance,
+  timerReset,
+  DEFAULT_TIMER_VIEW,
+  type TimerState,
+  type TimerViewState,
+} from "../services/timer/timer";
+import {
   DEFAULT_TAB,
   SYSTEM_TABS,
   TOP_TABS,
@@ -50,6 +70,8 @@ import { VaultPanel } from "../modules/vault/VaultPanel";
 import { PromptDialog } from "./overlays/PromptDialog";
 import { RenameDialog } from "./overlays/RenameDialog";
 import { SessionSwitcher } from "./overlays/SessionSwitcher";
+import { StickyNote, StickyTab } from "./overlays/StickyNote";
+import { FocusTimer, FocusTimerTab } from "./overlays/FocusTimer";
 import { applyTheme, nextTheme, theme, themeList, themes } from "./theme";
 
 type Overlay =
@@ -132,6 +154,128 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const [, setThemeTick] = useState(0);
   const [savedLayouts, setSavedLayouts] = useState<NamedLayout[]>(() => loadLayouts());
 
+  // --- sticky note --------------------------------------------------------
+
+  const stickyViewRef = useRef<StickyViewState>(loadStickyViewState());
+  const [stickyView, setStickyViewState] = useState<StickyViewState>(() => loadStickyViewState());
+  const stickyDir = stickyDirectory(config.stickyNote.directory);
+  const [stickyNow, setStickyNow] = useState(() => new Date());
+  const [stickyFile, setStickyFile] = useState(() => loadStickyNote(stickyDir, new Date()));
+  const [stickyBody, setStickyBody] = useState(stickyFile.body);
+  const [stickySavedLabel, setStickySavedLabel] = useState<string | null>(null);
+  const [stickyError, setStickyError] = useState<string | null>(null);
+  const stickyAutoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stickySavedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const updateStickyView = useCallback((next: StickyViewState) => {
+    stickyViewRef.current = next;
+    setStickyViewState(next);
+    try { saveStickyViewState(next); } catch { /* non-fatal */ }
+  }, []);
+
+  const commitStickyNote = useCallback((body: string, date: Date) => {
+    const result = saveStickyNote(stickyDir, body, date);
+    if (result.ok) {
+      setStickyError(null);
+      setStickySavedLabel(formatStickyTime(new Date()));
+      if (stickySavedTimer.current) clearTimeout(stickySavedTimer.current);
+      stickySavedTimer.current = setTimeout(() => setStickySavedLabel(null), 4000);
+    } else {
+      setStickyError(result.error ?? "unknown error");
+    }
+  }, [stickyDir]);
+
+  const handleStickyChange = useCallback((value: string) => {
+    setStickyBody(value);
+    if (stickyAutoTimer.current) clearTimeout(stickyAutoTimer.current);
+    stickyAutoTimer.current = setTimeout(() => commitStickyNote(value, stickyNow), 2000);
+  }, [commitStickyNote, stickyNow]);
+
+  const handleStickySave = useCallback(() => {
+    if (stickyAutoTimer.current) { clearTimeout(stickyAutoTimer.current); stickyAutoTimer.current = null; }
+    commitStickyNote(stickyBody, stickyNow);
+  }, [commitStickyNote, stickyBody, stickyNow]);
+
+  // Refresh the note at midnight so the daily file rolls over automatically.
+  useEffect(() => {
+    const now = new Date();
+    const msUntilMidnight =
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
+    const id = setTimeout(() => {
+      const next = new Date();
+      setStickyNow(next);
+      const loaded = loadStickyNote(stickyDir, next);
+      setStickyFile(loaded);
+      setStickyBody(loaded.body);
+    }, msUntilMidnight);
+    return () => clearTimeout(id);
+  }, [stickyDir, stickyNow]);
+
+  const toggleStickyNote = useCallback(() => {
+    updateStickyView({ ...stickyViewRef.current, open: !stickyViewRef.current.open });
+  }, [updateStickyView]);
+
+  // --- focus timer --------------------------------------------------------
+
+  const [timerState, setTimerState] = useState<TimerState>(() =>
+    initialTimerState(config.timer.focusDuration, config.timer.breakDuration),
+  );
+  const [timerView, setTimerView] = useState<TimerViewState>(DEFAULT_TIMER_VIEW);
+  const timerViewRef = useRef<TimerViewState>(DEFAULT_TIMER_VIEW);
+  const timerTickRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // A ref so startTimerTick can call showNotice without capturing it in its
+  // dependency array before showNotice is declared below.
+  const showNoticeRef = useRef<(text: string) => void>(() => {});
+
+  const updateTimerView = useCallback((next: TimerViewState) => {
+    timerViewRef.current = next;
+    setTimerView(next);
+  }, []);
+
+  const stopTimerTick = useCallback(() => {
+    if (timerTickRef.current) { clearInterval(timerTickRef.current); timerTickRef.current = null; }
+  }, []);
+
+  const startTimerTick = useCallback(() => {
+    stopTimerTick();
+    timerTickRef.current = setInterval(() => {
+      setTimerState((prev) => {
+        const next = timerTick(prev);
+        if (next.status === "done") {
+          stopTimerTick();
+          showNoticeRef.current(prev.mode === "focus" ? "Focus session done. Take a break." : "Break over. Ready to focus.");
+        }
+        return next;
+      });
+    }, 1000);
+  }, [stopTimerTick]);
+
+  useEffect(() => {
+    if (timerState.status === "running") startTimerTick();
+    else stopTimerTick();
+    return stopTimerTick;
+  }, [timerState.status, startTimerTick, stopTimerTick]);
+
+  useEffect(() => () => stopTimerTick(), [stopTimerTick]);
+
+  const handleTimerToggle = useCallback(() => {
+    setTimerState((prev) => timerToggle(prev));
+  }, []);
+
+  const handleTimerAdvance = useCallback(() => {
+    setTimerState((prev) =>
+      timerAdvance(prev, config.timer.focusDuration, config.timer.breakDuration),
+    );
+  }, [config.timer.focusDuration, config.timer.breakDuration]);
+
+  const handleTimerReset = useCallback(() => {
+    setTimerState(timerReset(config.timer.focusDuration, config.timer.breakDuration));
+  }, [config.timer.focusDuration, config.timer.breakDuration]);
+
+  const toggleFocusTimer = useCallback(() => {
+    updateTimerView({ ...timerViewRef.current, open: !timerViewRef.current.open });
+  }, [updateTimerView]);
+
   const keymap = useMemo(() => new Keymap(config.keyboard), [config]);
   const prefix = useMemo(() => new PrefixController(config.terminal.prefix, PREFIX_TIMEOUT_MS), [config]);
   const paneHandles = useRef(new Map<string, TerminalPaneHandle>());
@@ -157,6 +301,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
     noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS);
   }, []);
+  showNoticeRef.current = showNotice;
 
   const focusActivePane = useCallback(() => {
     const paneId = workspace.getSnapshot().activePaneId;
@@ -271,6 +416,8 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     () => () => {
       clearPrefixTimer();
       if (noticeTimer.current) clearTimeout(noticeTimer.current);
+      if (stickyAutoTimer.current) clearTimeout(stickyAutoTimer.current);
+      if (stickySavedTimer.current) clearTimeout(stickySavedTimer.current);
     },
     [clearPrefixTimer],
   );
@@ -645,6 +792,12 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         case "quit":
           requestQuit();
           break;
+        case "stickyNote":
+          toggleStickyNote();
+          break;
+        case "focusTimer":
+          toggleFocusTimer();
+          break;
       }
     },
     [
@@ -660,6 +813,8 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       showNotice,
       stepTab,
       toggleTheme,
+      toggleStickyNote,
+      toggleFocusTimer,
       workspace,
     ],
   );
@@ -711,6 +866,18 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       label: "Vault: Bitwarden secrets…",
       hint: "unlock · search · copy · lock",
       run: () => setOverlay({ kind: "vault" }),
+    });
+    items.push({
+      id: "sticky-note",
+      label: stickyView.open ? "Daily note: minimize" : "Daily note: open",
+      hint: formatChord(config.keyboard.stickyNote),
+      run: toggleStickyNote,
+    });
+    items.push({
+      id: "focus-timer",
+      label: timerView.open ? "Focus timer: minimize" : "Focus timer: open",
+      hint: formatChord(config.keyboard.focusTimer),
+      run: toggleFocusTimer,
     });
     items.push({
       id: "identities",
@@ -840,8 +1007,12 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     selectTab,
     snapshot.paneCount,
     snapshot.sessions,
+    stickyView.open,
+    timerView.open,
     switchToSession,
     themeName,
+    toggleFocusTimer,
+    toggleStickyNote,
     toggleTheme,
     workspace,
   ]);
@@ -1308,6 +1479,72 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         />
       ) : null}
       {overlay.kind === "confirm" ? <ConfirmDialog message={overlay.message} detail={overlay.detail} /> : null}
+
+      {stickyView.open ? (
+        <StickyNote
+          body={stickyBody}
+          path={stickyFile.path}
+          dateLabel={formatStickyDate(stickyNow)}
+          timeLabel={formatStickyTime(stickyNow)}
+          left={stickyView.left ?? Math.max(0, Math.floor((width - 60) / 2))}
+          top={stickyView.top ?? 2}
+          width={Math.min(60, width - 2)}
+          height={Math.min(18, height - 6)}
+          viewportWidth={width}
+          viewportHeight={height}
+          focused={overlay.kind === "none"}
+          savedLabel={stickySavedLabel}
+          error={stickyError}
+          onChange={handleStickyChange}
+          onMinimize={toggleStickyNote}
+          onMove={(l, t) => updateStickyView({ ...stickyView, left: l, top: t })}
+          onMoveEnd={() => { try { saveStickyViewState(stickyView); } catch { /* non-fatal */ } }}
+          onSave={handleStickySave}
+        />
+      ) : (
+        <StickyTab
+          left={stickyView.left ?? Math.max(0, Math.floor((width - 60) / 2))}
+          top={1}
+          width={Math.min(28, width - 2)}
+          viewportWidth={width}
+          savedLabel={stickySavedLabel}
+          onOpen={toggleStickyNote}
+        />
+      )}
+
+      {timerView.open ? (
+        <FocusTimer
+          mode={timerState.mode}
+          status={timerState.status}
+          remaining={timerState.remaining}
+          total={timerState.total}
+          focusCycles={timerState.focusCycles}
+          focusDuration={config.timer.focusDuration}
+          breakDuration={config.timer.breakDuration}
+          left={timerView.left ?? Math.max(0, width - 30)}
+          top={timerView.top ?? 2}
+          width={Math.min(28, width - 2)}
+          viewportWidth={width}
+          viewportHeight={height}
+          onToggle={handleTimerToggle}
+          onAdvance={handleTimerAdvance}
+          onReset={handleTimerReset}
+          onMinimize={toggleFocusTimer}
+          onMove={(l, t) => updateTimerView({ ...timerView, left: l, top: t })}
+          onMoveEnd={() => {}}
+        />
+      ) : (
+        <FocusTimerTab
+          mode={timerState.mode}
+          status={timerState.status}
+          remaining={timerState.remaining}
+          left={timerView.left ?? Math.max(0, width - 30)}
+          top={1}
+          width={Math.min(22, width - 2)}
+          viewportWidth={width}
+          onOpen={toggleFocusTimer}
+        />
+      )}
     </box>
   );
 }

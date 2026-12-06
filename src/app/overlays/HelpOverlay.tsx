@@ -54,6 +54,8 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
         <HintRow keys={formatChord(keys.commandPalette)} label="palette: actions, sections, themes, identities" />
         <HintRow keys={formatChord(keys.toggleTheme)} label="cycle themes" />
         <HintRow keys={formatChord(keys.settings)} label="settings (outside the top bar)" />
+        <HintRow keys={formatChord(keys.stickyNote)} label="daily note: open or minimize" />
+        <HintRow keys={formatChord(keys.focusTimer)} label="focus timer: open or minimize" />
         <HintRow keys={formatChord(keys.newSession)} label="new session" />
         <HintRow keys={formatChord(keys.closeSession)} label="close session" />
         <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
