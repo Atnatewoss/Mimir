@@ -107,6 +107,8 @@ export type GlobalAction =
   | "commandPalette"
   | "toggleTheme"
   | "settings"
+  | "stickyNote"
+  | "focusTimer"
   | "tabSlot";
 
 export interface GlobalBinding {
@@ -130,6 +132,8 @@ export class Keymap {
     this.add(keyboard.commandPalette, { action: "commandPalette" });
     this.add(keyboard.toggleTheme, { action: "toggleTheme" });
     this.add(keyboard.settings, { action: "settings" });
+    this.add(keyboard.stickyNote, { action: "stickyNote" });
+    this.add(keyboard.focusTimer, { action: "focusTimer" });
     keyboard.tabSlots.forEach((spec, index) => this.add(spec, { action: "tabSlot", slot: index }));
   }
 
