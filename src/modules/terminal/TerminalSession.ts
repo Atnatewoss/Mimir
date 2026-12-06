@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import { basename } from "node:path";
+import { childEnvironment } from "../../services/process/env";
 import { currentWorkingDirectory, hasActiveChild } from "../../services/process/probes";
 import { PtyProcess } from "../../services/process/pty";
 
@@ -36,6 +37,7 @@ export class TerminalSession {
   private disposed = false;
   private exited = false;
   private exitCode: number | null = null;
+  private outputSeen = false;
 
   constructor(options: TerminalSessionOptions) {
     this.id = options.id;
@@ -50,7 +52,9 @@ export class TerminalSession {
       cwd: options.cwd,
       cols: options.cols,
       rows: options.rows,
-      env: options.env,
+      // A direct integration PTY (flix-cli, lazydocker) has no shell to inherit
+      // from, so an omitted env must not become an empty one.
+      env: options.env ?? childEnvironment(),
       onData: (data) => this.handleData(data),
       onExit: (code) => this.handleExit(code),
     });
@@ -68,6 +72,11 @@ export class TerminalSession {
     return this.exitCode;
   }
 
+  /** Whether the child has produced any output yet. */
+  get hasOutput(): boolean {
+    return this.outputSeen;
+  }
+
   /** Configured start directory. */
   get cwd(): string {
     return this.startCwd;
@@ -79,6 +88,7 @@ export class TerminalSession {
   }
 
   private handleData(data: Uint8Array): void {
+    this.outputSeen = true;
     // Activity observers are separate from viewers: they must not consume the
     // buffered output a hidden pane still needs when it finally renders.
     for (const listener of this.activityListeners) listener(data);
