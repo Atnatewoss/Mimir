@@ -4,7 +4,7 @@ Movies is a launcher around the real flix-cli flow, not a catalogue or a player.
 
 1. Search a title, or start from the Modern, Classics and Television shelves.
 2. For a series, choose a season and an episode or range.
-3. `Enter` runs flix-cli in the Movies section's own terminal — the picker does
+3. `Enter` runs flix-cli in the Movies section's own terminal - the picker does
    not move you to Terminal or occupy one of its panes. Its `fzf` picker chooses
    the result and **mpv** plays the stream in its own window. The pane shows a
    starting state until flix-cli writes its first output.

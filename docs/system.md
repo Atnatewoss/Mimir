@@ -29,7 +29,7 @@ The thresholds are data in `src/services/system/health.ts`:
 | Load (per core) | 70% | 100% | 150% |
 
 Battery is inverted, because the concerning direction is down: warning at 40%
-or less, high at 20%, critical at 10% — and only while discharging. A plugged-in
+or less, high at 20%, critical at 10% - and only while discharging. A plugged-in
 battery at 8% is charging, not failing.
 
 Swap is deliberately strict. Any meaningful swap use means the machine already
@@ -37,18 +37,18 @@ ran out of RAM, so 5% is already `elevated` rather than "fine".
 
 ## What is shown
 
-- **Health** — CPU, memory, swap, the `/` filesystem, CPU temperature when the
+- **Health** - CPU, memory, swap, the `/` filesystem, CPU temperature when the
   kernel exposes it, and battery state.
-- **Device** — vendor and model, board, CPU model and core count, kernel,
+- **Device** - vendor and model, board, CPU model and core count, kernel,
   session type and shell. These come from `/proc` and `/sys`, not from a
   third-party tool.
-- **Load** — 1/5/15-minute averages with the 1-minute figure as a percentage of
+- **Load** - 1/5/15-minute averages with the 1-minute figure as a percentage of
   all cores, plus a process count.
-- **Top tasks** — the five largest processes by resident memory, with a hint
+- **Top tasks** - the five largest processes by resident memory, with a hint
   that `p` opens the full table.
-- **Other disks** — every mounted filesystem except `/`, with the same health
+- **Other disks** - every mounted filesystem except `/`, with the same health
   colors.
-- **Weather** — current conditions and a two-day forecast for a configured
+- **Weather** - current conditions and a two-day forecast for a configured
   location.
 
 At narrow widths the two-column layout collapses to one column; the view never

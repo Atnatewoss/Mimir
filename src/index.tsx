@@ -35,7 +35,7 @@ const layoutFlagIndex = args.indexOf("--layout");
 const layoutName = layoutFlagIndex >= 0 ? args[layoutFlagIndex + 1] : undefined;
 
 if (args.includes("--help") || args.includes("-h")) {
-  console.log(`mimir — a keyboard-first terminal workspace
+  console.log(`mimir - a keyboard-first terminal workspace
 
 usage: mimir [--fresh] [--layout <name>] [--check-config] [--help]
        mimir project [<name|path>] [--clear]
@@ -98,7 +98,7 @@ if (layoutFlagIndex >= 0 && !layoutName) {
   process.exit(1);
 }
 
-// Start in the current project, then home — never wherever mimir was launched.
+// Start in the current project, then home - never wherever mimir was launched.
 const workspace = new TerminalWorkspace(loaded.config, currentProjectPath() ?? homedir());
 let startWarning = warning;
 const namedLayout = layoutName ? loadLayouts().find((layout) => layout.name === layoutName) : undefined;

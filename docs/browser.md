@@ -2,7 +2,7 @@
 
 The Browser section renders pages in the terminal through an in-process engine
 (WebAssembly, no Chromium, no headless browser to install). It is a reading and
-checking surface, not a replacement for a full desktop browser — `o` hands the
+checking surface, not a replacement for a full desktop browser - `o` hands the
 current URL to Firefox when a page needs the real thing.
 
 ## Start screen

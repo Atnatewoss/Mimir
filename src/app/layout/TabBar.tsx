@@ -30,7 +30,8 @@ export function TabBar({ activeTab, onSelect, attention, project }: TabBarProps)
   return (
     <box flexDirection="column" flexShrink={0}>
       <box flexDirection="row" height={1} paddingLeft={1} paddingRight={1} alignItems="center">
-        <text fg={theme.accent}>mimir</text>
+        <text fg={theme.accent}>»</text>
+        <text fg={theme.fgStrong}> mimir</text>
         <box width={2} />
         {TOP_TABS.map((tab, index) => {
           const active = tab.id === activeTop;

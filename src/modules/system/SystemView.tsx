@@ -35,7 +35,7 @@ function clip(value: string, limit: number): string {
 /**
  * Native module: the machine's own numbers, read from /proc and /sys.
  *
- * Health is shown three ways at once — number, bar and a labeled severity — so
+ * Health is shown three ways at once - number, bar and a labeled severity - so
  * the color is a hint rather than the only signal. Sampling runs once a second
  * and only while the section is visible.
  */

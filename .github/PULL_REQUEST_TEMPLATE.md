@@ -4,11 +4,11 @@
 
 ## Type of change
 
-- [ ] `fix` — bug or security fix
-- [ ] `feat` — new behavior
-- [ ] `docs` — documentation only
-- [ ] `test` — tests only
-- [ ] `chore` — templates, tooling, maintenance
+- [ ] `fix` - bug or security fix
+- [ ] `feat` - new behavior
+- [ ] `docs` - documentation only
+- [ ] `test` - tests only
+- [ ] `chore` - templates, tooling, maintenance
 
 ## Verification
 
