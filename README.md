@@ -1,9 +1,9 @@
 # Mimir
 
-A keyboard-first terminal workspace for Linux: one rail, real shells, and the
-state of the machine in the first thing you see.
+A keyboard-first terminal workspace for Linux: real shells, the state of the
+machine in the first thing you see, and one top bar for everything else.
 
-![Mimir showing System: the section rail, green/yellow health meters, device details, top tasks and weather](docs/images/mimir.png)
+![Mimir showing System: the Machine rail, green/yellow health meters, device details, top tasks and weather](docs/images/mimir.png)
 
 Mimir is a **TUI workspace, not a terminal emulator**. It orchestrates tools you
 already use — shells and Neovim run in real PTYs, mpv plays video in its own
@@ -12,10 +12,10 @@ with its own in-process engine, and Firefox is always opt-in.
 
 ## Why it is shaped this way
 
-- **A rail, not a tab strip.** Sections are grouped by what they are for
-  (Machine, Work, Read, Media, You) and System opens first. Nine `Alt` slots stay
-  honest; later sections are one `Ctrl+Tab` away instead of being squeezed into
-  chords nobody remembers.
+- **Two levels, not a wall of tabs.** The top bar has one tab per kind of work
+  and `Machine` opens first. The rail appears only there, for System, Processes,
+  Containers and Network, so the machine tools share one place and every other
+  section gets the full width.
 - **Health is a color with a number.** Green is normal, yellow wants a glance,
   orange is busy, red needs attention — with the same thresholds for every theme,
   and the value and bar always visible so color is never the only signal.
@@ -85,8 +85,9 @@ storage map.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+9` | Go to a section |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous section |
+| `Alt+1` … `Alt+9` | Go to a top tab (`Alt+1` is Machine) |
+| `[` / `]` | Next / previous machine section |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous top tab |
 | `Alt+P` | Command palette |
 | `Alt+T` | Cycle themes |
 | `Alt+Q` | Quit |

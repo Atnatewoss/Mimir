@@ -1,22 +1,26 @@
 # Navigation and keys
 
-The left rail is the section picker. `System` opens first because machine state
-is the ambient view; Network, Processes and Settings sit in the same Machine
-group.
+There are two levels. The top bar holds one tab per kind of work, and `Machine`
+opens first because machine state is the ambient view. The left rail exists only
+inside `Machine`: System, Processes, Containers and Network. Every other tab gets
+the full width.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+9` | Go to a section |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous section |
+| `Alt+1` … `Alt+9` | Go to a top tab (`Alt+1` is Machine) |
+| `[` / `]` | Previous / next machine section |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous top tab |
 | `Alt+P` | Command palette (sections, layouts, themes, sessions) |
 | `Alt+T` | Cycle themes |
 | `Alt+Q` | Quit |
 | `?` | This help |
 | `Esc` | Close an overlay or leave a field |
 
-Clicking a rail row works too. Sections added after the ninth (Processes,
-Containers, Settings) have no `Alt` chord on purpose; use the rail, `Ctrl+Tab`
-or the palette.
+Clicking a tab or rail row works too. `Machine` remembers the last machine
+section you were on, so returning to it does not reset to System. The machine
+sections have no `Alt` slots of their own: the top bar needs all nine, and
+brackets are quicker than counting rows. Settings is a top-level tab, not part of
+the machine rail.
 
 ## Workbench
 
