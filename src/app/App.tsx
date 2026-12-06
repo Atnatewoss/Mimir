@@ -40,6 +40,7 @@ import {
   timerToggle,
   timerAdvance,
   timerReset,
+  timerApplyDurations,
   type TimerState,
 } from "../services/timer/timer";
 import {
@@ -230,6 +231,15 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
 
   // --- focus timer --------------------------------------------------------
 
+  // Durations the panel edits at runtime and saves back to config.
+  const [timerFocusDuration, setTimerFocusDuration] = useState(config.timer.focusDuration);
+  const [timerBreakDuration, setTimerBreakDuration] = useState(config.timer.breakDuration);
+  // Refs so the tick closure always sees current durations without being re-created.
+  const timerFocusDurationRef = useRef(config.timer.focusDuration);
+  const timerBreakDurationRef = useRef(config.timer.breakDuration);
+  timerFocusDurationRef.current = timerFocusDuration;
+  timerBreakDurationRef.current = timerBreakDuration;
+
   const [timerOpen, setTimerOpen] = useState(false);
   const [timerState, setTimerState] = useState<TimerState>(() =>
     initialTimerState(config.timer.focusDuration, config.timer.breakDuration),
@@ -248,10 +258,20 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       setTimerState((prev) => {
         const next = timerTick(prev);
         if (next.status === "done") {
-          stopTimerTick();
-          showNoticeRef.current(
-            prev.mode === "focus" ? "Focus session done. Take a break." : "Break over. Ready to focus.",
+          // Auto-advance to the next session and start it immediately. The
+          // interval keeps running because the returned status is "running";
+          // stopping it here would freeze the new session.
+          const advanced = timerAdvance(
+            next,
+            timerFocusDurationRef.current,
+            timerBreakDurationRef.current,
+            true, // autoStart
           );
+          const label = prev.mode === "focus"
+            ? "Focus done. Break starting."
+            : "Break done. Focus starting.";
+          showNoticeRef.current(label);
+          return advanced;
         }
         return next;
       });
@@ -272,13 +292,27 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
 
   const handleTimerAdvance = useCallback(() => {
     setTimerState((prev) =>
-      timerAdvance(prev, config.timer.focusDuration, config.timer.breakDuration),
+      timerAdvance(prev, timerFocusDuration, timerBreakDuration, false),
     );
-  }, [config.timer.focusDuration, config.timer.breakDuration]);
+  }, [timerFocusDuration, timerBreakDuration]);
 
   const handleTimerReset = useCallback(() => {
-    setTimerState(timerReset(config.timer.focusDuration, config.timer.breakDuration));
-  }, [config.timer.focusDuration, config.timer.breakDuration]);
+    setTimerState(timerReset(timerFocusDuration, timerBreakDuration));
+  }, [timerFocusDuration, timerBreakDuration]);
+
+  const handleTimerChangeDurations = useCallback((focusMinutes: number, breakMinutes: number) => {
+    setTimerFocusDuration(focusMinutes);
+    setTimerBreakDuration(breakMinutes);
+    setTimerState((prev) => timerApplyDurations(prev, focusMinutes, breakMinutes));
+    try {
+      saveConfig({
+        ...config,
+        timer: { ...config.timer, focusDuration: focusMinutes, breakDuration: breakMinutes },
+      });
+    } catch {
+      // The timer still uses the new durations; only persistence failed.
+    }
+  }, [config]);
 
   const toggleFocusTimer = useCallback(() => setTimerOpen((open) => !open), []);
 
@@ -1522,16 +1556,17 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           remaining={timerState.remaining}
           total={timerState.total}
           focusCycles={timerState.focusCycles}
-          focusDuration={config.timer.focusDuration}
-          breakDuration={config.timer.breakDuration}
-          anchorLeft={Math.max(0, width - Math.min(28, width - 2) - 2)}
-          width={Math.min(28, width - 2)}
+          focusDuration={timerFocusDuration}
+          breakDuration={timerBreakDuration}
+          anchorLeft={Math.max(0, width - Math.min(36, width - 2) - 2)}
+          width={Math.min(36, width - 2)}
           viewportWidth={width}
           viewportHeight={height}
           onToggle={handleTimerToggle}
           onAdvance={handleTimerAdvance}
           onReset={handleTimerReset}
           onClose={toggleFocusTimer}
+          onChangeDurations={handleTimerChangeDurations}
         />
       ) : null}
     </box>

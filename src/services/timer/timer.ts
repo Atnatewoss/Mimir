@@ -37,15 +37,17 @@ export function timerPause(state: TimerState): TimerState {
   return { ...state, status: "paused" };
 }
 
-/** Toggle between running and paused. */
+/** Toggle between running and paused. Only acts when idle, running, or paused. */
 export function timerToggle(state: TimerState): TimerState {
   if (state.status === "running") return timerPause(state);
-  return timerStart(state);
+  if (state.status === "idle" || state.status === "paused") return timerStart(state);
+  return state;
 }
 
 /**
- * Advance the clock by one second. Returns the new state; if the session just
- * reached zero the status is "done" and the caller should notify the user.
+ * Advance the clock by one second. Returns the new state. When the session
+ * reaches zero the status becomes "done"; the caller is responsible for calling
+ * timerAdvance to move to the next mode.
  */
 export function timerTick(state: TimerState): TimerState {
   if (state.status !== "running") return state;
@@ -55,21 +57,43 @@ export function timerTick(state: TimerState): TimerState {
 }
 
 /**
- * Switch to the next mode. If the current focus session just ended, increment
- * focusCycles. The status resets to idle so the user starts the next session
- * deliberately.
+ * Move to the next mode (focus->break or break->focus). Pass autoStart=true to
+ * begin the next session immediately without requiring a Space press, which is
+ * the behaviour when a session expires naturally.
  */
-export function timerAdvance(state: TimerState, focusMinutes: number, breakMinutes: number): TimerState {
+export function timerAdvance(
+  state: TimerState,
+  focusMinutes: number,
+  breakMinutes: number,
+  autoStart = false,
+): TimerState {
   const nextMode: TimerMode = state.mode === "focus" ? "break" : "focus";
   const minutes = nextMode === "focus" ? focusMinutes : breakMinutes;
   const total = minutes * 60;
   const focusCycles = state.mode === "focus" ? state.focusCycles + 1 : state.focusCycles;
-  return { mode: nextMode, status: "idle", remaining: total, total, focusCycles };
+  const status: TimerStatus = autoStart ? "running" : "idle";
+  return { mode: nextMode, status, remaining: total, total, focusCycles };
 }
 
 /** Reset to the first focus session, idle. */
 export function timerReset(focusMinutes: number, breakMinutes: number): TimerState {
   return initialTimerState(focusMinutes, breakMinutes);
+}
+
+/** Rebuild the current session total when durations change mid-session. */
+export function timerApplyDurations(
+  state: TimerState,
+  focusMinutes: number,
+  breakMinutes: number,
+): TimerState {
+  const minutes = state.mode === "focus" ? focusMinutes : breakMinutes;
+  const newTotal = minutes * 60;
+  // A paused or running session keeps its remaining time, capped at the new total.
+  if (state.status === "idle" || state.status === "done") {
+    return { ...state, remaining: newTotal, total: newTotal };
+  }
+  const remaining = Math.min(state.remaining, newTotal);
+  return { ...state, remaining, total: newTotal };
 }
 
 /** "25:00" or "4:07". */
@@ -78,11 +102,3 @@ export function formatTimerRemaining(seconds: number): string {
   const s = seconds % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
 }
-
-export interface TimerViewState {
-  open: boolean;
-  left: number | null;
-  top: number | null;
-}
-
-export const DEFAULT_TIMER_VIEW: TimerViewState = { open: false, left: null, top: null };

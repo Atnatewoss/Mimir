@@ -49,3 +49,19 @@ access or run `luffy` directly. Provider selection lives in
 No other video engine is used, and the section never downloads media itself.
 The embedded terminal is a real PTY, disposed when luffy exits or the picker is
 closed, so a cancelled search cannot leave a hidden process behind.
+
+## Playback opens but there is no picture or sound
+
+mpv plays the stream in its own window using the system default audio sink. If
+a stream is playing but you cannot hear it, check the desktop volume and output
+device first:
+
+```sh
+pactl get-default-sink
+pactl get-sink-mute @DEFAULT_SINK@
+pactl get-sink-volume @DEFAULT_SINK@
+```
+
+Unmute the sink and raise the volume with `pactl set-sink-mute @DEFAULT_SINK@ 0`
+and `pactl set-sink-volume @DEFAULT_SINK@ 60%`. If you hear audio but see no
+video, the mpv window is behind another window; bring it to the front.
