@@ -12,9 +12,17 @@ import { ProfileView } from "../../modules/profile/ProfileView";
 import { SystemView } from "../../modules/system/SystemView";
 import { ProcessesView } from "../../modules/system/ProcessesView";
 import { ContainersView } from "../../modules/system/ContainersView";
+import { ScreenTimeView } from "../../modules/system/ScreenTimeView";
+import type { ScreenTimeRecord, ScreenTimeDay } from "../../services/screentime/screentime";
 import { ConfigView } from "../../modules/config/ConfigView";
 import type { TabId } from "../../types/tab";
 import type { BrowserRequest } from "../modules/types";
+
+export interface ScreenTimeCallbacks {
+  getToday: () => ScreenTimeRecord;
+  getSession: () => ScreenTimeRecord;
+  getAllDays: () => ScreenTimeDay[];
+}
 
 export interface WorkspaceProps {
   activeTab: TabId;
@@ -31,6 +39,7 @@ export interface WorkspaceProps {
   browserRequest: BrowserRequest | null;
   onBrowserRequestHandled: () => void;
   onOpenBrowser: (url: string) => void;
+  screenTime: ScreenTimeCallbacks;
 }
 
 const TAB_SLEEP_MS = 5 * 60_000;
@@ -175,6 +184,17 @@ export function Workspace(props: WorkspaceProps) {
       {mounted.has("profile") ? (
         <Layer visible={activeTab === "profile"}>
           <ProfileView active={activeTab === "profile"} {...moduleProps} />
+        </Layer>
+      ) : null}
+      {mounted.has("screentime") ? (
+        <Layer visible={activeTab === "screentime"}>
+          <ScreenTimeView
+            active={activeTab === "screentime"}
+            {...moduleProps}
+            getToday={props.screenTime.getToday}
+            getSession={props.screenTime.getSession}
+            getAllDays={props.screenTime.getAllDays}
+          />
         </Layer>
       ) : null}
     </box>

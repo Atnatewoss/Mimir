@@ -1,25 +1,23 @@
-import type { TextareaRenderable, MouseEvent } from "@opentui/core";
+import type { TextareaRenderable } from "@opentui/core";
 import { useEffect, useRef } from "react";
 import { theme } from "../theme";
 
 export interface StickyNoteProps {
+  /** Unique key - change this to force the textarea to reset (e.g. on day rollover). */
+  contentKey: string;
   body: string;
   path: string;
   dateLabel: string;
   timeLabel: string;
-  left: number;
-  top: number;
+  /** Left column where the panel anchors (aligns to the button in the tab bar). */
+  anchorLeft: number;
   width: number;
   height: number;
   viewportWidth: number;
-  viewportHeight: number;
-  focused: boolean;
   savedLabel: string | null;
   error: string | null;
   onChange: (value: string) => void;
-  onMinimize: () => void;
-  onMove: (left: number, top: number) => void;
-  onMoveEnd: () => void;
+  onClose: () => void;
   onSave: () => void;
 }
 
@@ -33,64 +31,39 @@ function shortenPath(path: string, limit: number): string {
 }
 
 /**
- * A floating daily note. The header is the drag handle, the date sits next to
- * the title, and the minimize button leaves a small tab at the top so the note
- * never disappears behind the workspace.
+ * Daily note panel. Opens directly below the tab bar, anchored to the
+ * position of the "d/n" button. No drag; the tab bar button and the hotkey
+ * both toggle it.
  */
 export function StickyNote({
+  contentKey,
   body,
   path,
   dateLabel,
   timeLabel,
-  left,
-  top,
+  anchorLeft,
   width,
   height,
   viewportWidth,
-  viewportHeight,
-  focused,
   savedLabel,
   error,
   onChange,
-  onMinimize,
-  onMove,
-  onMoveEnd,
+  onClose,
   onSave,
 }: StickyNoteProps) {
   const inputRef = useRef<TextareaRenderable | null>(null);
-  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
 
   useEffect(() => {
-    if (focused) inputRef.current?.focus();
-  }, [focused]);
+    inputRef.current?.focus();
+  }, []);
 
-  const startDrag = (event: MouseEvent) => {
-    if (event.button !== 0) return;
-    event.stopPropagation();
-    drag.current = { x: event.x, y: event.y, left, top };
-  };
-
-  const dragTo = (event: MouseEvent) => {
-    const origin = drag.current;
-    if (!origin) return;
-    event.stopPropagation();
-    onMove(
-      clamp(origin.left + event.x - origin.x, 0, Math.max(0, viewportWidth - width)),
-      clamp(origin.top + event.y - origin.y, 1, Math.max(1, viewportHeight - height - 2)),
-    );
-  };
-
-  const endDrag = () => {
-    if (!drag.current) return;
-    drag.current = null;
-    onMoveEnd();
-  };
+  const left = clamp(anchorLeft, 0, Math.max(0, viewportWidth - width));
 
   return (
     <box
       position="absolute"
-      left={clamp(left, 0, Math.max(0, viewportWidth - width))}
-      top={clamp(top, 1, Math.max(1, viewportHeight - height - 2))}
+      left={left}
+      top={2}
       width={width}
       height={height}
       zIndex={9}
@@ -99,21 +72,16 @@ export function StickyNote({
       borderStyle="single"
       borderColor={theme.accent}
       backgroundColor={theme.surface}
-      title=" daily note "
-      titleColor={theme.accent}
-      titleAlignment="left"
     >
+      {/* header */}
       <box
         flexDirection="row"
         height={1}
         flexShrink={0}
         paddingLeft={1}
         paddingRight={1}
-        onMouseDown={startDrag}
-        onMouseDrag={dragTo}
-        onMouseDragEnd={endDrag}
       >
-        <text fg={theme.accent}>⠿</text>
+        <text fg={theme.accent}>▤</text>
         <text fg={theme.fgStrong}> {dateLabel}</text>
         <box flexGrow={1} />
         <text fg={theme.dim}>{timeLabel}</text>
@@ -122,23 +90,26 @@ export function StickyNote({
           flexShrink={0}
           onMouseDown={(event) => {
             event.stopPropagation();
-            onMinimize();
+            onClose();
           }}
         >
-          <text fg={theme.muted}> [−]</text>
+          <text fg={theme.muted}> [×]</text>
         </box>
       </box>
 
-      <box flexDirection="row" height={1} flexShrink={0} paddingLeft={1} paddingRight={1}>
+      {/* file path */}
+      <box height={1} flexShrink={0} paddingLeft={1} paddingRight={1}>
         <text fg={theme.dim}>{shortenPath(path, Math.max(18, width - 4))}</text>
       </box>
 
-      <box flexGrow={1} minHeight={1} paddingLeft={1} paddingRight={1} paddingTop={0}>
+      {/* editor */}
+      <box flexGrow={1} minHeight={1} paddingLeft={1} paddingRight={1}>
         <textarea
+          key={contentKey}
           ref={inputRef}
           flexGrow={1}
           initialValue={body}
-          focused={focused}
+          focused
           wrapMode="word"
           backgroundColor={theme.surface}
           focusedBackgroundColor={theme.surface}
@@ -151,51 +122,15 @@ export function StickyNote({
         />
       </box>
 
+      {/* status bar */}
       <box flexDirection="row" height={1} flexShrink={0} paddingLeft={1} paddingRight={1}>
         <text fg={error ? theme.danger : theme.dim}>
           {error ? `save failed: ${error}` : savedLabel ? `saved ${savedLabel}` : "auto-saves"}
         </text>
         <box flexGrow={1} />
-        <box onMouseDown={() => onSave()}>
-          <text fg={theme.muted}>Ctrl+S save</text>
+        <box onMouseDown={(event) => { event.stopPropagation(); onSave(); }}>
+          <text fg={theme.muted}>Ctrl+S</text>
         </box>
-      </box>
-    </box>
-  );
-}
-
-export interface StickyTabProps {
-  left: number;
-  top: number;
-  width: number;
-  viewportWidth: number;
-  savedLabel: string | null;
-  onOpen: () => void;
-}
-
-/** The minimized state: one clickable tab, still on top of the workspace. */
-export function StickyTab({ left, top, width, viewportWidth, savedLabel, onOpen }: StickyTabProps) {
-  return (
-    <box
-      position="absolute"
-      left={clamp(left, 0, Math.max(0, viewportWidth - width))}
-      top={clamp(top, 1, 1)}
-      width={width}
-      height={3}
-      zIndex={9}
-      border
-      borderStyle="single"
-      borderColor={theme.borderActive}
-      backgroundColor={theme.surface}
-      onMouseDown={onOpen}
-    >
-      <box flexDirection="row" height={1} paddingLeft={1} paddingRight={1}>
-        <text fg={theme.accent}>▤ daily note</text>
-        <box flexGrow={1} />
-        <text fg={theme.dim}>{savedLabel ? `saved ${savedLabel}` : "open"}</text>
-      </box>
-      <box flexDirection="row" height={1} paddingLeft={1} paddingRight={1}>
-        <text fg={theme.dim}>click or Alt+K to open</text>
       </box>
     </box>
   );

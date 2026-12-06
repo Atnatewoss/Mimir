@@ -25,15 +25,14 @@ import { currentProjectPath, recentProjectPaths, setCurrentProject } from "../se
 import type { LocalRepo } from "../services/repos/repos";
 import { loadRepoSettings, saveRepoSettings } from "../services/repos/store";
 import { deleteLayout, loadLayouts, saveLayout, type NamedLayout } from "../services/state/layout-store";
+import { ScreenTimeTracker } from "../services/screentime/screentime";
 import {
   loadStickyNote,
   saveStickyNote,
   stickyDirectory,
   formatStickyDate,
   formatStickyTime,
-  loadStickyViewState,
-  saveStickyViewState,
-  type StickyViewState,
+  stickyDayKey,
 } from "../services/sticky/sticky";
 import {
   initialTimerState,
@@ -41,9 +40,7 @@ import {
   timerToggle,
   timerAdvance,
   timerReset,
-  DEFAULT_TIMER_VIEW,
   type TimerState,
-  type TimerViewState,
 } from "../services/timer/timer";
 import {
   DEFAULT_TAB,
@@ -70,8 +67,8 @@ import { VaultPanel } from "../modules/vault/VaultPanel";
 import { PromptDialog } from "./overlays/PromptDialog";
 import { RenameDialog } from "./overlays/RenameDialog";
 import { SessionSwitcher } from "./overlays/SessionSwitcher";
-import { StickyNote, StickyTab } from "./overlays/StickyNote";
-import { FocusTimer, FocusTimerTab } from "./overlays/FocusTimer";
+import { StickyNote } from "./overlays/StickyNote";
+import { FocusTimer } from "./overlays/FocusTimer";
 import { applyTheme, nextTheme, theme, themeList, themes } from "./theme";
 
 type Overlay =
@@ -154,24 +151,35 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const [, setThemeTick] = useState(0);
   const [savedLayouts, setSavedLayouts] = useState<NamedLayout[]>(() => loadLayouts());
 
+  // --- screen time --------------------------------------------------------
+
+  const screenTimeTracker = useRef(new ScreenTimeTracker());
+
+  // Track time spent per tab. Flush and persist on every tab change.
+  useEffect(() => {
+    screenTimeTracker.current.setTab(activeTab);
+    return () => {
+      screenTimeTracker.current.persist();
+    };
+  }, [activeTab]);
+
+  // Also persist on unmount (quit).
+  useEffect(() => () => screenTimeTracker.current.persist(), []);
+
   // --- sticky note --------------------------------------------------------
 
-  const stickyViewRef = useRef<StickyViewState>(loadStickyViewState());
-  const [stickyView, setStickyViewState] = useState<StickyViewState>(() => loadStickyViewState());
   const stickyDir = stickyDirectory(config.stickyNote.directory);
+  const [stickyOpen, setStickyOpen] = useState(false);
   const [stickyNow, setStickyNow] = useState(() => new Date());
   const [stickyFile, setStickyFile] = useState(() => loadStickyNote(stickyDir, new Date()));
   const [stickyBody, setStickyBody] = useState(stickyFile.body);
+  // Ref tracks the latest body so the auto-save closure always has the current
+  // value without being re-created on every keystroke.
+  const stickyBodyRef = useRef(stickyFile.body);
   const [stickySavedLabel, setStickySavedLabel] = useState<string | null>(null);
   const [stickyError, setStickyError] = useState<string | null>(null);
   const stickyAutoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stickySavedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const updateStickyView = useCallback((next: StickyViewState) => {
-    stickyViewRef.current = next;
-    setStickyViewState(next);
-    try { saveStickyViewState(next); } catch { /* non-fatal */ }
-  }, []);
 
   const commitStickyNote = useCallback((body: string, date: Date) => {
     const result = saveStickyNote(stickyDir, body, date);
@@ -186,17 +194,23 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   }, [stickyDir]);
 
   const handleStickyChange = useCallback((value: string) => {
+    stickyBodyRef.current = value;
     setStickyBody(value);
     if (stickyAutoTimer.current) clearTimeout(stickyAutoTimer.current);
-    stickyAutoTimer.current = setTimeout(() => commitStickyNote(value, stickyNow), 2000);
+    // Capture the ref value at schedule time so the timeout always fires with
+    // the content that was current when the debounce started.
+    const snapshot = value;
+    stickyAutoTimer.current = setTimeout(() => {
+      commitStickyNote(snapshot, stickyNow);
+    }, 2000);
   }, [commitStickyNote, stickyNow]);
 
   const handleStickySave = useCallback(() => {
     if (stickyAutoTimer.current) { clearTimeout(stickyAutoTimer.current); stickyAutoTimer.current = null; }
-    commitStickyNote(stickyBody, stickyNow);
-  }, [commitStickyNote, stickyBody, stickyNow]);
+    commitStickyNote(stickyBodyRef.current, stickyNow);
+  }, [commitStickyNote, stickyNow]);
 
-  // Refresh the note at midnight so the daily file rolls over automatically.
+  // Roll over to a new daily file at midnight.
   useEffect(() => {
     const now = new Date();
     const msUntilMidnight =
@@ -207,30 +221,22 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       const loaded = loadStickyNote(stickyDir, next);
       setStickyFile(loaded);
       setStickyBody(loaded.body);
+      stickyBodyRef.current = loaded.body;
     }, msUntilMidnight);
     return () => clearTimeout(id);
   }, [stickyDir, stickyNow]);
 
-  const toggleStickyNote = useCallback(() => {
-    updateStickyView({ ...stickyViewRef.current, open: !stickyViewRef.current.open });
-  }, [updateStickyView]);
+  const toggleStickyNote = useCallback(() => setStickyOpen((open) => !open), []);
 
   // --- focus timer --------------------------------------------------------
 
+  const [timerOpen, setTimerOpen] = useState(false);
   const [timerState, setTimerState] = useState<TimerState>(() =>
     initialTimerState(config.timer.focusDuration, config.timer.breakDuration),
   );
-  const [timerView, setTimerView] = useState<TimerViewState>(DEFAULT_TIMER_VIEW);
-  const timerViewRef = useRef<TimerViewState>(DEFAULT_TIMER_VIEW);
   const timerTickRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  // A ref so startTimerTick can call showNotice without capturing it in its
-  // dependency array before showNotice is declared below.
+  // Ref avoids a forward-reference to showNotice, which is declared below.
   const showNoticeRef = useRef<(text: string) => void>(() => {});
-
-  const updateTimerView = useCallback((next: TimerViewState) => {
-    timerViewRef.current = next;
-    setTimerView(next);
-  }, []);
 
   const stopTimerTick = useCallback(() => {
     if (timerTickRef.current) { clearInterval(timerTickRef.current); timerTickRef.current = null; }
@@ -243,7 +249,9 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         const next = timerTick(prev);
         if (next.status === "done") {
           stopTimerTick();
-          showNoticeRef.current(prev.mode === "focus" ? "Focus session done. Take a break." : "Break over. Ready to focus.");
+          showNoticeRef.current(
+            prev.mode === "focus" ? "Focus session done. Take a break." : "Break over. Ready to focus.",
+          );
         }
         return next;
       });
@@ -272,9 +280,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     setTimerState(timerReset(config.timer.focusDuration, config.timer.breakDuration));
   }, [config.timer.focusDuration, config.timer.breakDuration]);
 
-  const toggleFocusTimer = useCallback(() => {
-    updateTimerView({ ...timerViewRef.current, open: !timerViewRef.current.open });
-  }, [updateTimerView]);
+  const toggleFocusTimer = useCallback(() => setTimerOpen((open) => !open), []);
 
   const keymap = useMemo(() => new Keymap(config.keyboard), [config]);
   const prefix = useMemo(() => new PrefixController(config.terminal.prefix, PREFIX_TIMEOUT_MS), [config]);
@@ -869,13 +875,13 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     });
     items.push({
       id: "sticky-note",
-      label: stickyView.open ? "Daily note: minimize" : "Daily note: open",
+      label: stickyOpen ? "Daily note: close" : "Daily note: open",
       hint: formatChord(config.keyboard.stickyNote),
       run: toggleStickyNote,
     });
     items.push({
       id: "focus-timer",
-      label: timerView.open ? "Focus timer: minimize" : "Focus timer: open",
+      label: timerOpen ? "Focus timer: close" : "Focus timer: open",
       hint: formatChord(config.keyboard.focusTimer),
       run: toggleFocusTimer,
     });
@@ -1007,8 +1013,8 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     selectTab,
     snapshot.paneCount,
     snapshot.sessions,
-    stickyView.open,
-    timerView.open,
+    stickyOpen,
+    timerOpen,
     switchToSession,
     themeName,
     toggleFocusTimer,
@@ -1328,6 +1334,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     settings: "edit config.json",
     movies: "luffy · mpv",
     profile: "accounts · models",
+    screentime: "time per section · today and history",
   };
   const waiting = snapshot.sessions.filter((session) => session.attention !== "none").length;
   const right =
@@ -1367,6 +1374,10 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
               }
             : null
         }
+        stickyNoteOpen={stickyOpen}
+        onToggleStickyNote={toggleStickyNote}
+        focusTimerOpen={timerOpen}
+        onToggleFocusTimer={toggleFocusTimer}
       />
       <box flexDirection="row" flexGrow={1} minWidth={1}>
         {isSystemTab(activeTab) ? <SystemRail activeTab={activeTab} onSelect={selectTab} /> : null}
@@ -1385,6 +1396,11 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         browserRequest={browserRequest}
         onBrowserRequestHandled={clearBrowserRequest}
         onOpenBrowser={openBrowser}
+        screenTime={{
+          getToday: () => screenTimeTracker.current.todaySeconds(),
+          getSession: () => screenTimeTracker.current.sessionSeconds_(),
+          getAllDays: () => screenTimeTracker.current.allDays(),
+        }}
       />
       </box>
       <StatusBar
@@ -1480,39 +1496,26 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       ) : null}
       {overlay.kind === "confirm" ? <ConfirmDialog message={overlay.message} detail={overlay.detail} /> : null}
 
-      {stickyView.open ? (
+      {stickyOpen ? (
         <StickyNote
+          contentKey={stickyDayKey(stickyNow)}
           body={stickyBody}
           path={stickyFile.path}
           dateLabel={formatStickyDate(stickyNow)}
           timeLabel={formatStickyTime(stickyNow)}
-          left={stickyView.left ?? Math.max(0, Math.floor((width - 60) / 2))}
-          top={stickyView.top ?? 2}
+          anchorLeft={Math.max(0, width - Math.min(60, width - 2) - 6)}
           width={Math.min(60, width - 2)}
           height={Math.min(18, height - 6)}
           viewportWidth={width}
-          viewportHeight={height}
-          focused={overlay.kind === "none"}
           savedLabel={stickySavedLabel}
           error={stickyError}
           onChange={handleStickyChange}
-          onMinimize={toggleStickyNote}
-          onMove={(l, t) => updateStickyView({ ...stickyView, left: l, top: t })}
-          onMoveEnd={() => { try { saveStickyViewState(stickyView); } catch { /* non-fatal */ } }}
+          onClose={toggleStickyNote}
           onSave={handleStickySave}
         />
-      ) : (
-        <StickyTab
-          left={stickyView.left ?? Math.max(0, Math.floor((width - 60) / 2))}
-          top={1}
-          width={Math.min(28, width - 2)}
-          viewportWidth={width}
-          savedLabel={stickySavedLabel}
-          onOpen={toggleStickyNote}
-        />
-      )}
+      ) : null}
 
-      {timerView.open ? (
+      {timerOpen ? (
         <FocusTimer
           mode={timerState.mode}
           status={timerState.status}
@@ -1521,30 +1524,16 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           focusCycles={timerState.focusCycles}
           focusDuration={config.timer.focusDuration}
           breakDuration={config.timer.breakDuration}
-          left={timerView.left ?? Math.max(0, width - 30)}
-          top={timerView.top ?? 2}
+          anchorLeft={Math.max(0, width - Math.min(28, width - 2) - 2)}
           width={Math.min(28, width - 2)}
           viewportWidth={width}
           viewportHeight={height}
           onToggle={handleTimerToggle}
           onAdvance={handleTimerAdvance}
           onReset={handleTimerReset}
-          onMinimize={toggleFocusTimer}
-          onMove={(l, t) => updateTimerView({ ...timerView, left: l, top: t })}
-          onMoveEnd={() => {}}
+          onClose={toggleFocusTimer}
         />
-      ) : (
-        <FocusTimerTab
-          mode={timerState.mode}
-          status={timerState.status}
-          remaining={timerState.remaining}
-          left={timerView.left ?? Math.max(0, width - 30)}
-          top={1}
-          width={Math.min(22, width - 2)}
-          viewportWidth={width}
-          onOpen={toggleFocusTimer}
-        />
-      )}
+      ) : null}
     </box>
   );
 }

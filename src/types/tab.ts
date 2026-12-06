@@ -22,9 +22,10 @@ export type TabId =
   | "files"
   | "network"
   | "movies"
-  | "profile";
+  | "profile"
+  | "screentime";
 
-export const SYSTEM_TABS = ["system", "processes", "containers", "network"] as const;
+export const SYSTEM_TABS = ["system", "processes", "containers", "network", "screentime"] as const;
 export type SystemTabId = (typeof SYSTEM_TABS)[number];
 
 /** The sections that get a permanent slot in the top bar. */
@@ -47,6 +48,7 @@ export const SECTIONS: readonly TabDefinition[] = [
   { id: "processes", label: "Processes" },
   { id: "containers", label: "Containers" },
   { id: "network", label: "Network" },
+  { id: "screentime", label: "Screen time" },
   { id: "files", label: "Files" },
   { id: "browser", label: "Browser" },
   { id: "notes", label: "Notes" },
@@ -77,6 +79,7 @@ export const TAB_GLYPHS: Partial<Record<TabId, string>> = {
   processes: "≣",
   containers: "⬢",
   network: "⇅",
+  screentime: "◷",
   settings: "⚙",
   files: "▢",
   browser: "◍",
