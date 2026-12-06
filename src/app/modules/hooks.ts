@@ -12,6 +12,17 @@ import { useEffect, useRef, useState } from "react";
  * the visible one, which also means a hidden view stops doing work.
  */
 
+/**
+ * Overlays own the keyboard while open. A visible module keeps its listener,
+ * but it must not act on keys then: a focused Browser page stops every key it
+ * sees, which would type the palette's search text into the page behind it.
+ */
+let keyboardOwned = false;
+
+export function setKeyboardOwned(owned: boolean): void {
+  keyboardOwned = owned;
+}
+
 export function useModuleKeyboard(active: boolean, handler: (key: KeyEvent) => void): void {
   const renderer = useRenderer();
   const handlerRef = useRef(handler);
@@ -19,7 +30,10 @@ export function useModuleKeyboard(active: boolean, handler: (key: KeyEvent) => v
 
   useEffect(() => {
     if (!active) return;
-    const listener = (key: KeyEvent) => handlerRef.current(key);
+    const listener = (key: KeyEvent) => {
+      if (keyboardOwned) return;
+      handlerRef.current(key);
+    };
     renderer.keyInput.on("keypress", listener);
     return () => {
       renderer.keyInput.off("keypress", listener);
