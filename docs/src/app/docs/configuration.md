@@ -1,3 +1,7 @@
+---
+title: "Configuration"
+---
+
 # Configuration
 
 Mimir reads one JSON file. Settings can be edited in **Settings** (`Ctrl+,`; the
@@ -59,7 +63,7 @@ deletes a key it does not understand.
 | `terminal.prefix` | Chord that starts a terminal command (`ctrl+g` by default). |
 | `terminal.scrollbackBytes` | Per-session history budget. |
 | `terminal.confirmOnActiveWork` | Ask before closing a pane that still has a running child. |
-| `keyboard.*` | Chords. See [navigation.md](navigation.md) for defaults and conflicts. |
+| `keyboard.*` | Chords. See [Navigation and keys](/docs/navigation) for defaults and conflicts. |
 | `keyboard.settings` | Opens Settings, which has no permanent top-bar slot. |
 | `keyboard.tabSlots` | One chord per top-bar section (seven). Extra slots are ignored. |
 | `browser.command` | External opener used by `o`. |

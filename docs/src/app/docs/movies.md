@@ -1,3 +1,7 @@
+---
+title: "Movies"
+---
+
 # Movies
 
 Movies is a launcher around the real luffy flow, not a catalogue or a player.

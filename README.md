@@ -59,11 +59,21 @@ session key stays in memory and secrets are never rendered or stored. A
 `BW_SESSION` inherited from the shell is read-only for Mimir: it is never locked
 or rotated by an unlock.
 
-Deeper notes live in [docs/](docs/): [architecture](docs/architecture.md) ·
-[navigation and keys](docs/navigation.md) · [configuration](docs/configuration.md) ·
-[system](docs/system.md) · [containers](docs/containers.md) · [notes](docs/notes.md) · [browser](docs/browser.md) ·
-[files](docs/files.md) · [movies](docs/movies.md) · [project](docs/project.md) ·
-[vault](docs/vault.md) · [profile](docs/profile.md) · [themes](docs/themes.md).
+Deeper notes live on the docs site at
+[mimir.atnatewos.dev/docs](https://mimir.atnatewos.dev/docs):
+[architecture](https://mimir.atnatewos.dev/docs/architecture) ·
+[navigation and keys](https://mimir.atnatewos.dev/docs/navigation) ·
+[configuration](https://mimir.atnatewos.dev/docs/configuration) ·
+[system](https://mimir.atnatewos.dev/docs/system) ·
+[containers](https://mimir.atnatewos.dev/docs/containers) ·
+[notes](https://mimir.atnatewos.dev/docs/notes) ·
+[browser](https://mimir.atnatewos.dev/docs/browser) ·
+[files](https://mimir.atnatewos.dev/docs/files) ·
+[movies](https://mimir.atnatewos.dev/docs/movies) ·
+[project](https://mimir.atnatewos.dev/docs/project) ·
+[vault](https://mimir.atnatewos.dev/docs/vault) ·
+[identities](https://mimir.atnatewos.dev/docs/profile) ·
+[themes](https://mimir.atnatewos.dev/docs/themes).
 
 ## Requirements
 
@@ -99,8 +109,8 @@ mimir --help
 
 Mimir creates `$XDG_CONFIG_HOME/mimir/config.json` on first start and keeps
 workspace state under `$XDG_STATE_HOME/mimir/`. See
-[architecture.md](docs/architecture.md#configuration-and-state) for the full
-storage map.
+[the architecture page](https://mimir.atnatewos.dev/docs/architecture#configuration-and-state)
+for the full storage map.
 
 ## Keys, in one screen
 
@@ -117,8 +127,9 @@ storage map.
 | `Ctrl+G` | Terminal prefix, then `S`/`V` split, `H J K L` focus |
 
 Terminal, per-section keys and the kitty-protocol caveats are in
-[navigation.md](docs/navigation.md). Project selection and the project panel are
-in [project.md](docs/project.md).
+[Navigation and keys](https://mimir.atnatewos.dev/docs/navigation). Project
+selection and the project panel are in
+[Project](https://mimir.atnatewos.dev/docs/project).
 
 ## Configuration
 
@@ -127,8 +138,8 @@ invalid keys fall back to defaults, unknown keys are preserved, and the file is
 watched so changes apply without a restart.
 
 The full shape, validation rules and notes-directory options are in
-[configuration.md](docs/configuration.md); palettes and theme plugins are in
-[themes.md](docs/themes.md).
+[Configuration](https://mimir.atnatewos.dev/docs/configuration); palettes and
+theme plugins are in [Themes](https://mimir.atnatewos.dev/docs/themes).
 
 ## Contributing
 

@@ -32,6 +32,21 @@
       }
     ]
   },
+  "ordering": [
+    { "slug": "architecture" },
+    { "slug": "navigation" },
+    { "slug": "configuration" },
+    { "slug": "system" },
+    { "slug": "containers" },
+    { "slug": "browser" },
+    { "slug": "files" },
+    { "slug": "notes" },
+    { "slug": "movies" },
+    { "slug": "project" },
+    { "slug": "vault" },
+    { "slug": "profile" },
+    { "slug": "themes" }
+  ],
   "search": {
     "provider": "simple",
     "enabled": true,

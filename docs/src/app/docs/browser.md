@@ -1,3 +1,7 @@
+---
+title: "Browser"
+---
+
 # Browser
 
 The Browser section renders pages in the terminal through an in-process engine

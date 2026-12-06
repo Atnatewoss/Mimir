@@ -16,7 +16,7 @@ Mimir is a keyboard-first terminal workspace. Linux is the supported target.
   `fix(area): ...`, `feat(area): ...`, `docs: ...`, `test(area): ...`,
   `chore: ...`.
 - Do not add attribution lines or co-author trailers to commits.
-- Update the matching page under `docs/` when behavior changes.
+- Update the matching page under `docs/src/app/docs/` when behavior changes.
 - Never commit secrets, credentials, tokens or local paths.
 
 ## Before opening a pull request

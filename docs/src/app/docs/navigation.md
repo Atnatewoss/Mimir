@@ -1,3 +1,7 @@
+---
+title: "Navigation and keys"
+---
+
 # Navigation and keys
 
 One flat top bar, ordered by use. `Terminal` opens first because it is where the
@@ -99,7 +103,7 @@ Bitwarden is palette-only: there is no Vault tab or `Alt` slot. Open it with
 
 Secrets are copied, never shown or saved. The session key stays in memory. If
 `BW_SESSION` came from the shell, Mimir treats it as read-only and never unlocks
-or locks it. See [vault.md](vault.md).
+or locks it. See [Vault](/docs/vault).
 
 ## Per-section keys
 
@@ -159,9 +163,9 @@ The table is read-only. Mimir never sends signals; use the shell for that.
 ### Browser, Files, Movies, Identities
 
 Each section lists its keys in the footer and in `?`. The full browser workflow
-is in [browser.md](browser.md); Movies is in [movies.md](movies.md); project
-inspection is in [project.md](project.md); the Bitwarden panel is in
-[vault.md](vault.md).
+is in [Browser](/docs/browser); Movies is in [Movies](/docs/movies); project
+inspection is in [Project](/docs/project); the Bitwarden panel is in
+[Vault](/docs/vault).
 
 ## Kitty keyboard protocol
 

@@ -1,3 +1,7 @@
+---
+title: "Identities"
+---
+
 # Identities
 
 Identities (the `profile` module) is a local inventory of the identities you

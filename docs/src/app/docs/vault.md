@@ -1,3 +1,7 @@
+---
+title: "Vault"
+---
+
 # Vault
 
 The Vault is a separate Bitwarden integration. It is reached **only through the

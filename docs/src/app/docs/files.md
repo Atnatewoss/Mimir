@@ -1,3 +1,7 @@
+---
+title: "Files"
+---
+
 # Files
 
 Files starts in your home directory and browses the real filesystem. Nothing is

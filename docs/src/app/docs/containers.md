@@ -1,3 +1,7 @@
+---
+title: "Containers"
+---
+
 # Containers
 
 A control room for Docker, in the spirit of [oxker](https://github.com/mrjackwills/oxker):

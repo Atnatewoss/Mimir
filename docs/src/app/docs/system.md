@@ -1,3 +1,7 @@
+---
+title: "System"
+---
+
 # System view
 
 System is the ambient section, one keystroke from anywhere: what the machine

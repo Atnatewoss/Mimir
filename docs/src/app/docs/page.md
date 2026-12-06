@@ -1,5 +1,5 @@
 ---
-title: "Mimir"
+title: "Overview"
 description: "Documentation for Mimir, a keyboard-first terminal workspace for Linux."
 ---
 
@@ -35,18 +35,18 @@ Useful first commands:
 
 ## Read next
 
-The full notes live in the repository's `docs` folder:
+The full notes are in the sidebar:
 
-- [Architecture](https://github.com/Atnatewoss/Mimir/blob/main/docs/architecture.md)
-- [Navigation and keys](https://github.com/Atnatewoss/Mimir/blob/main/docs/navigation.md)
-- [Configuration](https://github.com/Atnatewoss/Mimir/blob/main/docs/configuration.md)
-- [System](https://github.com/Atnatewoss/Mimir/blob/main/docs/system.md)
-- [Containers](https://github.com/Atnatewoss/Mimir/blob/main/docs/containers.md)
-- [Browser](https://github.com/Atnatewoss/Mimir/blob/main/docs/browser.md)
-- [Files](https://github.com/Atnatewoss/Mimir/blob/main/docs/files.md)
-- [Notes](https://github.com/Atnatewoss/Mimir/blob/main/docs/notes.md)
-- [Movies](https://github.com/Atnatewoss/Mimir/blob/main/docs/movies.md)
-- [Project](https://github.com/Atnatewoss/Mimir/blob/main/docs/project.md)
-- [Vault](https://github.com/Atnatewoss/Mimir/blob/main/docs/vault.md)
-- [Profile](https://github.com/Atnatewoss/Mimir/blob/main/docs/profile.md)
-- [Themes](https://github.com/Atnatewoss/Mimir/blob/main/docs/themes.md)
+- [Architecture](/docs/architecture)
+- [Navigation and keys](/docs/navigation)
+- [Configuration](/docs/configuration)
+- [System](/docs/system)
+- [Containers](/docs/containers)
+- [Browser](/docs/browser)
+- [Files](/docs/files)
+- [Notes](/docs/notes)
+- [Movies](/docs/movies)
+- [Project](/docs/project)
+- [Vault](/docs/vault)
+- [Identities](/docs/profile)
+- [Themes](/docs/themes)

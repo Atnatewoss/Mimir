@@ -1,3 +1,7 @@
+---
+title: "Architecture"
+---
+
 # Architecture
 
 Mimir is a TUI workspace, not a terminal emulator. It owns a renderer, a

@@ -1,3 +1,7 @@
+---
+title: "Themes"
+---
+
 # Themes
 
 Palettes are data. Built-in themes ship with the app; anything else is a small

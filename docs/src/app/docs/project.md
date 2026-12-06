@@ -1,3 +1,7 @@
+---
+title: "Project"
+---
+
 # Project
 
 A project is a working directory Mimir treats as where you are working, usually
