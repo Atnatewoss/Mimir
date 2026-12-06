@@ -12,6 +12,7 @@ import { ProfileView } from "../../modules/profile/ProfileView";
 import { ReposView } from "../../modules/repos/ReposView";
 import { SystemView } from "../../modules/system/SystemView";
 import { ProcessesView } from "../../modules/system/ProcessesView";
+import { ContainersView } from "../../modules/system/ContainersView";
 import { ConfigView } from "../../modules/config/ConfigView";
 import type { TabId } from "../../types/tab";
 import type { BrowserRequest } from "../modules/types";
@@ -135,6 +136,11 @@ export function Workspace(props: WorkspaceProps) {
       {mounted.has("notes") ? (
         <Layer visible={activeTab === "notes"}>
           <NotesView active={activeTab === "notes"} {...moduleProps} />
+        </Layer>
+      ) : null}
+      {mounted.has("containers") ? (
+        <Layer visible={activeTab === "containers"}>
+          <ContainersView active={activeTab === "containers"} {...moduleProps} />
         </Layer>
       ) : null}
       {mounted.has("system") ? (

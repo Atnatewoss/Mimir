@@ -50,7 +50,9 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys="Ctrl+S · Esc" label="save · close the editor (Notes, Settings)" />
       <HintRow keys="l · p · n" label="weather location · processes · network (System)" />
       <HintRow keys="s · /" label="sort · filter (Processes)" />
-      <HintRow keys="r" label="refresh (System, Processes, Settings)" />
+      <HintRow keys="a · s · p · R" label="all/running · start/stop · pause · restart (Containers)" />
+      <HintRow keys="x · e" label="remove (asks first) · shell in a container (Containers)" />
+      <HintRow keys="r" label="refresh (System, Processes, Containers, Settings)" />
       <HintRow keys="s · Shift+S" label="repos local parent · GitHub owner" />
       <HintRow keys="p · d · f" label="repos PRs · diff · fork page" />
       <HintRow keys="Esc" label="leave the input field" />
@@ -65,7 +67,10 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <text fg={theme.fgStrong}>Files</text>
       <HintRow keys="j k · Enter" label="select · open folder or file" />
       <HintRow keys="h H R · Space m" label="parent/home/root · play/sound" />
-      <text fg={theme.dim}>Sections: System, Processes, Network, Settings, Workbench, Files, Repos, Browser, Notes, Movies, Profile.</text>
+      <text fg={theme.dim}>
+        Sections: System, Processes, Containers, Network, Settings, Workbench, Files, Repos, Browser, Notes, Movies,
+        Profile.
+      </text>
       <text fg={theme.dim}>Neovim keeps Ctrl+W for windows; the Workbench prefix is {prefix}.</text>
       <text fg={theme.dim}>? works outside the shell; inside a shell use {prefix} ?</text>
       <text fg={theme.dim}>Esc closes overlays, never your shell.</text>

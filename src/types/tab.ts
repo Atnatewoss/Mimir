@@ -8,6 +8,7 @@ export type TabId =
   | "notes"
   | "system"
   | "processes"
+  | "containers"
   | "settings"
   | "files"
   | "network"
@@ -31,6 +32,7 @@ export const TABS: readonly TabDefinition[] = [
   { id: "profile", label: "Profile" },
   { id: "repos", label: "Repos" },
   { id: "processes", label: "Processes" },
+  { id: "containers", label: "Containers" },
   { id: "settings", label: "Settings" },
 ];
 
@@ -47,7 +49,7 @@ export interface TabGroup {
 }
 
 export const TAB_GROUPS: readonly TabGroup[] = [
-  { label: "Machine", tabs: ["system", "processes", "network", "settings"] },
+  { label: "Machine", tabs: ["system", "processes", "containers", "network", "settings"] },
   { label: "Work", tabs: ["terminal", "files", "repos"] },
   { label: "Read", tabs: ["browser", "notes"] },
   { label: "Media", tabs: ["movies"] },
@@ -58,6 +60,7 @@ export const TAB_GROUPS: readonly TabGroup[] = [
 export const TAB_GLYPHS: Record<TabId, string> = {
   system: "▦",
   processes: "≣",
+  containers: "⬢",
   network: "⇅",
   settings: "⚙",
   terminal: "›",

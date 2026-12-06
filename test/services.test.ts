@@ -15,6 +15,13 @@ import {
   saveNote,
 } from "../src/services/notes/notes";
 import { batteryLevel, healthBar, healthLevel, loadPercent } from "../src/services/system/health";
+import {
+  containerStateLabel,
+  friendlyError,
+  parseContainerLine,
+  parseStatsLine,
+  sortContainers,
+} from "../src/services/system/docker";
 import { listProcesses, sampleProcesses, sortProcesses, stateLabel } from "../src/services/system/processes";
 import {
   formatBitrate,
@@ -428,5 +435,92 @@ describe("profile", () => {
       providers: [],
       ollamaAvailable: false,
     });
+  });
+});
+
+describe("docker containers", () => {
+  test("parses a ps row, keeping the first name and state flags", () => {
+    const container = parseContainerLine(
+      JSON.stringify({
+        ID: "3f2a1b",
+        Names: "api,api-alias",
+        Image: "ghcr.io/acme/api:1.4",
+        State: "running",
+        Status: "Up 2 hours",
+        Ports: "0.0.0.0:8080->8080/tcp",
+        CreatedAt: "2026-12-01 10:00:00 +0300 EAT",
+      }),
+    );
+    expect(container).toMatchObject({
+      id: "3f2a1b",
+      name: "api",
+      image: "ghcr.io/acme/api:1.4",
+      running: true,
+      paused: false,
+    });
+    expect(container?.status).toBe("Up 2 hours");
+  });
+
+  test("rejects malformed rows instead of guessing", () => {
+    expect(parseContainerLine("")).toBeNull();
+    expect(parseContainerLine("not json")).toBeNull();
+    expect(parseContainerLine(JSON.stringify({ ID: "abc" }))).toBeNull();
+    expect(parseStatsLine(JSON.stringify({ ID: "abc" }))?.key).toBe("abc");
+    expect(parseStatsLine("garbage")).toBeNull();
+  });
+
+  test("parses a stats row", () => {
+    const parsed = parseStatsLine(
+      JSON.stringify({
+        ID: "3f2a1b",
+        Name: "api",
+        CPUPerc: "2.41%",
+        MemUsage: "120.4MiB / 7.4GiB",
+        MemPerc: "1.59%",
+        NetIO: "1.2MB / 340kB",
+        BlockIO: "0B / 0B",
+        PIDs: "12",
+      }),
+    );
+    expect(parsed?.key).toBe("api");
+    expect(parsed?.stats).toMatchObject({ cpuPercent: "2.41%", memoryUsage: "120.4MiB / 7.4GiB", pids: "12" });
+  });
+
+  test("running containers sort first, then by name", () => {
+    const base = {
+      image: "alpine",
+      state: "exited",
+      status: "",
+      ports: "",
+      createdAt: "",
+      running: false,
+      paused: false,
+    };
+    const sorted = sortContainers([
+      { ...base, id: "1", name: "zebra", state: "running", running: true },
+      { ...base, id: "2", name: "alpha" },
+      { ...base, id: "3", name: "beta", state: "running", running: true },
+    ]);
+    expect(sorted.map((entry) => entry.name)).toEqual(["beta", "zebra", "alpha"]);
+  });
+
+  test("state labels and error text stay short and readable", () => {
+    const base = {
+      id: "1",
+      name: "api",
+      image: "alpine",
+      status: "",
+      ports: "",
+      createdAt: "",
+      running: false,
+      paused: false,
+    };
+    expect(containerStateLabel({ ...base, state: "paused", paused: true })).toBe("paused");
+    expect(containerStateLabel({ ...base, state: "exited" })).toBe("exited");
+    expect(containerStateLabel({ ...base, state: "" })).toBe("unknown");
+    expect(friendlyError("\nCannot connect to the Docker daemon at unix:///var/run/docker.sock\nsee 'docker ps'")).toBe(
+      "Cannot connect to the Docker daemon at unix:///var/run/docker.sock",
+    );
+    expect(friendlyError("", "fallback")).toBe("fallback");
   });
 });
