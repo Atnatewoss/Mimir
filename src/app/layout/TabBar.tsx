@@ -1,4 +1,5 @@
 import { useTerminalDimensions } from "@opentui/react";
+import logoSource from "../../../docs/images/logo-badge.png" with { type: "file" };
 import { theme } from "../theme";
 import { TOP_TABS, topTabFor, type TabId, type TopTabId } from "../../types/tab";
 
@@ -29,8 +30,8 @@ export function TabBar({ activeTab, onSelect, attention, project }: TabBarProps)
 
   return (
     <box flexDirection="column" flexShrink={0}>
-      <box flexDirection="row" height={1} paddingLeft={1} paddingRight={1} alignItems="center">
-        <text fg={theme.accent}>»</text>
+      <box flexDirection="row" height={2} paddingLeft={1} paddingRight={1} alignItems="center">
+        <image source={logoSource} width={3} height={2} fit="fit" />
         <text fg={theme.fgStrong}> mimir</text>
         <box width={2} />
         {TOP_TABS.map((tab, index) => {
