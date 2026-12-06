@@ -177,15 +177,17 @@ export type PrefixResult =
   | { kind: "pending" }
   | { kind: "command"; command: PrefixCommand }
   | { kind: "unknown" }
+  | { kind: "literal" }
   | { kind: "not-pending" };
 
 /**
- * Neovim-style prefix state machine.
+ * tmux-style prefix state machine.
  *
- * Ctrl+W is both a prefix and a normal shell binding (kill-word in zsh), so the
- * prefix chord is swallowed on its own. While pending, unknown keys are handed
- * back to the caller, which forwards them to the focused shell rather than
- * dropping user input.
+ * The prefix chord is swallowed on its own so Mimir can read what follows.
+ * Pressing it twice is the escape hatch: the second press is a literal prefix
+ * for the program in the pane, which is how Neovim still gets its own prefix
+ * (Ctrl+W for window commands) when someone configures that chord. Any other
+ * unknown key is handed back to the caller for the same reason.
  */
 export class PrefixController {
   private readonly chord: Chord | null;
@@ -225,6 +227,8 @@ export class PrefixController {
   press(key: KeyEvent): PrefixResult {
     if (!this.pending) return { kind: "not-pending" };
     this.reset();
+
+    if (this.isPrefix(key)) return { kind: "literal" };
 
     const name = keyName(key);
     if (name === "escape") return { kind: "command", command: "cancel" };

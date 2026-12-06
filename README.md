@@ -40,7 +40,8 @@ Workbench is the one place for project work. It is the terminal tab: real
 shells, tabs and split panes, with `nvim` available directly from the shell for
 editing. There is no separate Editor tab to navigate to; run `nvim`, `nvim .`,
 or `nvim path/to/file` in any pane and it opens in that pane. `Alt+1` returns to
-Workbench, and the terminal prefix keys still apply while Neovim is open.
+Workbench, and prefix commands work while Neovim is open. The prefix is `Ctrl+G`
+so Neovim keeps `Ctrl+W` for its own window commands.
 
 ## Browser
 
@@ -272,26 +273,33 @@ Tabs are navigation, sessions are shells. Switching tabs never stops a shell.
 | `Alt+S` | Session switcher |
 | `Alt+Q` | Quit Mimir |
 | `Alt+T` | Cycle through all installed themes |
-| `?` | Shortcuts overlay (outside the shell; inside use `Ctrl+W ?`) |
+| `?` | Shortcuts overlay (outside the shell; inside use `Ctrl+G ?`) |
 | `Esc` | Close an overlay or leave an input field |
 
-`Ctrl+W` is a prefix, so it is never passed to the shell as kill-word:
+The prefix is `Ctrl+G`. It is held back from the program while Mimir waits for
+the key that follows, which is why it is not `Ctrl+W`: that is Neovim's window
+prefix, and `Ctrl+A`/`Ctrl+B` belong to screen, tmux and readline. Those keys
+reach your shell and Neovim untouched.
 
 | Keys | Action |
 | --- | --- |
-| `Ctrl+W S` / `Ctrl+W V` | Split horizontally / vertically |
-| `Ctrl+W H J K L` | Focus pane left / down / up / right |
-| `Ctrl+W Shift+H J K L` | Resize the active pane |
-| `Ctrl+W [ / ]` | Scroll history by a page (the wheel works too) |
-| `Ctrl+W g` / `Ctrl+W Shift+G` | Oldest / newest line |
-| `Ctrl+W N` / `Ctrl+W P` | Next / previous session |
-| `Ctrl+W W` | Session switcher |
-| `Ctrl+W R` | Rename session |
-| `Ctrl+W Q` | Close pane |
-| `Ctrl+W ?` | Shortcuts overlay |
+| `Ctrl+G S` / `Ctrl+G V` | Split horizontally / vertically |
+| `Ctrl+G H J K L` | Focus pane left / down / up / right |
+| `Ctrl+G Shift+H J K L` | Resize the active pane |
+| `Ctrl+G [ / ]` | Scroll history by a page (the wheel works too) |
+| `Ctrl+G g` / `Ctrl+G Shift+G` | Oldest / newest line |
+| `Ctrl+G N` / `Ctrl+G P` | Next / previous session |
+| `Ctrl+G W` | Session switcher |
+| `Ctrl+G R` | Rename session |
+| `Ctrl+G Q` | Close pane |
+| `Ctrl+G ?` | Shortcuts overlay |
+| `Ctrl+G Ctrl+G` | Send the prefix key itself to the program |
 
-Anything unknown after the prefix is forwarded to the shell instead of being
-dropped. The prefix times out after 1.5 s.
+Anything unknown after the prefix is forwarded to the program instead of being
+dropped, and the prefix times out after 1.5 s. Pressing it twice passes the
+chord through, so a program that expects the prefix still gets it — with
+Neovim, `Ctrl+W Ctrl+W s` splits a window even if you set
+`"terminal.prefix": "ctrl+w"` yourself.
 
 ### Inside modules
 
@@ -321,7 +329,7 @@ files keep working.
   "terminal": {
     "shell": "auto",
     "args": ["-l"],
-    "prefix": "ctrl+w",
+    "prefix": "ctrl+g",
     "scrollbackBytes": 1000000,
     "confirmOnActiveWork": true
   },

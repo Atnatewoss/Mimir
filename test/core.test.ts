@@ -58,6 +58,19 @@ describe("prefix", () => {
     expect(prefix.press(key("z"))).toEqual({ kind: "unknown" });
     expect(prefix.pending).toBe(false);
   });
+
+  test("passes a doubled prefix through to the program", () => {
+    const prefix = new PrefixController("ctrl+w");
+    prefix.begin();
+    expect(prefix.press(key("w", { ctrl: true }))).toEqual({ kind: "literal" });
+    expect(prefix.pending).toBe(false);
+  });
+
+  test("defaults to a chord Neovim does not use for windows", () => {
+    expect(DEFAULT_CONFIG.terminal.prefix).toBe("ctrl+g");
+    const prefix = new PrefixController(DEFAULT_CONFIG.terminal.prefix);
+    expect(prefix.isPrefix(key("w", { ctrl: true }))).toBe(false);
+  });
 });
 
 describe("config", () => {
@@ -145,10 +158,15 @@ describe("config", () => {
     expect(normalizeConfig({ ui: { theme: 42 } }).ui.theme).toBe("dark");
   });
 
+  test("upgrades the old Ctrl+W prefix but keeps a chosen one", () => {
+    expect(normalizeConfig({ terminal: { prefix: "ctrl+w" } }).terminal.prefix).toBe(DEFAULT_CONFIG.terminal.prefix);
+    expect(normalizeConfig({ terminal: { prefix: "alt+a" } }).terminal.prefix).toBe("alt+a");
+  });
+
   test("reports collisions with the prefix", () => {
     const config = {
       ...DEFAULT_CONFIG,
-      keyboard: { ...DEFAULT_CONFIG.keyboard, newSession: "ctrl+w" },
+      keyboard: { ...DEFAULT_CONFIG.keyboard, newSession: DEFAULT_CONFIG.terminal.prefix },
     };
     expect(configIssues(config).some((issue) => issue.includes("prefix"))).toBe(true);
   });

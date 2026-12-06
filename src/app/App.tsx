@@ -718,8 +718,8 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         return;
       }
 
-      // Terminal prefix (Neovim-style). Consumed deliberately so Ctrl+W never
-      // reaches the shell as kill-word.
+      // Workbench prefix (tmux-style). Consumed deliberately so the chord never
+      // reaches the shell on its own; pressing it twice passes it through.
       if (activeTab === "terminal") {
         if (prefixPendingRef.current) {
           key.stopPropagation();
@@ -728,7 +728,8 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           const result = prefix.press(key);
           if (result.kind === "command") {
             runPrefixCommand(result.command);
-          } else if (result.kind === "unknown") {
+          } else if (result.kind === "unknown" || result.kind === "literal") {
+            // A second prefix press belongs to the program (Neovim's own Ctrl+W).
             const paneId = workspace.getSnapshot().activePaneId;
             if (paneId) paneHandles.current.get(paneId)?.sendKey(key);
           }

@@ -12,7 +12,11 @@ export interface TerminalConfig {
   shell: string;
   /** Arguments passed to the shell. */
   args: string[];
-  /** Chord that enters terminal prefix mode ("ctrl+w" by default). */
+  /**
+   * Chord that enters Workbench prefix mode ("ctrl+g" by default). Deliberately
+   * not Ctrl+W, which Neovim uses for window commands; pressing the prefix twice
+   * still sends it to the program.
+   */
   prefix: string;
   /** Emulator scrollback budget per pane, in bytes. */
   scrollbackBytes: number;
@@ -83,7 +87,7 @@ export const DEFAULT_CONFIG: MimirConfig = {
   terminal: {
     shell: "auto",
     args: ["-l"],
-    prefix: "ctrl+w",
+    prefix: "ctrl+g",
     scrollbackBytes: 1_000_000,
     confirmOnActiveWork: true,
   },
@@ -182,6 +186,14 @@ const OLD_DEFAULT_BOOKMARKS = [
   "https://www.reddit.com",
 ];
 
+/**
+ * The first default was Ctrl+W, which swallows Neovim's window prefix. Configs
+ * that still carry that default move to the new one; anything else is kept.
+ */
+function migratePrefix(prefix: string): string {
+  return prefix === "ctrl+w" ? DEFAULT_CONFIG.terminal.prefix : prefix;
+}
+
 /** Upgrade an untouched old default list without disturbing a curated one. */
 function migrateDefaultBookmarks(list: BrowserBookmark[]): BrowserBookmark[] {
   if (list.length !== OLD_DEFAULT_BOOKMARKS.length) return list;
@@ -217,7 +229,7 @@ export function normalizeConfig(raw: unknown): MimirConfig {
     terminal: {
       shell: str(terminal.shell, defaults.terminal.shell),
       args: strList(terminal.args, defaults.terminal.args).filter((arg) => arg.length > 0),
-      prefix: str(terminal.prefix, defaults.terminal.prefix).toLowerCase(),
+      prefix: migratePrefix(str(terminal.prefix, defaults.terminal.prefix).toLowerCase()),
       scrollbackBytes: num(terminal.scrollbackBytes, defaults.terminal.scrollbackBytes, 0, 64 * 1024 * 1024),
       confirmOnActiveWork: bool(terminal.confirmOnActiveWork, defaults.terminal.confirmOnActiveWork),
     },

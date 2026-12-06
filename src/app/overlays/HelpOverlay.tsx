@@ -35,6 +35,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys={`${prefix} W`} label="session switcher" />
       <HintRow keys={`${prefix} R`} label="rename session" />
       <HintRow keys={`${prefix} Q`} label="close pane" />
+      <HintRow keys={`${prefix} ${prefix}`} label="send the prefix key itself to the program" />
       <HintRow keys="exit" label="close the shell's pane" />
       <HintRow keys="nvim ." label="edit the current project" />
       <HintRow keys={`${prefix} ?`} label="this overlay" />
@@ -60,6 +61,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <text fg={theme.fgStrong}>Files</text>
       <HintRow keys="j k · Enter" label="select · open folder or file" />
       <HintRow keys="h H R · Space m" label="parent/home/root · play/sound" />
+      <text fg={theme.dim}>Neovim keeps Ctrl+W for windows; the Workbench prefix is {prefix}.</text>
       <text fg={theme.dim}>? works outside the shell; inside a shell use {prefix} ?</text>
       <text fg={theme.dim}>Esc closes overlays, never your shell.</text>
     </OverlayFrame>
