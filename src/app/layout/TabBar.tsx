@@ -14,16 +14,31 @@ export interface TabBarProps {
   onSelect: (tab: TopTabId) => void;
   /** Tabs with unseen work; shown as a dot so attention is visible anywhere. */
   attention?: Partial<Record<TopTabId, boolean>>;
-  /** Current Project, shown quietly on the right; it is context, not a tab. */
+  /** Current project, shown quietly on the right; it is context, not a tab. */
   project?: TabBarProject | null;
+  /** Whether the daily note panel is currently open. */
+  stickyNoteOpen: boolean;
+  onToggleStickyNote: () => void;
+  /** Whether the focus timer panel is currently open. */
+  focusTimerOpen: boolean;
+  onToggleFocusTimer: () => void;
 }
 
 /**
- * Top-level navigation: one flat row, ordered by use. System owns the only
- * rail; Settings is not a permanent destination and appears here only while it
- * is open, so the row does not grow with configuration.
+ * Top-level navigation: one flat row. The right edge carries two small toggle
+ * buttons: "n" (daily note) and "t" (focus timer). They highlight when the
+ * respective panel is open.
  */
-export function TabBar({ activeTab, onSelect, attention, project }: TabBarProps) {
+export function TabBar({
+  activeTab,
+  onSelect,
+  attention,
+  project,
+  stickyNoteOpen,
+  onToggleStickyNote,
+  focusTimerOpen,
+  onToggleFocusTimer,
+}: TabBarProps) {
   const { width } = useTerminalDimensions();
   const numbered = width < 100;
   const activeTop = topTabFor(activeTab);
@@ -54,9 +69,10 @@ export function TabBar({ activeTab, onSelect, attention, project }: TabBarProps)
           );
         })}
         <box flexGrow={1} />
+
         {activeTab === "settings" ? (
           <text fg={theme.accent}>⚙ settings</text>
-        ) : project ? (
+        ) : project && !numbered ? (
           <text fg={theme.dim}>
             <span fg={theme.dim}>⑂ </span>
             {project.name}
@@ -64,6 +80,34 @@ export function TabBar({ activeTab, onSelect, attention, project }: TabBarProps)
             {project.dirty ? <span fg={theme.danger}> ●</span> : null}
           </text>
         ) : null}
+
+        <box width={1} />
+
+        {/* daily note toggle */}
+        <box
+          paddingLeft={1}
+          paddingRight={1}
+          backgroundColor={stickyNoteOpen ? theme.surface : undefined}
+          onMouseDown={(event) => {
+            event.stopPropagation();
+            onToggleStickyNote();
+          }}
+        >
+          <text fg={stickyNoteOpen ? theme.accent : theme.muted}>n</text>
+        </box>
+
+        {/* focus timer toggle */}
+        <box
+          paddingLeft={1}
+          paddingRight={1}
+          backgroundColor={focusTimerOpen ? theme.surface : undefined}
+          onMouseDown={(event) => {
+            event.stopPropagation();
+            onToggleFocusTimer();
+          }}
+        >
+          <text fg={focusTimerOpen ? theme.accent : theme.muted}>t</text>
+        </box>
       </box>
       <text fg={theme.border}>{"─".repeat(Math.max(1, width))}</text>
     </box>
