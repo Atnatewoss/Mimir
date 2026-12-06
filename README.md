@@ -32,6 +32,7 @@ with its own in-process engine, and Firefox is always opt-in.
 | --- | --- |
 | System | `/proc`, `/sys`, `statfs`: health, device, load, top tasks, disks, weather |
 | Processes | Read-only task table with live CPU shares, sorting and filtering |
+| Containers | Docker control room: state, CPU/memory, logs, start/stop/pause/restart/remove, exec |
 | Network | Interfaces, addresses, route, DNS, live throughput |
 | Settings | In-app config editor with validation |
 | Workbench | Real PTYs: splits, sessions, scrollback, Neovim |
@@ -44,7 +45,7 @@ with its own in-process engine, and Firefox is always opt-in.
 
 Deeper notes live in [docs/](docs/): [architecture](docs/architecture.md) ·
 [navigation and keys](docs/navigation.md) · [configuration](docs/configuration.md) ·
-[system](docs/system.md) · [notes](docs/notes.md) · [browser](docs/browser.md) ·
+[system](docs/system.md) · [containers](docs/containers.md) · [notes](docs/notes.md) · [browser](docs/browser.md) ·
 [files](docs/files.md) · [movies](docs/movies.md) · [repos](docs/repos.md) ·
 [profile](docs/profile.md) · [themes](docs/themes.md).
 
@@ -119,6 +120,8 @@ Bug reports, focused patches and new sections are welcome. Start with
   view remains the selectable text path.
 - Inline PDF rendering and audio playback in Files.
 - An internet speed/latency test; Network reports live interface counters.
+- Container images, volumes, networks, Compose projects and builds. Containers
+  covers the inspect-and-poke loop and leaves declarations to `docker compose`.
 - Remote Profile sync or credential storage; authentication stays with each
   service.
 

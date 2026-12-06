@@ -74,6 +74,8 @@ Nothing polls in the background:
   every three seconds.
 - Processes samples every two seconds only while visible and needs two samples
   before CPU shares are meaningful.
+- Containers lists containers and samples `docker stats` every four seconds
+  while visible; logs follow the selection every three seconds.
 - Network samples once a second only while visible.
 - Weather is fetched while System is visible, cached for ten minutes.
 - Browser starts its engine lazily and pumps page timers only while visible.

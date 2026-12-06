@@ -15,8 +15,8 @@ group.
 | `Esc` | Close an overlay or leave a field |
 
 Clicking a rail row works too. Sections added after the ninth (Processes,
-Settings) have no `Alt` chord on purpose; use the rail, `Ctrl+Tab` or the
-palette.
+Containers, Settings) have no `Alt` chord on purpose; use the rail, `Ctrl+Tab`
+or the palette.
 
 ## Workbench
 
@@ -80,6 +80,20 @@ dropped, and the prefix times out after 1.5 s.
 | `r` | Sample again |
 
 The table is read-only. Mimir never sends signals; use the shell for that.
+
+### Containers
+
+| Keys | Action |
+| --- | --- |
+| `j` / `k` | Move |
+| `a` | All containers / running only |
+| `s` | Start or stop the selected container |
+| `p` | Pause or resume |
+| `R` | Restart |
+| `x` | Remove a stopped container (asks first) |
+| `e` | Open a shell inside the container |
+| `/` | Filter |
+| `r` | Refresh |
 
 ### Settings
 
