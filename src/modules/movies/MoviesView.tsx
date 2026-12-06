@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { homedir } from "node:os";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
+import { TerminalPane } from "../terminal/TerminalPane";
+import { TerminalSession } from "../terminal/TerminalSession";
 import {
   MOVIE_COLLECTIONS,
   missingMovieTools,
@@ -16,12 +18,18 @@ import {
 
 type Focus = "query" | "season" | "episodes" | null;
 
+interface MoviePlayer {
+  session: TerminalSession;
+  title: string;
+}
+
 /**
  * Integration: flix-cli is the search/scrape tool, fzf is its picker and mpv is
- * the player. Mimir gives the tool a real terminal pane and stays out of the
- * playback path, so the normal flix-cli flow remains intact.
+ * the player. The picker runs in this section's own terminal, not in the
+ * Workbench, so a movie search never moves the user out of Movies or reuses a
+ * shell pane. mpv still owns playback in its own window.
  */
-export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal }: ModuleProps) {
+export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
   const { width, height } = useTerminalDimensions();
   const [query, setQuery] = useState("");
   const [series, setSeries] = useState(false);
@@ -32,6 +40,8 @@ export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal
   const [pickIndex, setPickIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [deps, setDeps] = useState<MovieDependencyStatus>(() => moviesDependencies());
+  const [player, setPlayer] = useState<MoviePlayer | null>(null);
+  const playerRef = useRef<MoviePlayer | null>(null);
   const queryRef = useRef<InputRenderable | null>(null);
   const seasonRef = useRef<InputRenderable | null>(null);
   const episodesRef = useRef<InputRenderable | null>(null);
@@ -58,7 +68,11 @@ export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal
   }, [episodes, previewSeries, previewTarget, season]);
 
   useEffect(() => {
-    if (active) {
+    playerRef.current = player;
+  }, [player]);
+
+  useEffect(() => {
+    if (active && !player) {
       setDeps(moviesDependencies());
       changeFocus("query");
       return;
@@ -67,7 +81,39 @@ export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal
     queryRef.current?.blur();
     seasonRef.current?.blur();
     episodesRef.current?.blur();
-  }, [active, changeFocus]);
+  }, [active, changeFocus, player]);
+
+  // flix-cli owns a real PTY. Disposing it on unmount is what keeps a hidden
+  // movie search from outliving the section.
+  useEffect(
+    () => () => {
+      playerRef.current?.session.dispose();
+      playerRef.current = null;
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!player) return;
+    const stop = player.session.onExit(() => {
+      // A manual close already cleared the player; do not report it twice.
+      if (playerRef.current?.session !== player.session) return;
+      playerRef.current = null;
+      player.session.dispose();
+      setPlayer(null);
+      onNotice("flix-cli closed · back to Movies");
+    });
+    return stop;
+  }, [onNotice, player]);
+
+  const stopPlayer = useCallback(() => {
+    const current = playerRef.current;
+    if (!current) return;
+    playerRef.current = null;
+    current.session.dispose();
+    setPlayer(null);
+    onNotice("flix-cli closed · back to Movies");
+  }, [onNotice]);
 
   useEffect(() => {
     if (!active || focus === null) return;
@@ -141,25 +187,23 @@ export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal
       }
 
       const flixCli = Bun.which("flix-cli") ?? "flix-cli";
-      const pane = workspace.openCommand(flixCli, plan.args, {
+      const session = new TerminalSession({
+        id: `movies-${Date.now().toString(36)}`,
+        shell: flixCli,
+        args: plan.args,
         cwd: homedir(),
-        title: `Movies · ${target}`.slice(0, 60),
-        splitAxis: "row",
+        cols: Math.max(40, width - 8),
+        rows: Math.max(12, height - 8),
       });
-      if (!pane) {
-        const message = "Could not open a terminal for flix-cli.";
-        setError(message);
-        onNotice(message);
-        return;
-      }
-
+      const next: MoviePlayer = { session, title: target };
+      playerRef.current = next;
+      setPlayer(next);
       setError(null);
       changeFocus(null);
       queryRef.current?.blur();
-      onOpenTerminal();
-      onNotice(`Starting flix-cli for ${target}`);
+      onNotice(`Searching for ${target} inside Movies`);
     },
-    [changeFocus, currentPick, episodes, onNotice, onOpenTerminal, query, season, series, workspace],
+    [changeFocus, currentPick, episodes, height, onNotice, query, season, series, width],
   );
 
   const cycleFocus = useCallback(
@@ -177,6 +221,16 @@ export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
     const stop = () => key.stopPropagation();
+
+    if (playerRef.current) {
+      // The picker owns the keyboard. Ctrl+Alt+X is the escape hatch when fzf
+      // is waiting on something and Esc only backs out of its menu.
+      if (key.ctrl && key.meta && name === "x") {
+        stop();
+        stopPlayer();
+      }
+      return;
+    }
 
     if (focusRef.current !== null) {
       if (name === "escape") {
@@ -226,6 +280,48 @@ export function MoviesView({ active, workspace, onNotice, onHelp, onOpenTerminal
       launch();
     }
   });
+
+  if (player) {
+    return (
+      <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
+        <box flexDirection="row" height={1} flexShrink={0}>
+          <text fg={theme.accent}>MIMIR CINEMA</text>
+          <text fg={theme.dim}> · flix-cli</text>
+          <box flexGrow={1} />
+          <text fg={theme.muted}>{clip(player.title, Math.max(12, width - 42))}</text>
+          <box width={2} />
+          <box onMouseDown={stopPlayer}>
+            <text fg={theme.dim}>× close</text>
+          </box>
+        </box>
+        <text fg={theme.muted} flexShrink={0}>
+          search and pick inside Movies · mpv opens its own window · Esc backs out of fzf
+        </text>
+        <box height={1} flexShrink={0} />
+        <box
+          flexGrow={1}
+          minHeight={1}
+          border
+          borderStyle="single"
+          borderColor={theme.borderActive}
+          backgroundColor={theme.bg}
+          paddingLeft={1}
+          paddingRight={1}
+        >
+          <TerminalPane
+            session={player.session}
+            active={active}
+            scrollbackBytes={config.terminal.scrollbackBytes}
+            onResize={() => {}}
+            onReady={() => () => {}}
+          />
+        </box>
+        <text fg={theme.dim} flexShrink={0}>
+          Ctrl+Alt+X closes the picker · closing it returns to Movies
+        </text>
+      </box>
+    );
+  }
 
   const shelfWidth = wide ? Math.max(38, Math.floor(width * 0.5)) : width - 4;
   const sideWidth = wide ? Math.max(30, width - shelfWidth - 8) : width - 4;

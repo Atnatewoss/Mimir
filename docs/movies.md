@@ -4,8 +4,11 @@ Movies is a launcher around the real flix-cli flow, not a catalogue or a player.
 
 1. Search a title, or start from the Modern, Classics and Television shelves.
 2. For a series, choose a season and an episode or range.
-3. `Enter` runs flix-cli in a terminal pane; its `fzf` picker chooses the
-   result and **mpv** plays the stream in its own window.
+3. `Enter` runs flix-cli in the Movies section's own terminal — the picker does
+   not move you to Workbench or occupy one of its panes. Its `fzf` picker chooses
+   the result and **mpv** plays the stream in its own window.
+4. The picker owns the keyboard while it runs. `Esc` backs out of its menus;
+   `Ctrl+Alt+X` (or the `× close` control) closes it and returns to Movies.
 
 ## Requirements
 
@@ -23,3 +26,5 @@ flix-cli's upstream README marks the project as discontinued in favour of luffy;
 Mimir keeps the integration because flix-cli is the tool this project targets.
 
 No other video engine is used, and the section never downloads media itself.
+The embedded terminal is a real PTY, disposed when flix-cli exits or the picker
+is closed, so a cancelled search cannot leave a hidden process behind.
