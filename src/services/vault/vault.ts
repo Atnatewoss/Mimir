@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { nodeExtraCaCerts } from "../process/env";
 
 /**
  * Bitwarden Vault, through the `bw` CLI.
@@ -151,7 +152,7 @@ async function run(
       stdin: "ignore",
       stdout: "pipe",
       stderr: "pipe",
-      env: { ...process.env, ...env },
+      env: { ...process.env, ...nodeExtraCaCerts(), ...env },
       signal,
     });
     const [stdout, stderr, exitCode] = await Promise.all([
