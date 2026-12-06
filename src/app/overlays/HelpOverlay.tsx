@@ -15,8 +15,9 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <text fg={theme.fgStrong}>Global</text>
       <HintRow keys={formatChord(keys.nextTab)} label="next tab" />
       <HintRow keys={formatChord(keys.prevTab)} label="previous tab" />
-      <HintRow keys="Alt+1 … Alt+9" label="go to section" />
-      <HintRow keys="click · Ctrl+Tab" label="rail section · next section" />
+      <HintRow keys="Alt+1 … Alt+9" label="go to top tab (Alt+1 is Machine)" />
+      <HintRow keys="[ / ]" label="previous / next machine section" />
+      <HintRow keys="click · Ctrl+Tab" label="top tab · next top tab" />
       <HintRow keys={formatChord(keys.newSession)} label="new session" />
       <HintRow keys={formatChord(keys.closeSession)} label="close session" />
       <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
@@ -68,8 +69,8 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys="j k · Enter" label="select · open folder or file" />
       <HintRow keys="h H R · Space m" label="parent/home/root · play/sound" />
       <text fg={theme.dim}>
-        Sections: System, Processes, Containers, Network, Settings, Workbench, Files, Repos, Browser, Notes, Movies,
-        Profile.
+        Top tabs: Machine (System, Processes, Containers, Network), Workbench, Files, Browser, Notes, Repos, Movies,
+        Profile, Settings.
       </text>
       <text fg={theme.dim}>Neovim keeps Ctrl+W for windows; the Workbench prefix is {prefix}.</text>
       <text fg={theme.dim}>? works outside the shell; inside a shell use {prefix} ?</text>

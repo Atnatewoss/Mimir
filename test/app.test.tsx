@@ -37,13 +37,16 @@ test.skipIf(!hasShell)(
     };
 
     try {
-      // The rail opens on System; Workbench is one section down.
-      const rail = await waitFor((frame) => frame.includes("System") && frame.includes("Workbench"));
+      // Machine is the default top tab; its rail lists only machine sections.
+      const rail = await waitFor((frame) => frame.includes("MACHINE") && frame.includes("Workbench"));
+      expect(rail).toContain("System");
       expect(rail).toContain("Network");
       expect(rail).toContain("Processes");
+      expect(rail).toContain("Containers");
+      expect(rail).not.toContain("Movies");
       expect(workspace.getSnapshot().paneCount).toBe(1);
 
-      await mockInput.pressKey("1", { meta: true });
+      await mockInput.pressKey("2", { meta: true });
       const shell = await waitFor((frame) => frame.includes("❯") || frame.includes("$"));
       expect(shell).toContain("Workbench");
 

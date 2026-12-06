@@ -16,9 +16,18 @@ import type { BrowserRequest } from "./modules/types";
 import { copyText } from "../services/clipboard/clipboard";
 import { saveConfig } from "../services/config/store";
 import { deleteLayout, loadLayouts, saveLayout, type NamedLayout } from "../services/state/layout-store";
-import { TABS, type TabId } from "../types/tab";
+import {
+  DEFAULT_TAB,
+  MACHINE_TABS,
+  TOP_TABS,
+  isMachineTab,
+  labelForTab,
+  type TabId,
+  type TopTabId,
+} from "../types/tab";
 import { StatusBar, type StatusHint } from "./layout/StatusBar";
-import { Sidebar } from "./layout/Sidebar";
+import { MachineRail } from "./layout/MachineRail";
+import { TabBar } from "./layout/TabBar";
 import { Workspace } from "./layout/Workspace";
 import { CommandPalette, type PaletteItem } from "./overlays/CommandPalette";
 import { ConfirmDialog } from "./overlays/ConfirmDialog";
@@ -76,7 +85,10 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const { width, height } = useTerminalDimensions();
   const snapshot = useSyncExternalStore(workspace.subscribe, workspace.getSnapshot, workspace.getSnapshot);
 
-  const [activeTab, setActiveTab] = useState<TabId>("system");
+  const [activeTab, setActiveTab] = useState<TabId>(DEFAULT_TAB);
+  // Remembered so Machine returns to the section you were reading, not always
+  // to the first one.
+  const [machineTab, setMachineTab] = useState<TabId>(DEFAULT_TAB);
   const [browserRequest, setBrowserRequest] = useState<BrowserRequest | null>(null);
   const browserRequestId = useRef(0);
   const [overlay, setOverlay] = useState<Overlay>({ kind: "none" });
@@ -132,9 +144,18 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   }, [config]);
 
   const selectTab = useCallback((tab: TabId) => {
+    if (isMachineTab(tab)) setMachineTab(tab);
     setActiveTab(tab);
     setOverlay({ kind: "none" });
   }, []);
+
+  const selectTopTab = useCallback(
+    (top: TopTabId) => {
+      setActiveTab(top === "machine" ? machineTab : top);
+      setOverlay({ kind: "none" });
+    },
+    [machineTab],
+  );
 
   const openBrowser = useCallback(
     (url: string) => {
@@ -149,14 +170,24 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
 
   const clearBrowserRequest = useCallback(() => setBrowserRequest(null), []);
 
-  const stepTab = useCallback((delta: number) => {
-    setActiveTab((current) => {
-      const index = TABS.findIndex((tab) => tab.id === current);
-      const next = TABS[(index + delta + TABS.length) % TABS.length];
-      return next?.id ?? current;
-    });
-    setOverlay({ kind: "none" });
-  }, []);
+  const stepTab = useCallback(
+    (delta: number) => {
+      const current = TOP_TABS.findIndex((tab) => tab.id === (isMachineTab(activeTab) ? "machine" : activeTab));
+      const next = TOP_TABS[(current + delta + TOP_TABS.length) % TOP_TABS.length];
+      if (next) selectTopTab(next.id);
+    },
+    [activeTab, selectTopTab],
+  );
+
+  // The rail has no Alt slots of its own; brackets move within it.
+  const stepMachine = useCallback(
+    (delta: number) => {
+      const current = MACHINE_TABS.findIndex((tab) => tab === activeTab);
+      const next = MACHINE_TABS[(current + delta + MACHINE_TABS.length) % MACHINE_TABS.length];
+      if (next) selectTab(next);
+    },
+    [activeTab, selectTab],
+  );
 
   // The terminal tab is where sessions are watched; while it is hidden every
   // session is unattended, so output raises a badge.
@@ -424,8 +455,8 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           stepTab(-1);
           break;
         case "tabSlot": {
-          const tab = TABS[slot ?? 0];
-          if (tab) selectTab(tab.id);
+          const tab = TOP_TABS[slot ?? 0];
+          if (tab) selectTopTab(tab.id);
           break;
         }
         case "newSession":
@@ -469,7 +500,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       openSwitcher,
       requestClosePane,
       requestQuit,
-      selectTab,
+      selectTopTab,
       showNotice,
       stepTab,
       toggleTheme,
@@ -480,12 +511,20 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   // --- command palette ------------------------------------------------------
 
   const paletteItems = useMemo<PaletteItem[]>(() => {
-    const items: PaletteItem[] = TABS.map((tab, index) => ({
+    const items: PaletteItem[] = TOP_TABS.map((tab, index) => ({
       id: `tab-${tab.id}`,
       label: `Go to ${tab.label}`,
-      hint: config.keyboard.tabSlots[index] ? formatChord(config.keyboard.tabSlots[index]!) : "rail",
-      run: () => selectTab(tab.id),
+      hint: config.keyboard.tabSlots[index] ? formatChord(config.keyboard.tabSlots[index]!) : "top bar",
+      run: () => selectTopTab(tab.id),
     }));
+    for (const id of MACHINE_TABS) {
+      items.push({
+        id: `machine-${id}`,
+        label: `Machine: ${labelForTab(id)}`,
+        hint: "rail · [ ]",
+        run: () => selectTab(id),
+      });
+    }
     items.push({
       id: "new-session",
       label: "New shell",
@@ -718,10 +757,16 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         return;
       }
 
+      // The machine rail has no Alt slots; brackets cycle its sections.
+      if (!key.ctrl && !key.meta && !key.option && isMachineTab(activeTab) && (name === "[" || name === "]")) {
+        key.stopPropagation();
+        stepMachine(name === "]" ? 1 : -1);
+        return;
+      }
+
       // Workbench prefix (tmux-style). Consumed deliberately so the chord never
       // reaches the shell on its own; pressing it twice passes it through.
-      if (activeTab === "terminal") {
-        if (prefixPendingRef.current) {
+      if (activeTab === "terminal") {        if (prefixPendingRef.current) {
           key.stopPropagation();
           clearPrefixTimer();
           setPrefixState(false);
@@ -795,6 +840,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       showNotice,
       runGlobal,
       runPrefixCommand,
+      stepMachine,
       switcherIndex,
       switchToSession,
       workspace,
@@ -806,7 +852,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   // --- rendering ----------------------------------------------------------
 
   const activeSession = snapshot.sessions.find((session) => session.active);
-  const tabLabel = TABS.find((tab) => tab.id === activeTab)?.label.toLowerCase() ?? activeTab;
+  const tabLabel = labelForTab(activeTab).toLowerCase();
   const moduleLabel: Record<string, string> = {
     browser: "tinybrowser · interactive viewport",
     files: "device files · media preview",
@@ -843,12 +889,13 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
 
   return (
     <box flexDirection="column" width="100%" height="100%" backgroundColor={theme.bg}>
+      <TabBar
+        activeTab={activeTab}
+        onSelect={selectTopTab}
+        attention={{ terminal: snapshot.sessions.some((session) => session.attention !== "none") }}
+      />
       <box flexDirection="row" flexGrow={1} minWidth={1}>
-        <Sidebar
-          activeTab={activeTab}
-          onSelect={selectTab}
-          attention={{ terminal: snapshot.sessions.some((session) => session.attention !== "none") }}
-        />
+        {isMachineTab(activeTab) ? <MachineRail activeTab={activeTab} onSelect={selectTab} /> : null}
         <Workspace
         activeTab={activeTab}
         workspace={workspace}

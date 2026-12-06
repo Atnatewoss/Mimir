@@ -1,6 +1,12 @@
 /**
- * Tabs are working areas (tools). They are stable and ordered; sessions live
- * inside them. A tab never owns a process — see `session.ts`.
+ * Sections are working areas (tools). Sessions live inside Workbench; a
+ * section never owns a process.
+ *
+ * Navigation has two levels:
+ *
+ * - `TOP_TABS` is the top bar. `machine` is a group: the left rail lists the
+ *   machine sections and the content pane shows the selected one.
+ * - `MACHINE_TABS` is that rail. Everything else is a plain top-level tab.
  */
 export type TabId =
   | "terminal"
@@ -16,48 +22,57 @@ export type TabId =
   | "profile"
   | "repos";
 
+export const MACHINE_TABS = ["system", "processes", "containers", "network"] as const;
+export type MachineTabId = (typeof MACHINE_TABS)[number];
+
+export type TopTabId = TabId | "machine";
+
 export interface TabDefinition {
   readonly id: TabId;
   readonly label: string;
 }
 
-export const TABS: readonly TabDefinition[] = [
+export interface TopTabDefinition {
+  readonly id: TopTabId;
+  readonly label: string;
+}
+
+/** Every section, for labels and lookups. Presentation lives in TOP_TABS. */
+export const SECTIONS: readonly TabDefinition[] = [
   { id: "terminal", label: "Workbench" },
+  { id: "files", label: "Files" },
+  { id: "repos", label: "Repos" },
   { id: "browser", label: "Browser" },
   { id: "notes", label: "Notes" },
-  { id: "system", label: "System" },
-  { id: "files", label: "Files" },
-  { id: "network", label: "Network" },
   { id: "movies", label: "Movies" },
   { id: "profile", label: "Profile" },
-  { id: "repos", label: "Repos" },
+  { id: "system", label: "System" },
   { id: "processes", label: "Processes" },
   { id: "containers", label: "Containers" },
+  { id: "network", label: "Network" },
+  { id: "settings", label: "Settings" },
+];
+
+/**
+ * Top bar order is by use: machine state first because it is the default view,
+ * then the workbench and the places used most often. The machine sections are
+ * not separate tabs; they live under `Machine` in the rail.
+ */
+export const TOP_TABS: readonly TopTabDefinition[] = [
+  { id: "machine", label: "Machine" },
+  { id: "terminal", label: "Workbench" },
+  { id: "files", label: "Files" },
+  { id: "browser", label: "Browser" },
+  { id: "notes", label: "Notes" },
+  { id: "repos", label: "Repos" },
+  { id: "movies", label: "Movies" },
+  { id: "profile", label: "Profile" },
   { id: "settings", label: "Settings" },
 ];
 
 export const DEFAULT_TAB: TabId = "system";
 
-/**
- * Rail order, grouped the way the sections are used. This is presentation only:
- * `TABS` still defines the Alt+1…9 slot order, so existing shortcuts keep
- * pointing at the same sections.
- */
-export interface TabGroup {
-  readonly label: string;
-  readonly tabs: readonly TabId[];
-}
-
-export const TAB_GROUPS: readonly TabGroup[] = [
-  { label: "Machine", tabs: ["system", "processes", "containers", "network", "settings"] },
-  { label: "Work", tabs: ["terminal", "files", "repos"] },
-  { label: "Read", tabs: ["browser", "notes"] },
-  { label: "Media", tabs: ["movies"] },
-  { label: "You", tabs: ["profile"] },
-];
-
-/** The rail glyph for a section; keeps a narrow terminal readable. */
-export const TAB_GLYPHS: Record<TabId, string> = {
+export const TAB_GLYPHS: Partial<Record<TabId, string>> = {
   system: "▦",
   processes: "≣",
   containers: "⬢",
@@ -72,11 +87,19 @@ export const TAB_GLYPHS: Record<TabId, string> = {
   profile: "◉",
 };
 
-export function tabByIndex(index: number): TabDefinition | undefined {
-  return TABS[index];
+export function isMachineTab(tab: TabId): tab is MachineTabId {
+  return (MACHINE_TABS as readonly TabId[]).includes(tab);
+}
+
+export function topTabFor(tab: TabId): TopTabId {
+  return isMachineTab(tab) ? "machine" : tab;
+}
+
+export function labelForTab(tab: TabId): string {
+  return SECTIONS.find((section) => section.id === tab)?.label ?? tab;
 }
 
 export function tabIndex(id: TabId): number {
-  const index = TABS.findIndex((tab) => tab.id === id);
+  const index = SECTIONS.findIndex((tab) => tab.id === id);
   return index < 0 ? 0 : index;
 }

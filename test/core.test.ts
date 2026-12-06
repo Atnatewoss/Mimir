@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { KeyEvent } from "@opentui/core";
 import { DEFAULT_CONFIG, normalizeConfig } from "../src/core/config";
-import { TABS } from "../src/types/tab";
+import { TOP_TABS } from "../src/types/tab";
 import { configIssues } from "../src/core/config-check";
 import { Keymap, parseChord, PrefixController } from "../src/core/keyboard-manager";
 import { isWorkspaceState } from "../src/modules/terminal/terminal-manager";
@@ -162,7 +162,7 @@ describe("config", () => {
       "alt+minus",
       "alt+plus",
     ];
-    expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual(TABS.map((_, index) => saved[index]!));
+    expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual(TOP_TABS.map((_, index) => saved[index]!));
   });
 
   test("upgrades the previous default bookmarks but keeps a curated list", () => {
