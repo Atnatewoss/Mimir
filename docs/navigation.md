@@ -54,6 +54,10 @@ for the key that follows.
 | `Ctrl+G W` / `Ctrl+G R` / `Ctrl+G Q` | Switcher / rename / close pane |
 | `Ctrl+G Ctrl+G` | Send the prefix key itself to the program |
 
+Selecting text with the mouse copies it as soon as the drag ends, and a right
+click copies the current selection, so `Alt+C` is only needed for a selection
+made without the mouse.
+
 Pressing the prefix twice passes the chord through. That matters for Neovim: it
 uses `Ctrl+W` for window commands, so with a `ctrl+w` prefix `Ctrl+W Ctrl+W s`
 still splits a window. The default avoids the question entirely.

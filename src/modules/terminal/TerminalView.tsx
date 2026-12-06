@@ -57,7 +57,14 @@ interface PaneTreeProps {
   registerPane: (paneId: string, handle: TerminalPaneHandle) => () => void;
 }
 
-function PaneTree({ node, workspace, activePaneId, showBorders, scrollbackBytes, registerPane }: PaneTreeProps) {
+function PaneTree({
+  node,
+  workspace,
+  activePaneId,
+  showBorders,
+  scrollbackBytes,
+  registerPane,
+}: PaneTreeProps) {
   if (node.kind === "pane") {
     const session = workspace.getSession(node.sessionId);
     if (!session) return <box flexGrow={1} />;
