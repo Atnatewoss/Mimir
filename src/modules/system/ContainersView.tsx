@@ -395,6 +395,7 @@ export function ContainersView({ active, config, workspace, onNotice, onHelp, on
             session={resources.session}
             active={active}
             scrollbackBytes={config.terminal.scrollbackBytes}
+            newSession={config.keyboard.newSession}
             onResize={() => {}}
             onReady={() => () => {}}
           />

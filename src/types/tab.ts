@@ -7,8 +7,9 @@
  * - `TOP_TABS` is the top bar, in the order the activities are used.
  * - `SYSTEM_TABS` are the machine views inside System. They share a small rail
  *   instead of taking seven slots in the top bar; no other section has one.
- * - Settings is deliberately absent from `TOP_TABS`: it is global configuration,
- *   reached with `Ctrl+,` and the command palette.
+ * - Settings and Identities are deliberately absent from `TOP_TABS`: Settings is
+ *   global configuration, reached with `Ctrl+,` and the palette; Identities is
+ *   an inventory you check occasionally, reached from the palette only.
  */
 export type TabId =
   | "terminal"
@@ -56,7 +57,8 @@ export const SECTIONS: readonly TabDefinition[] = [
 
 /**
  * Top bar order is by use: Terminal is where the work happens, System is the
- * ambient machine view, then the places used next. Settings is not here.
+ * ambient machine view, then the places used next. Settings and Identities are
+ * not here: both are palette destinations.
  */
 export const TOP_TABS: readonly TopTabDefinition[] = [
   { id: "terminal", label: "Terminal" },
@@ -65,7 +67,6 @@ export const TOP_TABS: readonly TopTabDefinition[] = [
   { id: "browser", label: "Browser" },
   { id: "notes", label: "Notes" },
   { id: "movies", label: "Movies" },
-  { id: "profile", label: "Identities" },
 ];
 
 export const DEFAULT_TAB: TabId = "terminal";

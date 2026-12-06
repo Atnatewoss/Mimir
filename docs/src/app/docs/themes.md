@@ -13,6 +13,8 @@ JSON file in `$XDG_CONFIG_HOME/mimir/themes/`.
 `monokai`, `everforest` and `ayu`.
 
 `Alt+T` cycles through everything loaded; `ui.theme` sets the one to start with.
+The palette lists every theme, and hovering a row paints it without saving it,
+so a palette that matches the terminal can be tried before Enter applies it.
 
 ## Writing a plugin
 

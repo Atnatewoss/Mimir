@@ -39,7 +39,7 @@ test.skipIf(!hasShell)(
     try {
       // Terminal is the default section, and the first shell owns the pane.
       const start = await waitFor(
-        (frame) => frame.includes("Identities") && (frame.includes("❯") || frame.includes("$")),
+        (frame) => frame.includes("Movies") && (frame.includes("❯") || frame.includes("$")),
       );
       expect(start).toContain("Terminal");
       expect(start).toContain("System");

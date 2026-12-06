@@ -62,6 +62,7 @@ const keys = [
   ["Alt+1 to Alt+6", "Go to a top tab, Terminal first"],
   ["[ / ]", "Next or previous System view"],
   ["Ctrl+Tab", "Cycle the top bar"],
+  ["Alt+N", "New session beside the current one"],
   ["Alt+P", "Command palette: actions, sections, identities, projects"],
   ["Ctrl+,", "Settings"],
   ["Alt+T", "Cycle themes"],

@@ -239,8 +239,8 @@ export class TerminalWorkspace {
   }
 
   /**
-   * Ctrl+N: a new shell, shown beside the current one. It starts in the current
-   * project when one is selected; existing shells keep their own directory.
+   * A new shell, shown beside the current one. It starts in the current project
+   * when one is selected; existing shells keep their own directory.
    */
   newSession(cwd?: string): PaneNode | null {
     return this.createSession({ cwd });

@@ -1,83 +1,167 @@
+import type { ScrollBoxRenderable } from "@opentui/core";
+import { useKeyboard } from "@opentui/react";
+import { useRef } from "react";
 import { formatChord, type MimirConfig } from "../../core/config";
+import { TOP_TABS } from "../../types/tab";
 import { theme } from "../theme";
 import { HintRow, OverlayFrame } from "./OverlayFrame";
 
 export interface HelpOverlayProps {
   config: MimirConfig;
+  /** Terminal height. The list scrolls when the sections do not fit. */
+  height: number;
 }
 
-export function HelpOverlay({ config }: HelpOverlayProps) {
+/**
+ * Keys are grouped the way the app is: global first, then each top tab in bar
+ * order, then the palette-only sections. The list is longer than most terminals,
+ * so it scrolls instead of clipping the last sections.
+ */
+export function HelpOverlay({ config, height }: HelpOverlayProps) {
   const keys = config.keyboard;
   const prefix = formatChord(config.terminal.prefix);
+  const scroll = useRef<ScrollBoxRenderable | null>(null);
+  // Border and padding take five rows; keep at least a few rows of list.
+  const rows = Math.max(6, height - 6);
+  const page = Math.max(2, rows - 2);
+
+  useKeyboard((key) => {
+    if (key.eventType === "release") return;
+    const name = key.name.toLowerCase();
+    const step =
+      name === "down" || name === "j"
+        ? 1
+        : name === "up" || name === "k"
+          ? -1
+          : name === "pagedown"
+            ? page
+            : name === "pageup"
+              ? -page
+              : 0;
+    if (!step) return;
+    key.stopPropagation();
+    scroll.current?.scrollBy(step);
+  });
 
   return (
-    <OverlayFrame title="keys">
-      <text fg={theme.fgStrong}>Global</text>
-      <HintRow keys={formatChord(keys.nextTab)} label="next tab" />
-      <HintRow keys={formatChord(keys.prevTab)} label="previous tab" />
-      <HintRow keys="Alt+1 … Alt+7" label="go to top tab (Alt+1 is Terminal)" />
-      <HintRow keys="[ / ]" label="previous / next System view" />
-      <HintRow keys="click · Ctrl+Tab" label="top tab · next top tab" />
-      <HintRow keys={formatChord(keys.newSession)} label="new session" />
-      <HintRow keys={formatChord(keys.closeSession)} label="close session" />
-      <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
-      <HintRow keys={formatChord(keys.commandPalette)} label="command palette (layouts, themes)" />
-      <HintRow keys={formatChord(keys.toggleTheme)} label="cycle themes" />
-      <HintRow keys={formatChord(keys.settings)} label="settings (outside the top bar)" />
-      <HintRow keys={formatChord(keys.copySelection)} label="copy selection" />
-      <HintRow keys={formatChord(keys.quit)} label="quit mimir" />
-      <box height={1} />
-      <text fg={theme.fgStrong}>Terminal ({prefix} prefix)</text>
-      <HintRow keys={`${prefix} S`} label="split horizontal" />
-      <HintRow keys={`${prefix} V`} label="split vertical" />
-      <HintRow keys={`${prefix} H J K L`} label="focus pane" />
-      <HintRow keys={`${prefix} Shift+H J K L`} label="resize pane" />
-      <HintRow keys={`${prefix} [ / ]`} label="scroll history" />
-      <HintRow keys={`${prefix} G / Shift+G`} label="oldest / newest" />
-      <HintRow keys={`${prefix} N / P`} label="next / previous session" />
-      <HintRow keys={`${prefix} W`} label="session switcher" />
-      <HintRow keys={`${prefix} R`} label="rename session" />
-      <HintRow keys={`${prefix} Q`} label="close pane" />
-      <HintRow keys={`${prefix} ${prefix}`} label="send the prefix key itself to the program" />
-      <HintRow keys="exit" label="close the shell's pane" />
-      <HintRow keys="nvim ." label="edit the current project" />
-      <HintRow keys={`${prefix} ?`} label="this overlay" />
-      <box height={1} />
-      <text fg={theme.fgStrong}>Modules</text>
-      <HintRow keys="/" label="filter or search (Notes, Browser, Files, Processes)" />
-      <HintRow keys="j k" label="move through a list" />
-      <HintRow keys="Enter" label="open the selection" />
-      <HintRow keys="n · e" label="new note · edit in place (Notes)" />
-      <HintRow keys="o · x" label="open in its app · open in $EDITOR (Notes)" />
-      <HintRow keys="Ctrl+S · Esc" label="save · close the editor (Notes, Settings)" />
-      <HintRow keys="l · p · n" label="weather location · processes · network (System)" />
-      <HintRow keys="s · /" label="sort · filter (Processes)" />
-      <HintRow keys="a · s · p · R" label="all/running · start/stop · pause · restart (Containers)" />
-      <HintRow keys="x · e" label="remove (asks first) · shell in a container (Containers)" />
-      <HintRow keys="l" label="lazydocker: images, volumes, networks, Compose (Containers)" />
-      <HintRow keys="r" label="refresh (System, Processes, Containers, Settings)" />
-      <HintRow keys="o · p · d · f" label="project: open · PRs · diff · fork page" />
-      <HintRow keys="y · c" label="project: copy path · clone URL" />
-      <HintRow keys="Esc" label="leave the input field" />
-      <box height={1} />
-      <text fg={theme.fgStrong}>Browser (tinybrowser)</text>
-      <HintRow keys="click · wheel · type" label="operate the page (f focuses keys)" />
-      <HintRow keys="Esc · u / · Ctrl+L" label="browser controls · address bar" />
-      <HintRow keys="h l · r · o" label="back / forward · reload · Firefox" />
-      <HintRow keys="t w · [ ] · 1…9" label="new / close · switch browser tabs" />
-      <HintRow keys="v · Shift+V" label="reader view · refresh viewport" />
-      <box height={1} />
-      <text fg={theme.fgStrong}>Files</text>
-      <HintRow keys="j k · Enter" label="select · open folder or file" />
-      <HintRow keys="h H R · Space m" label="parent/home/root · play/sound" />
-      <text fg={theme.dim}>
-        Top tabs: Terminal, System (Overview, Processes, Containers, Network), Files, Browser, Notes, Movies,
-        Identities. Settings is {formatChord(keys.settings)}.
-      </text>
-      <text fg={theme.dim}>Projects are selected from the palette; new shells start in the current one.</text>
-      <text fg={theme.dim}>Neovim keeps Ctrl+W for windows; the Terminal prefix is {prefix}.</text>
-      <text fg={theme.dim}>? works outside the shell; inside a shell use {prefix} ?</text>
-      <text fg={theme.dim}>Esc closes overlays, never your shell.</text>
+    <OverlayFrame title="keys" width={68}>
+      <scrollbox ref={scroll} height={rows} flexShrink={0} scrollY>
+        <text fg={theme.fgStrong}>Global</text>
+        <HintRow keys={formatChord(keys.nextTab)} label="next tab" />
+        <HintRow keys={formatChord(keys.prevTab)} label="previous tab" />
+        <HintRow keys={`Alt+1 … Alt+${TOP_TABS.length}`} label="go to top tab (Alt+1 is Terminal)" />
+        <HintRow keys="Ctrl+Tab · Ctrl+Shift+Tab" label="next / previous top tab" />
+        <HintRow keys={formatChord(keys.commandPalette)} label="palette: actions, sections, themes, identities" />
+        <HintRow keys={formatChord(keys.toggleTheme)} label="cycle themes" />
+        <HintRow keys={formatChord(keys.settings)} label="settings (outside the top bar)" />
+        <HintRow keys={formatChord(keys.newSession)} label="new session" />
+        <HintRow keys={formatChord(keys.closeSession)} label="close session" />
+        <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
+        <HintRow keys={formatChord(keys.copySelection)} label="copy selection" />
+        <HintRow keys={formatChord(keys.quit)} label="quit mimir" />
+        <HintRow keys="? · Esc" label="this help · close an overlay or leave a field" />
+        <HintRow keys="↑ ↓ · PgUp PgDn" label="scroll this list" />
+
+        <box height={1} />
+        <text fg={theme.fgStrong}>Terminal</text>
+        <HintRow keys={`${prefix} S / V`} label="split horizontal / vertical" />
+        <HintRow keys={`${prefix} H J K L`} label="focus pane" />
+        <HintRow keys={`${prefix} Shift+H J K L`} label="resize pane" />
+        <HintRow keys={`${prefix} [ / ]`} label="scroll history" />
+        <HintRow keys={`${prefix} G / Shift+G`} label="oldest / newest" />
+        <HintRow keys={`${prefix} N / P`} label="next / previous session" />
+        <HintRow keys={`${prefix} W`} label="session switcher" />
+        <HintRow keys={`${prefix} R`} label="rename session" />
+        <HintRow keys={`${prefix} Q`} label="close pane" />
+        <HintRow keys={`${prefix} ${prefix}`} label="send the prefix key itself to the program" />
+        <HintRow keys={`${prefix} ?`} label="this overlay" />
+        <HintRow keys="exit" label="close the shell's pane" />
+        <HintRow keys="nvim ." label="edit the current project" />
+
+        <box height={1} />
+        <text fg={theme.fgStrong}>System</text>
+        <HintRow keys="[ / ]" label="previous / next view" />
+        <HintRow keys="l" label="weather location" />
+        <HintRow keys="p · n" label="Processes · Network" />
+        <HintRow keys="r" label="refresh machine details and weather" />
+
+        <box height={1} />
+        <text fg={theme.fgStrong}>Processes</text>
+        <HintRow keys="j k · /" label="move · filter" />
+        <HintRow keys="s · r" label="cycle sort · sample again" />
+        <HintRow keys="g · Shift+G" label="first · last row" />
+
+        <box height={1} />
+        <text fg={theme.fgStrong}>Containers</text>
+        <HintRow keys="j k · /" label="move · filter" />
+        <HintRow keys="a · s" label="all/running · start or stop" />
+        <HintRow keys="p · R" label="pause or resume · restart" />
+        <HintRow keys="x · e" label="remove (asks first) · shell inside" />
+        <HintRow keys="l · r" label="lazydocker · refresh" />
+
+        <box height={1} />
+        <text fg={theme.fgStrong}>Files</text>
+        <HintRow keys="j k · Enter" label="move · open folder or file" />
+        <HintRow keys="h H R · l" label="parent · home · root · open" />
+        <HintRow keys="/ · r" label="filter · reload" />
+        <HintRow keys="o · ." label="open in its app · open in $EDITOR" />
+        <HintRow keys="Space · m" label="play/pause video · mute" />
+
+        <box height={1} />
+        <text fg={theme.fgStrong}>Browser</text>
+        <HintRow keys="click · wheel · f" label="operate the page (f focuses page keys)" />
+        <HintRow keys="Esc · u / · Ctrl+L" label="browser controls · address bar" />
+        <HintRow keys="h l · r · o" label="back / forward · reload · Firefox" />
+        <HintRow keys="t w · [ ] · 1…9" label="new / close tab · switch tabs" />
+        <HintRow keys="v · Shift+V" label="reader view · refresh viewport" />
+
+        <box height={1} />
+        <text fg={theme.fgStrong}>Notes</text>
+        <HintRow keys="j k · g G" label="move · first / last" />
+        <HintRow keys="Enter / e · n" label="edit in place · new note" />
+        <HintRow keys="o · x" label="open in its app · open in $EDITOR" />
+        <HintRow keys="Shift+J / Shift+K" label="scroll the preview" />
+        <HintRow keys="Ctrl+S · Esc" label="save · leave the editor" />
+        <HintRow keys="r" label="refresh the list" />
+
+        <box height={1} />
+        <text fg={theme.fgStrong}>Movies</text>
+        <HintRow keys="/ · s" label="search · series on / off" />
+        <HintRow keys="Tab · j k" label="collection · move through results" />
+        <HintRow keys="Enter" label="play in mpv" />
+        <HintRow keys="Ctrl+Alt+X" label="stop the player and picker" />
+        <HintRow keys="Esc" label="leave a search field" />
+
+        <box height={1} />
+        <text fg={theme.fgStrong}>Identities (Alt+P)</text>
+        <HintRow keys="n · e" label="new account · edit" />
+        <HintRow keys="f · d" label="favorite · delete" />
+        <HintRow keys="o · c" label="open URL or mail · copy handle" />
+        <HintRow keys="/ · Esc" label="filter · leave the field" />
+        <HintRow keys="Tab · 1 2 3" label="Accounts · AI Models · Settings" />
+        <HintRow keys="Ctrl+S" label="save an account form" />
+
+        <box height={1} />
+        <text fg={theme.fgStrong}>Settings (Ctrl+,)</text>
+        <HintRow keys="Ctrl+S" label="validate and save the config" />
+        <HintRow keys="r" label="reload the file from disk" />
+        <HintRow keys="Esc" label="leave the editor" />
+
+        <box height={1} />
+        <text fg={theme.fgStrong}>Vault (Alt+P)</text>
+        <HintRow keys="j k · /" label="move · filter" />
+        <HintRow keys="Enter · u · t" label="copy password · username · TOTP" />
+        <HintRow keys="l · r" label="lock · refresh" />
+        <HintRow keys="Esc" label="back to the list, then close" />
+
+        <box height={1} />
+        <text fg={theme.dim}>
+          Top tabs: Terminal, System (Overview, Processes, Containers, Network), Files, Browser, Notes, Movies.
+        </text>
+        <text fg={theme.dim}>Identities and Settings open from the palette; Vault and Projects are palette panels.</text>
+        <text fg={theme.dim}>? works outside the shell; inside a shell use {prefix} ?</text>
+        <text fg={theme.dim}>Esc closes overlays, never your shell.</text>
+      </scrollbox>
     </OverlayFrame>
   );
 }

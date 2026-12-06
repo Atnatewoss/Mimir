@@ -9,6 +9,7 @@ export interface TerminalViewProps {
   snapshot: TerminalSnapshot;
   scrollbackBytes: number;
   prefix: string;
+  newSession: string;
   hintVisible: boolean;
   focusEnabled: boolean;
   registerPane: (paneId: string, handle: TerminalPaneHandle) => () => void;
@@ -19,6 +20,7 @@ export function TerminalView({
   snapshot,
   scrollbackBytes,
   prefix,
+  newSession,
   hintVisible,
   focusEnabled,
   registerPane,
@@ -34,12 +36,13 @@ export function TerminalView({
           activePaneId={focusEnabled ? snapshot.activePaneId : null}
           showBorders={showBorders}
           scrollbackBytes={scrollbackBytes}
+          newSession={newSession}
           registerPane={registerPane}
         />
       ) : (
         <box flexGrow={1} flexDirection="column" alignItems="center" justifyContent="center" gap={1}>
           <text fg={theme.muted}>No sessions</text>
-          <text fg={theme.dim}>Ctrl+N starts a shell</text>
+          <text fg={theme.dim}>{formatChord(newSession)} starts a shell</text>
         </box>
       )}
 
@@ -54,6 +57,7 @@ interface PaneTreeProps {
   activePaneId: string | null;
   showBorders: boolean;
   scrollbackBytes: number;
+  newSession: string;
   registerPane: (paneId: string, handle: TerminalPaneHandle) => () => void;
 }
 
@@ -63,6 +67,7 @@ function PaneTree({
   activePaneId,
   showBorders,
   scrollbackBytes,
+  newSession,
   registerPane,
 }: PaneTreeProps) {
   if (node.kind === "pane") {
@@ -100,6 +105,7 @@ function PaneTree({
           session={session}
           active={active}
           scrollbackBytes={scrollbackBytes}
+          newSession={newSession}
           onResize={(cols, rows) => workspace.notePaneSize(cols, rows, node.paneId)}
           onReady={(handle) => registerPane(node.paneId, handle)}
         />
@@ -116,6 +122,7 @@ function PaneTree({
           activePaneId={activePaneId}
           showBorders={showBorders}
           scrollbackBytes={scrollbackBytes}
+          newSession={newSession}
           registerPane={registerPane}
         />
       </box>
@@ -126,6 +133,7 @@ function PaneTree({
           activePaneId={activePaneId}
           showBorders={showBorders}
           scrollbackBytes={scrollbackBytes}
+          newSession={newSession}
           registerPane={registerPane}
         />
       </box>

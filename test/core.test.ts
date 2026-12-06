@@ -39,6 +39,12 @@ describe("chords", () => {
     expect(keymap.resolve(key("p", { ctrl: true }))).toBeNull();
     expect(keymap.resolve(key(",", { ctrl: true }))?.action).toBe("settings");
   });
+
+  test("leaves Ctrl+N to the program and opens sessions with Alt+N", () => {
+    const keymap = new Keymap(DEFAULT_CONFIG.keyboard);
+    expect(keymap.resolve(key("n", { ctrl: true }))).toBeNull();
+    expect(keymap.resolve(key("n", { meta: true }))?.action).toBe("newSession");
+  });
 });
 
 describe("prefix", () => {
@@ -91,6 +97,11 @@ describe("config", () => {
     expect(config.ui.theme).toBe("dark");
   });
 
+  test("moves the old Ctrl+N session default to Alt+N", () => {
+    expect(normalizeConfig({ keyboard: { newSession: "ctrl+n" } }).keyboard.newSession).toBe("alt+n");
+    expect(normalizeConfig({ keyboard: { newSession: "ctrl+t" } }).keyboard.newSession).toBe("ctrl+t");
+  });
+
   test("adds default slots for tabs a saved config predates", () => {
     const config = normalizeConfig({ keyboard: { tabSlots: ["alt+1"] } });
     expect(config.keyboard.tabSlots).toEqual(TOP_TABS.map((_, index) => `alt+${index + 1}`));
@@ -101,12 +112,11 @@ describe("config", () => {
     expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual([
       ...saved,
       "alt+6",
-      "alt+7",
     ]);
   });
 
   test("keeps a full set of custom slots", () => {
-    const saved = ["meta+1", "meta+2", "meta+3", "meta+4", "meta+5", "meta+6", "meta+7"];
+    const saved = ["meta+1", "meta+2", "meta+3", "meta+4", "meta+5", "meta+6"];
     expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual(saved);
   });
 

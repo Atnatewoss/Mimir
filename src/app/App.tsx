@@ -124,6 +124,12 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const [hintVisible, setHintVisible] = useState(!config.ui.hintsDismissed);
   const [notice, setNotice] = useState<string | null>(warning ?? null);
   const [themeName, setThemeName] = useState<ThemeName>(config.ui.theme);
+  // The palette previews themes without saving them, so the applied id lives in
+  // a ref: a preview must be able to return to it after the saved theme changed.
+  const appliedTheme = useRef<string>(config.ui.theme);
+  appliedTheme.current = themeName;
+  // `theme` is mutated in place; previews need a render without a new theme name.
+  const [, setThemeTick] = useState(0);
   const [savedLayouts, setSavedLayouts] = useState<NamedLayout[]>(() => loadLayouts());
 
   const keymap = useMemo(() => new Keymap(config.keyboard), [config]);
@@ -468,6 +474,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
 
   const chooseTheme = useCallback((id: string) => {
     const applied = applyTheme(id);
+    appliedTheme.current = applied;
     setThemeName(applied);
     try {
       saveConfig({ ...config, ui: { ...config.ui, theme: applied } });
@@ -481,6 +488,20 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const toggleTheme = useCallback(() => {
     chooseTheme(nextTheme(themeName));
   }, [chooseTheme, themeName]);
+
+  /** Paint a theme for a hover preview, or the saved one when given null. */
+  const previewTheme = useCallback((id: string | null) => {
+    applyTheme(id ?? appliedTheme.current);
+    setThemeTick((tick) => tick + 1);
+  }, []);
+
+  const hoverPaletteItem = useCallback(
+    (item: PaletteItem | null) => {
+      previewTheme(item?.previewTheme ?? null);
+    },
+    [previewTheme],
+  );
+
 
   const openRename = useCallback(
     (sessionId?: string) => {
@@ -692,6 +713,12 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       run: () => setOverlay({ kind: "vault" }),
     });
     items.push({
+      id: "identities",
+      label: "Identities: accounts, AI models",
+      hint: "accounts · models",
+      run: () => selectTab("profile"),
+    });
+    items.push({
       id: "settings",
       label: "Settings",
       hint: formatChord(config.keyboard.settings),
@@ -775,6 +802,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         id: `theme-${entry.id}`,
         label: `Theme: ${entry.name}`,
         hint: entry.id === themeName ? "current" : entry.dark ? "dark" : "light",
+        previewTheme: entry.id,
         run: () => chooseTheme(entry.id),
       });
     }
@@ -827,6 +855,18 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
 
   const paletteIndex =
     overlay.kind === "palette" ? Math.min(overlay.index, Math.max(0, paletteMatches.length - 1)) : 0;
+
+  /** Wheel input moves the palette by whole rows, bounded like the arrows. */
+  const movePalette = useCallback(
+    (delta: number) => {
+      setOverlay((current) =>
+        current.kind === "palette"
+          ? { ...current, index: Math.max(0, Math.min(paletteMatches.length - 1, current.index + delta)) }
+          : current,
+      );
+    },
+    [paletteMatches.length],
+  );
 
   // --- project picker ------------------------------------------------------
 
@@ -951,8 +991,9 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       }
 
       if (overlay.kind === "help") {
-        key.stopPropagation();
-        if (name === "escape" || name === "?" || name === "q" || name === "return") {
+        // Scrolling belongs to the overlay's own listener; only closing is here.
+        if (name === "escape" || name === "?" || name === "q") {
+          key.stopPropagation();
           setOverlay({ kind: "none" });
           focusActivePane();
         }
@@ -1188,6 +1229,8 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           index={paletteIndex}
           query={overlay.query}
           onQueryChange={(query) => setOverlay({ kind: "palette", query, index: 0 })}
+          onMove={movePalette}
+          onItemHover={hoverPaletteItem}
         />
       ) : null}
       {overlay.kind === "projectPicker" ? (
@@ -1219,7 +1262,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           onNotice={showNotice}
         />
       ) : null}
-      {overlay.kind === "help" ? <HelpOverlay config={config} /> : null}
+      {overlay.kind === "help" ? <HelpOverlay config={config} height={height} /> : null}
       {overlay.kind === "switcher" ? <SessionSwitcher sessions={snapshot.sessions} index={switcherIndex} /> : null}
       {overlay.kind === "rename" ? (
         <RenameDialog

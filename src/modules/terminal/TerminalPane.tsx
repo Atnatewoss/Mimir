@@ -8,6 +8,7 @@ import {
 import { extend, useRenderer } from "@opentui/react";
 import { useEffect, useRef, useState } from "react";
 import { theme } from "../../app/theme";
+import { formatChord } from "../../core/config";
 import { copyText } from "../../services/clipboard/clipboard";
 import type { TerminalSession } from "./TerminalSession";
 
@@ -88,11 +89,12 @@ export interface TerminalPaneProps {
   session: TerminalSession;
   active: boolean;
   scrollbackBytes: number;
+  newSession: string;
   onResize: (cols: number, rows: number) => void;
   onReady: (handle: TerminalPaneHandle) => () => void;
 }
 
-export function TerminalPane({ session, active, scrollbackBytes, onResize, onReady }: TerminalPaneProps) {
+export function TerminalPane({ session, active, scrollbackBytes, newSession, onResize, onReady }: TerminalPaneProps) {
   const renderer = useRenderer();
   const ref = useRef<MimirTerminalRenderable | null>(null);
   const [exited, setExited] = useState(session.isExited);
@@ -168,7 +170,7 @@ export function TerminalPane({ session, active, scrollbackBytes, onResize, onRea
         scrollbackBytes={scrollbackBytes}
       />
       {exited ? (
-        <text fg={theme.dim}>session ended · Ctrl+N starts another</text>
+        <text fg={theme.dim}>session ended · {formatChord(newSession)} starts another</text>
       ) : (
         <box height={0} />
       )}

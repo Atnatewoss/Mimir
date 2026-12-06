@@ -12,15 +12,19 @@ gets the full width.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+7` | Go to a top tab (`Alt+1` is Terminal) |
+| `Alt+1` … `Alt+6` | Go to a top tab (`Alt+1` is Terminal) |
 | `[` / `]` | Previous / next System view |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous top tab |
-| `Alt+P` | Command palette (actions, vault, sections, projects, layouts, themes, sessions) |
+| `Alt+P` | Command palette (actions, vault, sections, identities, projects, layouts, themes, sessions) |
 | `Ctrl+,` | Settings |
 | `Alt+T` | Cycle themes |
 | `Alt+Q` | Quit |
 | `?` | This help |
 | `Esc` | Close an overlay or leave a field |
+
+`?` groups every key by tab, global first, then Terminal, System, Files,
+Browser, Notes, Movies and the palette-only sections. The list scrolls with the
+arrows, `PgUp`/`PgDn` or the wheel.
 
 Clicking a tab or rail row works too. `System` remembers the last view you were
 on, so returning to it does not reset to Overview. The System views have no `Alt`
@@ -43,9 +47,13 @@ right of the top bar.
 The prefix is **`Ctrl+G`**. It is held back from the program while Mimir waits
 for the key that follows.
 
+New sessions use `Alt+N`, not `Ctrl+N`: shells use `Ctrl+N` for next history and
+Neovim uses `Ctrl-\` followed by `Ctrl+N` to leave terminal mode. A global
+`Ctrl+N` would take both.
+
 | Keys | Action |
 | --- | --- |
-| `Ctrl+N` | New session (split beside the current one) |
+| `Alt+N` | New session (split beside the current one) |
 | `Alt+W` | Close the session |
 | `Alt+C` | Copy the mouse selection |
 | `Alt+S` | Session switcher |
@@ -160,11 +168,12 @@ The table is read-only. Mimir never sends signals; use the shell for that.
 | `Ctrl+S` | Validate and save the config |
 | `r` | Reload the file from disk |
 
-### Browser, Files, Movies, Identities
+### Browser, Files, Movies
 
-Each section lists its keys in the footer and in `?`. The full browser workflow
-is in [Browser](/docs/browser); Movies is in [Movies](/docs/movies); project
-inspection is in [Project](/docs/project); the Bitwarden panel is in
+Identities is a section without a top-bar slot: `Alt+P` then `Identities` opens
+it. Each section lists its keys in the footer and in `?`. The full browser
+workflow is in [Browser](/docs/browser); Movies is in [Movies](/docs/movies);
+project inspection is in [Project](/docs/project); the Bitwarden panel is in
 [Vault](/docs/vault).
 
 ## Kitty keyboard protocol
