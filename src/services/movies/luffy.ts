@@ -1,13 +1,14 @@
 import { commandExists } from "../integrations/exec";
 
 /**
- * flix-cli is interactive: it searches FLIXHQ, uses fzf to choose a result
- * (and a season/episode when needed), then launches mpv. Mimir builds the
- * command and hands it a real PTY; it does not duplicate the scraper.
+ * luffy is interactive: it searches its configured provider, uses fzf to
+ * choose a result (and a season/episode when needed), then launches mpv.
+ * Mimir builds the command and hands it a real PTY; it does not duplicate the
+ * scraper.
  */
 
 export interface MovieDependencyStatus {
-  flixCli: boolean;
+  luffy: boolean;
   mpv: boolean;
   fzf: boolean;
 }
@@ -65,13 +66,13 @@ export const MOVIE_COLLECTIONS: readonly MovieCollection[] = [
   },
 ];
 
-export type FlixPlan =
+export type LuffyPlan =
   | { ok: true; args: string[]; preview: string }
   | { ok: false; error: string };
 
 export function moviesDependencies(): MovieDependencyStatus {
   return {
-    flixCli: commandExists("flix-cli"),
+    luffy: commandExists("luffy"),
     mpv: commandExists("mpv"),
     fzf: commandExists("fzf"),
   };
@@ -83,15 +84,15 @@ function quoteArgument(value: string): string {
 }
 
 /**
- * Build the exact flix-cli invocation. Season/episode flags are only used for
- * series; flix-cli itself still decides the content type from the search result.
+ * Build the exact luffy invocation. Season/episode flags are only used for
+ * series; luffy itself still decides the content type from the search result.
  */
-export function planFlixCommand(
+export function planLuffyCommand(
   query: string,
   series: boolean,
   season: string,
   episodes: string,
-): FlixPlan {
+): LuffyPlan {
   const trimmed = query.trim();
   if (trimmed.length === 0) return { ok: false, error: "Type a title or choose one below." };
 
@@ -122,13 +123,13 @@ export function planFlixCommand(
   return {
     ok: true,
     args,
-    preview: ["flix-cli", ...args.map(quoteArgument)].join(" "),
+    preview: ["luffy", ...args.map(quoteArgument)].join(" "),
   };
 }
 
 export function missingMovieTools(status: MovieDependencyStatus): string[] {
   const missing: string[] = [];
-  if (!status.flixCli) missing.push("flix-cli");
+  if (!status.luffy) missing.push("luffy");
   if (!status.mpv) missing.push("mpv");
   if (!status.fzf) missing.push("fzf");
   return missing;

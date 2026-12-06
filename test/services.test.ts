@@ -37,7 +37,7 @@ import {
   totalTraffic,
   type NetworkAdapter,
 } from "../src/services/network/sample";
-import { MOVIE_COLLECTIONS, missingMovieTools, planFlixCommand } from "../src/services/movies/flix";
+import { MOVIE_COLLECTIONS, missingMovieTools, planLuffyCommand } from "../src/services/movies/luffy";
 import { detectAccounts, parseGhAuthStatus, parseOllamaList, parseThunderbirdPrefs, sampleAiInventory } from "../src/services/profile/detect";
 import {
   DEFAULT_PROFILE_SETTINGS,
@@ -306,40 +306,40 @@ describe("network sampling", () => {
   });
 });
 
-describe("flix-cli integration", () => {
+describe("luffy integration", () => {
   test("plans movie and series commands", () => {
-    const movie = planFlixCommand("Dune Part Two", false, "2", "1-3");
+    const movie = planLuffyCommand("Dune Part Two", false, "2", "1-3");
     expect(movie.ok).toBe(true);
     if (movie.ok) {
       expect(movie.args).toEqual(["Dune Part Two"]);
-      expect(movie.preview).toBe('flix-cli "Dune Part Two"');
+      expect(movie.preview).toBe('luffy "Dune Part Two"');
     }
 
-    const series = planFlixCommand("Breaking Bad", true, "1", "3-6");
+    const series = planLuffyCommand("Breaking Bad", true, "1", "3-6");
     expect(series.ok).toBe(true);
     if (series.ok) {
       expect(series.args).toEqual(["Breaking Bad", "--season", "1", "--episodes", "3-6"]);
-      expect(series.preview).toBe('flix-cli "Breaking Bad" --season 1 --episodes 3-6');
+      expect(series.preview).toBe('luffy "Breaking Bad" --season 1 --episodes 3-6');
     }
   });
 
   test("rejects empty titles and malformed episode options", () => {
-    expect(planFlixCommand("  ", false, "", "")).toEqual({
+    expect(planLuffyCommand("  ", false, "", "")).toEqual({
       ok: false,
       error: "Type a title or choose one below.",
     });
-    const badSeason = planFlixCommand("The Bear", true, "S2", "");
+    const badSeason = planLuffyCommand("The Bear", true, "S2", "");
     expect(badSeason.ok).toBe(false);
-    const badRange = planFlixCommand("The Bear", true, "2", "5-2");
+    const badRange = planLuffyCommand("The Bear", true, "2", "5-2");
     expect(badRange.ok).toBe(false);
-    const badEpisodes = planFlixCommand("The Bear", true, "2", "two");
+    const badEpisodes = planLuffyCommand("The Bear", true, "2", "two");
     expect(badEpisodes.ok).toBe(false);
   });
 
   test("exposes modern, classic and television starting points", () => {
     expect(MOVIE_COLLECTIONS.map((collection) => collection.label)).toEqual(["Modern", "Classics", "Television"]);
     expect(MOVIE_COLLECTIONS[2]!.picks.every((pick) => pick.series)).toBe(true);
-    expect(missingMovieTools({ flixCli: true, mpv: false, fzf: false })).toEqual(["mpv", "fzf"]);
+    expect(missingMovieTools({ luffy: true, mpv: false, fzf: false })).toEqual(["mpv", "fzf"]);
   });
 });
 

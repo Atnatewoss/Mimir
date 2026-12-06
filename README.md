@@ -45,7 +45,7 @@ with its own in-process engine, and Firefox is always opt-in.
 | Files | Real filesystem with inline image and MP4/H.264 previews |
 | Browser | In-process engine, grouped bookmarks, reader and interactive views |
 | Notes | Markdown, text, documents, drawings and images |
-| Movies | flix-cli search, fzf picker, mpv playback |
+| Movies | luffy search, fzf picker, mpv playback |
 | Identities | Local account and AI-model inventory, metadata only |
 | Settings | In-app config editor with validation (`Ctrl+,`) |
 
@@ -70,7 +70,7 @@ Deeper notes live in [docs/](docs/): [architecture](docs/architecture.md) ·
 - Linux (process and system probes read `/proc` and `/sys`)
 - Bun 1.4 or newer
 - A shell (`zsh`, `bash` or `sh`)
-- Optional: Neovim; `xdg-open` for explicit desktop handoffs; `flix-cli` + `mpv`
+- Optional: Neovim; `xdg-open` for explicit desktop handoffs; `luffy` + `mpv`
   + `fzf` for Movies; `lazydocker` for images, volumes, networks and Compose
   projects (builds stay with `docker compose`); `git` and `gh` for project
   inspection; the Bitwarden CLI (`bw`) for Vault; Thunderbird or Ollama for

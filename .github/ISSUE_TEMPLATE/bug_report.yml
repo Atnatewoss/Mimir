@@ -69,7 +69,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Distro, desktop/Wayland or X11, and any relevant tool versions (`bw`, `flix-cli`, `mpv`, `docker`, `gh`).
+      description: Distro, desktop/Wayland or X11, and any relevant tool versions (`bw`, `luffy`, `mpv`, `docker`, `gh`).
       placeholder: |
         Distro:
         Session:
