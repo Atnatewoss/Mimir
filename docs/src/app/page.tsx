@@ -70,59 +70,6 @@ const keys = [
   ["Ctrl+G", "Terminal prefix, then splits and focus"],
 ];
 
-function SunIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-    </svg>
-  );
-}
-
-function MoonIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
-    </svg>
-  );
-}
-
-function MonitorIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <rect x="2" y="3" width="20" height="14" rx="2" />
-      <path d="M8 21h8M12 17v4" />
-    </svg>
-  );
-}
-
 export const dynamic = "force-static";
 
 export default function HomePage() {
@@ -142,22 +89,14 @@ export default function HomePage() {
           <a href="#install">Install</a>
           <div className="header-tools">
             <span className="header-meta">TUI workspace for Linux</span>
-            <div className="theme-switch" role="group" aria-label="Theme">
-              <button type="button" data-theme-choice="light" aria-label="Light theme" title="Light">
-                <SunIcon />
-              </button>
-              <button type="button" data-theme-choice="dark" aria-label="Dark theme" title="Dark">
-                <MoonIcon />
-              </button>
-              <button
-                type="button"
-                data-theme-choice="system"
-                aria-label="Follow system theme"
-                title="System"
-              >
-                <MonitorIcon />
-              </button>
-            </div>
+            <label className="theme-select">
+              <span className="theme-select-label">Theme</span>
+              <select data-theme-select defaultValue="system" aria-label="Theme">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="system">System</option>
+              </select>
+            </label>
           </div>
         </nav>
       </header>
@@ -337,19 +276,14 @@ bun run build`}</code>
       <script
         dangerouslySetInnerHTML={{
           __html: `(function () {
-  var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-theme-choice]"));
+  var select = document.querySelector("[data-theme-select]");
   var theme = window.__MIMIR_THEME__;
-  if (!theme) return;
+  if (!select || !theme) return;
   function paint() {
-    var mode = document.documentElement.dataset.themeMode || "system";
-    buttons.forEach(function (button) {
-      button.setAttribute("aria-pressed", String(button.dataset.themeChoice === mode));
-    });
+    select.value = document.documentElement.dataset.themeMode || "system";
   }
-  buttons.forEach(function (button) {
-    button.addEventListener("click", function () {
-      theme.set(button.dataset.themeChoice);
-    });
+  select.addEventListener("change", function () {
+    theme.set(select.value);
   });
   document.addEventListener("mimir:themechange", paint);
   paint();
