@@ -1,3 +1,8 @@
+---
+title: "Identities"
+description: "Mimir Identities: local accounts and AI-model inventory with metadata only, read-only detections and manual entries."
+---
+
 # Identities
 
 Identities (the `profile` module) is a local inventory of the identities you

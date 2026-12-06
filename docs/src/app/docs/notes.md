@@ -1,3 +1,8 @@
+---
+title: "Notes"
+description: "Use ordinary Markdown and text files in Mimir with in-place editing, previews, modification dates and desktop handoff."
+---
+
 # Notes
 
 Notes are ordinary files in one directory. Mimir never invents a database or a
@@ -20,7 +25,7 @@ shadow copy, no conversion, no silent corruption.
 
 The directory is `$XDG_DATA_HOME/mimir/notes` unless `notes.directory` says
 otherwise. Point it at an Obsidian vault or a synced folder and it lists what is
-there - see [configuration.md](configuration.md).
+there - see [Configuration](/docs/configuration).
 
 ## Editing
 

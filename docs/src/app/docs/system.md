@@ -1,3 +1,8 @@
+---
+title: "System"
+description: "Mimir's System view: health thresholds, /proc and /sys device data, load, top tasks, disk space, weather and the process table."
+---
+
 # System view
 
 System is the ambient section, one keystroke from anywhere: what the machine

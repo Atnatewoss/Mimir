@@ -39,6 +39,12 @@ describe("chords", () => {
     expect(keymap.resolve(key("p", { ctrl: true }))).toBeNull();
     expect(keymap.resolve(key(",", { ctrl: true }))?.action).toBe("settings");
   });
+
+  test("leaves Ctrl+N to the program and opens sessions with Alt+N", () => {
+    const keymap = new Keymap(DEFAULT_CONFIG.keyboard);
+    expect(keymap.resolve(key("n", { ctrl: true }))).toBeNull();
+    expect(keymap.resolve(key("n", { meta: true }))?.action).toBe("newSession");
+  });
 });
 
 describe("prefix", () => {
@@ -89,6 +95,11 @@ describe("config", () => {
     expect(config.keyboard.settings).toBe("ctrl+,");
     expect(config.keyboard.tabSlots).toHaveLength(TOP_TABS.length);
     expect(config.ui.theme).toBe("dark");
+  });
+
+  test("moves the old Ctrl+N session default to Alt+N", () => {
+    expect(normalizeConfig({ keyboard: { newSession: "ctrl+n" } }).keyboard.newSession).toBe("alt+n");
+    expect(normalizeConfig({ keyboard: { newSession: "ctrl+t" } }).keyboard.newSession).toBe("ctrl+t");
   });
 
   test("adds default slots for tabs a saved config predates", () => {

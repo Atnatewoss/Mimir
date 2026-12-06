@@ -1,3 +1,8 @@
+---
+title: "Navigation and keys"
+description: "Every Mimir chord: top tabs, System views, the Terminal prefix, splits, panes, per-section keys and kitty protocol notes."
+---
+
 # Navigation and keys
 
 One flat top bar, ordered by use. `Terminal` opens first because it is where the
@@ -43,9 +48,13 @@ right of the top bar.
 The prefix is **`Ctrl+G`**. It is held back from the program while Mimir waits
 for the key that follows.
 
+New sessions use `Alt+N`, not `Ctrl+N`: shells use `Ctrl+N` for next history and
+Neovim uses `Ctrl-\` followed by `Ctrl+N` to leave terminal mode. A global
+`Ctrl+N` would take both.
+
 | Keys | Action |
 | --- | --- |
-| `Ctrl+N` | New session (split beside the current one) |
+| `Alt+N` | New session (split beside the current one) |
 | `Alt+W` | Close the session |
 | `Alt+C` | Copy the mouse selection |
 | `Alt+S` | Session switcher |
@@ -103,7 +112,7 @@ Bitwarden is palette-only: there is no Vault tab or `Alt` slot. Open it with
 
 Secrets are copied, never shown or saved. The session key stays in memory. If
 `BW_SESSION` came from the shell, Mimir treats it as read-only and never unlocks
-or locks it. See [vault.md](vault.md).
+or locks it. See [Vault](/docs/vault).
 
 ## Per-section keys
 
@@ -163,10 +172,10 @@ The table is read-only. Mimir never sends signals; use the shell for that.
 ### Browser, Files, Movies
 
 Identities is a section without a top-bar slot: `Alt+P` then `Identities` opens
-it. Each section lists its keys in the footer and in `?`. The full browser workflow
-is in [browser.md](browser.md); Movies is in [movies.md](movies.md); project
-inspection is in [project.md](project.md); the Bitwarden panel is in
-[vault.md](vault.md).
+it. Each section lists its keys in the footer and in `?`. The full browser
+workflow is in [Browser](/docs/browser); Movies is in [Movies](/docs/movies);
+project inspection is in [Project](/docs/project); the Bitwarden panel is in
+[Vault](/docs/vault).
 
 ## Kitty keyboard protocol
 

@@ -326,6 +326,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
               session={player.session}
               active={active}
               scrollbackBytes={config.terminal.scrollbackBytes}
+              newSession={config.keyboard.newSession}
               onResize={() => {}}
               onReady={() => () => {}}
             />

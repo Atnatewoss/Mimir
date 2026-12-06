@@ -98,7 +98,9 @@ export const DEFAULT_CONFIG: MimirConfig = {
   keyboard: {
     nextTab: "ctrl+tab",
     prevTab: "ctrl+shift+tab",
-    newSession: "ctrl+n",
+    // Ctrl+N is readline's next-history chord and the second half of Neovim's
+    // Ctrl-\ Ctrl-N terminal escape, so it stays with the program.
+    newSession: "alt+n",
     // Ctrl+Shift+W is indistinguishable from the Ctrl+W prefix in terminals
     // without the kitty keyboard protocol, so the default avoids it.
     closeSession: "alt+w",
@@ -227,6 +229,15 @@ function migratePrefix(prefix: string): string {
   return prefix === "ctrl+w" ? DEFAULT_CONFIG.terminal.prefix : prefix;
 }
 
+/**
+ * The first default was Ctrl+N, which steals next-history from shells and the
+ * Ctrl-\ Ctrl-N escape from Neovim terminal mode. Configs still carrying it
+ * move to Alt+N; a deliberate other chord is kept.
+ */
+function migrateNewSession(chord: string): string {
+  return chord === "ctrl+n" ? DEFAULT_CONFIG.keyboard.newSession : chord;
+}
+
 /** Upgrade an untouched old default list without disturbing a curated one. */
 function migrateDefaultBookmarks(list: BrowserBookmark[]): BrowserBookmark[] {
   const urls = new Set(list.map((bookmark) => bookmark.url.replace(/\/$/, "")));
@@ -274,7 +285,7 @@ export function normalizeConfig(raw: unknown): MimirConfig {
     keyboard: {
       nextTab: str(keyboard.nextTab, defaults.keyboard.nextTab).toLowerCase(),
       prevTab: str(keyboard.prevTab, defaults.keyboard.prevTab).toLowerCase(),
-      newSession: str(keyboard.newSession, defaults.keyboard.newSession).toLowerCase(),
+      newSession: migrateNewSession(str(keyboard.newSession, defaults.keyboard.newSession).toLowerCase()),
       closeSession: str(keyboard.closeSession, defaults.keyboard.closeSession).toLowerCase(),
       copySelection: str(keyboard.copySelection, defaults.keyboard.copySelection).toLowerCase(),
       quit: str(keyboard.quit, defaults.keyboard.quit).toLowerCase(),

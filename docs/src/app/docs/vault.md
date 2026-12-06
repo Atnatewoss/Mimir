@@ -1,3 +1,8 @@
+---
+title: "Vault"
+description: "Mimir's palette-only Bitwarden panel: unlock, search, copy one field, lock and the session security model."
+---
+
 # Vault
 
 The Vault is a separate Bitwarden integration. It is reached **only through the

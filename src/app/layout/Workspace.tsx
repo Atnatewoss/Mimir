@@ -112,6 +112,7 @@ export function Workspace(props: WorkspaceProps) {
           snapshot={props.snapshot}
           scrollbackBytes={props.scrollbackBytes}
           prefix={props.prefix}
+          newSession={props.config.keyboard.newSession}
           hintVisible={props.hintVisible}
           focusEnabled={activeTab === "terminal"}
           registerPane={props.registerPane}

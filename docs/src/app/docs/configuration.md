@@ -1,3 +1,8 @@
+---
+title: "Configuration"
+description: "The config.json shape, defaults, validation rules, notes directory and browser bookmark options for Mimir."
+---
+
 # Configuration
 
 Mimir reads one JSON file. Settings can be edited in **Settings** (`Ctrl+,`; the
@@ -26,7 +31,7 @@ deletes a key it does not understand.
   "keyboard": {
     "nextTab": "ctrl+tab",
     "prevTab": "ctrl+shift+tab",
-    "newSession": "ctrl+n",
+    "newSession": "alt+n",
     "closeSession": "alt+w",
     "copySelection": "alt+c",
     "quit": "alt+q",
@@ -59,9 +64,9 @@ deletes a key it does not understand.
 | `terminal.prefix` | Chord that starts a terminal command (`ctrl+g` by default). |
 | `terminal.scrollbackBytes` | Per-session history budget. |
 | `terminal.confirmOnActiveWork` | Ask before closing a pane that still has a running child. |
-| `keyboard.*` | Chords. See [navigation.md](navigation.md) for defaults and conflicts. |
+| `keyboard.*` | Chords. See [Navigation and keys](/docs/navigation) for defaults and conflicts. |
 | `keyboard.settings` | Opens Settings, which has no permanent top-bar slot. |
-| `keyboard.tabSlots` | One chord per top-bar section (seven). Extra slots are ignored. |
+| `keyboard.tabSlots` | One chord per top-bar section (six). Extra slots are ignored. |
 | `browser.command` | External opener used by `o`. |
 | `browser.bookmarks` | Order is kept. `group` is free text; entries are grouped in the start screen in order of first appearance. |
 | `editor.command` | `auto` resolves `$VISUAL`, `$EDITOR`, then `nvim`, `vim`, `nano`. |
@@ -82,7 +87,7 @@ shell) are shown above the buffer and do not block saving.
 ## Validation rules
 
 - Chords must parse (`modifier+key`, one key).
-- `tabSlots` is padded to the number of top-bar sections (seven), so a saved
+- `tabSlots` is padded to the number of top-bar sections (six), so a saved
   file keeps its chords when the bar changes without being rewritten.
 - Numbers are clamped rather than rejected.
 - Bookmarks missing a title or URL are dropped.

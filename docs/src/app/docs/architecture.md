@@ -1,3 +1,8 @@
+---
+title: "Architecture"
+description: "How Mimir is built: the shell, modules, services, PTY sessions, configuration, sampling policy and shutdown."
+---
+
 # Architecture
 
 Mimir is a TUI workspace, not a terminal emulator. It owns a renderer, a

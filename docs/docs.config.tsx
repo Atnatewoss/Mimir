@@ -9,6 +9,8 @@ import { darksharp } from "@farming-labs/theme/darksharp";
 // This typed config takes priority over docs.json. Keep docs.json in sync as
 // the language-agnostic manifest: it is the fallback for frameworkless / non
 // JS-TS setups and the source the docs cloud reads.
+const siteUrl = "https://mimir.atnatewos.dev";
+
 const brand = (
   <span className="mimir-nav-brand">
     <img src="/logo-badge.png" alt="" width="24" height="24" />
@@ -20,8 +22,15 @@ export default defineDocs({
   entry: "docs",
   docsPath: "/docs",
   metadata: {
+    titleTemplate: "%s | Mimir Docs",
     description:
-      "Documentation for Mimir, a keyboard-first terminal workspace for Linux.",
+      "Mimir documentation: navigation and keys, configuration, themes, system views, files, browser, notes, movies, projects, Vault and Identities.",
+    twitterCard: "summary_large_image",
+  },
+  og: {
+    enabled: true,
+    type: "static",
+    defaultImage: "/og.png",
   },
   theme: darksharp({
     ui: {
@@ -45,6 +54,21 @@ export default defineDocs({
       { label: "GitHub", href: "https://github.com/Atnatewoss/Mimir", external: true },
     ],
   },
+  ordering: [
+    { slug: "architecture" },
+    { slug: "navigation" },
+    { slug: "configuration" },
+    { slug: "system" },
+    { slug: "containers" },
+    { slug: "browser" },
+    { slug: "files" },
+    { slug: "notes" },
+    { slug: "movies" },
+    { slug: "project" },
+    { slug: "vault" },
+    { slug: "profile" },
+    { slug: "themes" },
+  ],
   search: {
     provider: "simple",
     enabled: true,
@@ -56,10 +80,18 @@ export default defineDocs({
   },
   llmsTxt: {
     enabled: true,
+    baseUrl: siteUrl,
     siteTitle: "Mimir Docs",
     siteDescription:
       "Documentation for Mimir, a keyboard-first terminal workspace for Linux.",
   },
-  sitemap: true,
-  robots: true,
+  sitemap: {
+    enabled: true,
+    baseUrl: siteUrl,
+  },
+  robots: {
+    enabled: true,
+    baseUrl: siteUrl,
+    ai: "allow",
+  },
 });

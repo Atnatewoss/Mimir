@@ -15,7 +15,14 @@
     "name": "Mimir Docs"
   },
   "metadata": {
-    "description": "Documentation for Mimir, a keyboard-first terminal workspace for Linux."
+    "titleTemplate": "%s | Mimir Docs",
+    "description": "Mimir documentation: navigation and keys, configuration, themes, system views, files, browser, notes, movies, projects, Vault and Identities.",
+    "twitterCard": "summary_large_image"
+  },
+  "og": {
+    "enabled": true,
+    "type": "static",
+    "defaultImage": "/og.png"
   },
   "nav": {
     "title": "Mimir",
@@ -32,6 +39,21 @@
       }
     ]
   },
+  "ordering": [
+    { "slug": "architecture" },
+    { "slug": "navigation" },
+    { "slug": "configuration" },
+    { "slug": "system" },
+    { "slug": "containers" },
+    { "slug": "browser" },
+    { "slug": "files" },
+    { "slug": "notes" },
+    { "slug": "movies" },
+    { "slug": "project" },
+    { "slug": "vault" },
+    { "slug": "profile" },
+    { "slug": "themes" }
+  ],
   "search": {
     "provider": "simple",
     "enabled": true,
@@ -39,11 +61,19 @@
   },
   "llmsTxt": {
     "enabled": true,
+    "baseUrl": "https://mimir.atnatewos.dev",
     "siteTitle": "Mimir Docs",
     "siteDescription": "Documentation for Mimir, a keyboard-first terminal workspace for Linux."
   },
-  "sitemap": true,
-  "robots": true,
+  "sitemap": {
+    "enabled": true,
+    "baseUrl": "https://mimir.atnatewos.dev"
+  },
+  "robots": {
+    "enabled": true,
+    "baseUrl": "https://mimir.atnatewos.dev",
+    "ai": "allow"
+  },
   "themeToggle": {
     "enabled": true,
     "mode": "light-dark-system"

@@ -1,3 +1,8 @@
+---
+title: "Movies"
+description: "Search with luffy, pick with fzf and play with mpv in Mimir's Movies section. Requirements, keys and troubleshooting."
+---
+
 # Movies
 
 Movies is a launcher around the real luffy flow, not a catalogue or a player.

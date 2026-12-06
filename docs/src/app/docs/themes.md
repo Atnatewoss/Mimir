@@ -1,3 +1,8 @@
+---
+title: "Themes"
+description: "Mimir themes: built-in palettes, JSON plugin files, color tokens and the Alt+T cycle."
+---
+
 # Themes
 
 Palettes are data. Built-in themes ship with the app; anything else is a small

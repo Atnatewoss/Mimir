@@ -1,3 +1,8 @@
+---
+title: "Project"
+description: "Use a project as Mimir's working context: the picker, new-shell directory and read-only git panel for branch, diff and pull requests."
+---
+
 # Project
 
 A project is a working directory Mimir treats as where you are working, usually

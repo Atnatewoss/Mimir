@@ -11,5 +11,7 @@ export default defineConfig({
     enabled: true,
     // Docs change only with a deploy, so the build renders each page once.
     prerender: true,
+    // The docs renderer writes its own head; this is its icon hook.
+    favicon: "/logo-badge.png",
   },
 });

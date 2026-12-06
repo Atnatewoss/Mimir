@@ -40,8 +40,9 @@ path without starting the UI.
 Modules get `ModuleProps` and never reach into the shell. Services do not import
 views. Break either rule and the section will not stay independent.
 
-`docs/architecture.md` explains section mounting, sampling policy and shutdown;
-`docs/navigation.md` has the key map.
+The docs site explains section mounting, sampling policy and shutdown in
+`docs/src/app/docs/architecture.md`, and the key map in
+`docs/src/app/docs/navigation.md`.
 
 ## Adding a section
 
@@ -50,7 +51,7 @@ views. Break either rule and the section will not stay independent.
 3. Add `src/modules/<section>/<Section>View.tsx` accepting `ModuleProps`.
 4. Mount it behind a `Layer` in `src/app/layout/Workspace.tsx`.
 5. Extend the palette and help overlay if it introduces keys.
-6. Add a short page under `docs/` and a row in the README table.
+6. Add a short page under `docs/src/app/docs/` and a row in the README table.
 
 Sections after the ninth have no `Alt` slot on purpose. Do not invent chords
 that collide with the terminal prefix.
@@ -118,8 +119,8 @@ commands you actually ran, not the ones you meant to run.
   edited, `Ctrl+S`, file on disk has the new line" is a good check note.
 - Mention anything you could not verify (no Wayland terminal, no `gh` login).
 - Keep unrelated reformatting out of the diff.
-- If a change alters behavior described in `docs/`, update that page in the same
-  PR.
+- If a change alters behavior described in the docs site
+  (`docs/src/app/docs/`), update that page in the same PR.
 
 ## Reporting bugs
 
