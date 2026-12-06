@@ -234,6 +234,119 @@ export function SystemView({ active, onHelp, onNotice, onOpenSection }: ModulePr
 
   const batteryHealth = sample.battery ? batteryLevel(sample.battery.percent) : null;
 
+  const healthBlocks = (
+    <>
+        <SectionTitle text="Health" hint="green good · red critical" />
+        <Meter
+          label="CPU"
+          percent={cpu}
+          detail={cpu === null ? "sampling" : `${cpu}% · ${cores}c`}
+          level={healthLevel("cpu", cpu)}
+        />
+        <Meter
+          label="Memory"
+          percent={memoryPercent}
+          detail={`${formatBytes(sample.memoryUsed)}/${formatBytes(sample.memoryTotal)}`}
+          level={healthLevel("memory", memoryPercent)}
+        />
+        <Meter
+          label="Swap"
+          percent={swapPercent}
+          detail={sample.swapTotal > 0 ? `${formatBytes(sample.swapUsed)}/${formatBytes(sample.swapTotal)}` : "none"}
+          level={healthLevel("swap", swapPercent)}
+        />
+        <Meter
+          label="Disk /"
+          percent={diskPercent}
+          detail={`${formatBytes(sample.diskUsed)}/${formatBytes(sample.diskTotal)}`}
+          level={healthLevel("disk", diskPercent)}
+        />
+        {sample.temperatureC !== null ? (
+          <Meter
+            label="Temp"
+            percent={Math.min(100, (sample.temperatureC / 100) * 100)}
+            detail={`${sample.temperatureC}°C`}
+            level={healthLevel("temperature", sample.temperatureC)}
+          />
+        ) : null}
+        {sample.battery && batteryHealth ? (
+          <Meter
+            label="Battery"
+            percent={sample.battery.percent}
+            detail={`${sample.battery.percent}%`}
+            level={batteryHealth}
+          />
+        ) : null}
+
+        <box height={1} flexShrink={0} />
+        <SectionTitle text="Device" />
+        <Detail label="Device" value={deviceName(machine)} />
+        <Detail label="Board" value={machine?.board ?? "unknown"} />
+        <Detail label="CPU" value={cleanCpuName(machine?.cpuModel)} />
+        <Detail label="Kernel" value={`${machine?.kernel ?? sample.kernel} · ${machine?.arch ?? ""}`} />
+        <Detail
+          label="Session"
+          value={`${machine?.session ?? "unknown"} · ${machine?.desktop ?? "unknown"} · ${machine?.shell ?? "sh"}`}
+        />
+
+        {machine && machine.filesystems.some((fs) => fs.mount !== "/") ? (
+          <>
+            <box height={1} flexShrink={0} />
+            <SectionTitle text="Other disks" />
+            {machine.filesystems.filter((fs) => fs.mount !== "/").map((fs) => (
+              <Meter
+                key={fs.mount}
+                label={fs.mount}
+                percent={(fs.used / fs.total) * 100}
+                detail={`${formatBytes(fs.used)}/${formatBytes(fs.total)}`}
+                level={healthLevel("disk", (fs.used / fs.total) * 100)}
+                barWidth={compact ? 10 : 14}
+              />
+            ))}
+          </>
+        ) : null}
+    </>
+  );
+
+  const sideBlocks = (
+    <>
+        <SectionTitle text="Load" />
+        <Detail
+          label="1 min"
+          value={`${sample.load[0].toFixed(2)} · ${loadPercent(sample.load[0], cores) ?? 0}%`}
+          tone={healthColor(loadLevel)}
+        />
+        <Detail label="5 min" value={sample.load[1].toFixed(2)} />
+        <Detail label="15 min" value={sample.load[2].toFixed(2)} />
+        <Detail label="Tasks" value={`${sample.processes} processes`} />
+        <box height={1} flexShrink={0} />
+
+        <SectionTitle text="Top tasks" hint="by memory" />
+        {topTasks.map((task) => (
+          <box key={task.pid} flexDirection="row" height={1}>
+            <box width={7} flexShrink={0}>
+              <text fg={theme.dim}>{task.pid}</text>
+            </box>
+            <text fg={theme.fg}>{clip(task.name, wide ? 16 : 12)}</text>
+            <box flexGrow={1} />
+            <text fg={theme.muted}>{formatBytes(task.memoryBytes)}</text>
+          </box>
+        ))}
+        <text fg={theme.dim}>p opens the full task list</text>
+        <box height={1} flexShrink={0} />
+
+        <SectionTitle text="Weather" />
+        <WeatherPanel
+          report={weather}
+          error={weatherError}
+          loading={weatherLoading}
+          location={location}
+          compact={compact}
+        />
+
+    </>
+  );
+
   return (
     <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
       <box flexDirection="row" height={1} flexShrink={0}>
@@ -269,117 +382,25 @@ export function SystemView({ active, onHelp, onNotice, onOpenSection }: ModulePr
         </box>
       ) : null}
 
-      <box flexDirection={wide ? "row" : "column"} flexGrow={1} minHeight={1}>
-        <box flexDirection="column" flexGrow={wide ? 3 : 1} minWidth={1} paddingRight={wide ? 3 : 0}>
-          <SectionTitle text="Health" hint="green good · red critical" />
-          <Meter
-            label="CPU"
-            percent={cpu}
-            detail={cpu === null ? "sampling" : `${cpu}% · ${cores}c`}
-            level={healthLevel("cpu", cpu)}
-          />
-          <Meter
-            label="Memory"
-            percent={memoryPercent}
-            detail={`${formatBytes(sample.memoryUsed)}/${formatBytes(sample.memoryTotal)}`}
-            level={healthLevel("memory", memoryPercent)}
-          />
-          <Meter
-            label="Swap"
-            percent={swapPercent}
-            detail={sample.swapTotal > 0 ? `${formatBytes(sample.swapUsed)}/${formatBytes(sample.swapTotal)}` : "none"}
-            level={healthLevel("swap", swapPercent)}
-          />
-          <Meter
-            label="Disk /"
-            percent={diskPercent}
-            detail={`${formatBytes(sample.diskUsed)}/${formatBytes(sample.diskTotal)}`}
-            level={healthLevel("disk", diskPercent)}
-          />
-          {sample.temperatureC !== null ? (
-            <Meter
-              label="Temp"
-              percent={Math.min(100, (sample.temperatureC / 100) * 100)}
-              detail={`${sample.temperatureC}°C`}
-              level={healthLevel("temperature", sample.temperatureC)}
-            />
-          ) : null}
-          {sample.battery && batteryHealth ? (
-            <Meter
-              label="Battery"
-              percent={sample.battery.percent}
-              detail={`${sample.battery.percent}%`}
-              level={batteryHealth}
-            />
-          ) : null}
-
-          <box height={1} flexShrink={0} />
-          <SectionTitle text="Device" />
-          <Detail label="Device" value={deviceName(machine)} />
-          <Detail label="Board" value={machine?.board ?? "unknown"} />
-          <Detail label="CPU" value={cleanCpuName(machine?.cpuModel)} />
-          <Detail label="Kernel" value={`${machine?.kernel ?? sample.kernel} · ${machine?.arch ?? ""}`} />
-          <Detail
-            label="Session"
-            value={`${machine?.session ?? "unknown"} · ${machine?.desktop ?? "unknown"} · ${machine?.shell ?? "sh"}`}
-          />
-
-          {machine && machine.filesystems.some((fs) => fs.mount !== "/") ? (
-            <>
-              <box height={1} flexShrink={0} />
-              <SectionTitle text="Other disks" />
-              {machine.filesystems.filter((fs) => fs.mount !== "/").map((fs) => (
-                <Meter
-                  key={fs.mount}
-                  label={fs.mount}
-                  percent={(fs.used / fs.total) * 100}
-                  detail={`${formatBytes(fs.used)}/${formatBytes(fs.total)}`}
-                  level={healthLevel("disk", (fs.used / fs.total) * 100)}
-                  barWidth={compact ? 10 : 14}
-                />
-              ))}
-            </>
-          ) : null}
+      {wide ? (
+        <box flexDirection="row" flexGrow={1} minHeight={1}>
+          <box flexDirection="column" flexGrow={3} minWidth={1} paddingRight={3}>
+            {healthBlocks}
+          </box>
+          <box flexDirection="column" flexGrow={2} minWidth={1}>
+            {sideBlocks}
+            <box flexGrow={1} minHeight={1} />
+          </box>
         </box>
-
-        <box flexDirection="column" flexGrow={wide ? 2 : 1} minWidth={1}>
-          <SectionTitle text="Load" />
-          <Detail
-            label="1 min"
-            value={`${sample.load[0].toFixed(2)} · ${loadPercent(sample.load[0], cores) ?? 0}%`}
-            tone={healthColor(loadLevel)}
-          />
-          <Detail label="5 min" value={sample.load[1].toFixed(2)} />
-          <Detail label="15 min" value={sample.load[2].toFixed(2)} />
-          <Detail label="Tasks" value={`${sample.processes} processes`} />
-          <box height={1} flexShrink={0} />
-
-          <SectionTitle text="Top tasks" hint="by memory" />
-          {topTasks.map((task) => (
-            <box key={task.pid} flexDirection="row" height={1}>
-              <box width={7} flexShrink={0}>
-                <text fg={theme.dim}>{task.pid}</text>
-              </box>
-              <text fg={theme.fg}>{clip(task.name, wide ? 16 : 12)}</text>
-              <box flexGrow={1} />
-              <text fg={theme.muted}>{formatBytes(task.memoryBytes)}</text>
-            </box>
-          ))}
-          <text fg={theme.dim}>p opens the full task list</text>
-          <box height={1} flexShrink={0} />
-
-          <SectionTitle text="Weather" />
-          <WeatherPanel
-            report={weather}
-            error={weatherError}
-            loading={weatherLoading}
-            location={location}
-            compact={compact}
-          />
-
-          <box flexGrow={1} minHeight={1} />
-        </box>
-      </box>
+      ) : (
+        <scrollbox flexGrow={1} scrollY>
+          <box flexDirection="column" flexShrink={0} paddingRight={1}>
+            {healthBlocks}
+            <box height={1} flexShrink={0} />
+            {sideBlocks}
+          </box>
+        </scrollbox>
+      )}
 
       <text fg={theme.dim} flexShrink={0}>
         l weather · p tasks · n network · r refresh · ? keys
