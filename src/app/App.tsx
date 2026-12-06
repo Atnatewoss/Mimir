@@ -1090,7 +1090,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     network: "interfaces · live throughput",
     processes: "running tasks · memory use",
     settings: "edit config.json",
-    movies: "flix-cli · mpv",
+    movies: "luffy · mpv",
     profile: "accounts · models",
   };
   const waiting = snapshot.sessions.filter((session) => session.attention !== "none").length;

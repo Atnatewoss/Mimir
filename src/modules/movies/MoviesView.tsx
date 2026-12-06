@@ -10,11 +10,11 @@ import {
   MOVIE_COLLECTIONS,
   missingMovieTools,
   moviesDependencies,
-  planFlixCommand,
+  planLuffyCommand,
   type MovieCollection,
   type MovieDependencyStatus,
   type MoviePick,
-} from "../../services/movies/flix";
+} from "../../services/movies/luffy";
 
 type Focus = "query" | "season" | "episodes" | null;
 
@@ -24,7 +24,7 @@ interface MoviePlayer {
 }
 
 /**
- * Integration: flix-cli is the search/scrape tool, fzf is its picker and mpv is
+ * Integration: luffy is the search/scrape tool, fzf is its picker and mpv is
  * the player. The picker runs in this section's own terminal, not in the
  * Terminal, so a movie search never moves the user out of Movies or reuses a
  * shell pane. mpv still owns playback in its own window.
@@ -63,9 +63,9 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
   const previewTarget = query.trim() || currentPick?.query || "";
   const previewSeries = query.trim().length > 0 ? series : (currentPick?.series ?? series);
   const preview = useMemo(() => {
-    if (previewTarget.length === 0) return 'flix-cli "…"';
-    const plan = planFlixCommand(previewTarget, previewSeries, season, episodes);
-    return plan.ok ? plan.preview : `flix-cli "${previewTarget}"`;
+    if (previewTarget.length === 0) return 'luffy "…"';
+    const plan = planLuffyCommand(previewTarget, previewSeries, season, episodes);
+    return plan.ok ? plan.preview : `luffy "${previewTarget}"`;
   }, [episodes, previewSeries, previewTarget, season]);
 
   useEffect(() => {
@@ -84,7 +84,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
     episodesRef.current?.blur();
   }, [active, changeFocus, player]);
 
-  // flix-cli owns a real PTY. Disposing it on unmount is what keeps a hidden
+  // luffy owns a real PTY. Disposing it on unmount is what keeps a hidden
   // movie search from outliving the section.
   useEffect(
     () => () => {
@@ -113,7 +113,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
       playerRef.current = null;
       player.session.dispose();
       setPlayer(null);
-      onNotice("flix-cli closed · back to Movies");
+      onNotice("luffy closed · back to Movies");
     });
     return stop;
   }, [onNotice, player]);
@@ -124,7 +124,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
     playerRef.current = null;
     current.session.dispose();
     setPlayer(null);
-    onNotice("flix-cli closed · back to Movies");
+    onNotice("luffy closed · back to Movies");
   }, [onNotice]);
 
   useEffect(() => {
@@ -191,17 +191,17 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
         return;
       }
 
-      const plan = planFlixCommand(target, targetSeries, override ? "" : season, override ? "" : episodes);
+      const plan = planLuffyCommand(target, targetSeries, override ? "" : season, override ? "" : episodes);
       if (!plan.ok) {
         setError(plan.error);
         onNotice(plan.error);
         return;
       }
 
-      const flixCli = Bun.which("flix-cli") ?? "flix-cli";
+      const luffy = Bun.which("luffy") ?? "luffy";
       const session = new TerminalSession({
         id: `movies-${Date.now().toString(36)}`,
-        shell: flixCli,
+        shell: luffy,
         args: plan.args,
         cwd: homedir(),
         cols: Math.max(40, width - 8),
@@ -299,7 +299,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
       <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
         <box flexDirection="row" height={1} flexShrink={0}>
           <text fg={theme.accent}>MIMIR CINEMA</text>
-          <text fg={theme.dim}> · flix-cli</text>
+          <text fg={theme.dim}> · luffy</text>
           <box flexGrow={1} />
           <text fg={theme.muted}>{clip(player.title, Math.max(12, width - 42))}</text>
           <box width={2} />
@@ -331,7 +331,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
             />
           ) : (
             <box flexGrow={1} flexDirection="column" justifyContent="center" alignItems="center">
-              <text fg={theme.accent}>starting flix-cli…</text>
+              <text fg={theme.accent}>starting luffy…</text>
               <text fg={theme.muted}>{clip(`searching for ${player.title}`, width - 10)}</text>
             </box>
           )}
@@ -365,7 +365,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
         <text fg={theme.dim}>{targetKind === "Series" ? "series night" : "feature presentation"}</text>
       </box>
       {veryCompact ? null : (
-        <text fg={theme.muted}>One search. flix-cli finds the stream; mpv opens the screen.</text>
+        <text fg={theme.muted}>One search. luffy finds the stream; mpv opens the screen.</text>
       )}
 
       <box height={1} flexShrink={0} />
@@ -615,7 +615,7 @@ function FeaturePanel({
           >
             <text fg={theme.accent}>▶ FEATURE</text>
             <text fg={theme.fgStrong}>{clip(title, width - 4)}</text>
-            <text fg={theme.dim}>flix-cli → fzf → mpv</text>
+            <text fg={theme.dim}>luffy → fzf → mpv</text>
           </box>
           <box height={1} />
         </>
@@ -631,7 +631,7 @@ function FeaturePanel({
       </box>
       <box height={1} />
       <box flexDirection="row" height={1}>
-        <DependencyBadge label="flix-cli" ok={deps.flixCli} />
+        <DependencyBadge label="luffy" ok={deps.luffy} />
         <box width={2} />
         <DependencyBadge label="mpv" ok={deps.mpv} />
         <box width={2} />
@@ -640,7 +640,7 @@ function FeaturePanel({
       {missing.length > 0 ? (
         <>
           <text fg={theme.danger}>{clip(`Missing ${missing.join(", ")}`, width - 2)}</text>
-          <text fg={theme.dim}>pipx install flix-cli</text>
+          <text fg={theme.dim}>github.com/DemonKingSwarn/luffy/releases</text>
           <text fg={theme.dim}>sudo apt install mpv fzf</text>
         </>
       ) : (

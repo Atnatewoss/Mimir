@@ -1,6 +1,6 @@
 /**
  * Environment for a child terminal: everything Mimir inherited, with a stable
- * color terminal identity. Integrations that spawn a PTY directly (flix-cli,
+ * color terminal identity. Integrations that spawn a PTY directly (luffy,
  * lazydocker) need this too; an empty env leaves them without HOME, PATH or
  * TERM, which looks like a hung black pane.
  */

@@ -52,7 +52,7 @@ export class TerminalSession {
       cwd: options.cwd,
       cols: options.cols,
       rows: options.rows,
-      // A direct integration PTY (flix-cli, lazydocker) has no shell to inherit
+      // A direct integration PTY (luffy, lazydocker) has no shell to inherit
       // from, so an omitted env must not become an empty one.
       env: options.env ?? childEnvironment(),
       onData: (data) => this.handleData(data),
