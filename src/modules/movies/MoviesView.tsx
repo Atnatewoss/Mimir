@@ -419,7 +419,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
             width={5}
             value={season}
             focused={focus === "season"}
-            placeholder="—"
+            placeholder="-"
             onMouseDown={() => changeFocus("season")}
             onInput={(value) => {
               setSeason(value.replace(/\D/g, ""));
@@ -595,7 +595,7 @@ function FeaturePanel({
       </box>
       <text fg={theme.fgStrong}>{clip(title.toUpperCase(), width - 2)}</text>
       <text fg={theme.muted}>
-        {year ?? "—"} · {kind ?? "Film"}
+        {year ?? "-"} · {kind ?? "Film"}
         {series ? " · episode options" : ""}
       </text>
       <box height={1} />

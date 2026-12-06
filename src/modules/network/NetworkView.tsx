@@ -156,7 +156,7 @@ function AdapterRow({
   adapter: NetworkAdapter;
   rate: Throughput | undefined;
 }) {
-  const rateText = rate ? `${formatRateShort(rate.rxBytesPerSecond)} ↓  ${formatRateShort(rate.txBytesPerSecond)} ↑` : "—";
+  const rateText = rate ? `${formatRateShort(rate.rxBytesPerSecond)} ↓  ${formatRateShort(rate.txBytesPerSecond)} ↑` : "-";
   return (
     <box flexDirection="row" height={1}>
       <box width={14} flexShrink={0}>

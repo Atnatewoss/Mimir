@@ -154,7 +154,7 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
     mounted.current = true;
     void refresh();
     // A modal over a focused terminal would otherwise receive pasted text in
-    // the shell behind it — including a pasted master password.
+    // the shell behind it - including a pasted master password.
     const focused = renderer.currentFocusedRenderable;
     if (focused) renderer.blurRenderable(focused);
     return () => {

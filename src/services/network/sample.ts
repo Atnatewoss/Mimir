@@ -275,15 +275,15 @@ export function formatLinkSpeed(mbps: number | null): string {
 }
 
 export function primaryAddress(adapter: NetworkAdapter | null): string {
-  if (!adapter) return "—";
+  if (!adapter) return "-";
   const ipv4 = adapter.addresses.find((address) => address.family === "IPv4" && !address.address.startsWith("169.254."));
   const ipv6 = adapter.addresses.find((address) => address.family === "IPv6" && !address.address.startsWith("fe80:"));
   const selected = ipv4 ?? ipv6 ?? adapter.addresses[0];
-  if (!selected) return "—";
+  if (!selected) return "-";
   return selected.cidr ?? selected.address;
 }
 
 export function totalTraffic(adapter: NetworkAdapter | null): string {
-  if (!adapter) return "—";
+  if (!adapter) return "-";
   return `↓ ${formatBytes(adapter.rxBytes)}  ↑ ${formatBytes(adapter.txBytes)}`;
 }

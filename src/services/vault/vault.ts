@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
  * Mimir is not a password manager and stores nothing from the vault: the
  * session key lives in this module's memory, item searches keep only names,
  * usernames and metadata, and secrets are fetched one at a time, copied and
- * dropped. Nothing is written to disk, logged, or rendered — the master
+ * dropped. Nothing is written to disk, logged, or rendered - the master
  * password never reaches a renderable's buffer.
  *
  * Session ownership matters. A key returned by `bw unlock` here is owned by

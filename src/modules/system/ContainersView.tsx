@@ -524,10 +524,10 @@ export function ContainersView({ active, config, workspace, onNotice, onHelp, on
                   <text fg={stateColor(container)}>{clip(containerStateLabel(container), stateWidth - 1)}</text>
                 </box>
                 <box width={cpuWidth} flexShrink={0}>
-                  <text fg={theme.muted}>{container.running ? (stats?.cpuPercent ?? "–") : "–"}</text>
+                  <text fg={theme.muted}>{container.running ? (stats?.cpuPercent ?? "-") : "-"}</text>
                 </box>
                 <box width={memWidth} flexShrink={0}>
-                  <text fg={theme.muted}>{container.running ? (stats?.memoryUsage.split(" / ")[0] ?? "–") : "–"}</text>
+                  <text fg={theme.muted}>{container.running ? (stats?.memoryUsage.split(" / ")[0] ?? "-") : "-"}</text>
                 </box>
                 <text fg={theme.dim}>
                   {clip(shortImage(container.image), Math.max(8, width - nameWidth - stateWidth - cpuWidth - memWidth - (wide ? 42 : 26)))}
@@ -550,10 +550,10 @@ export function ContainersView({ active, config, workspace, onNotice, onHelp, on
       <text fg={stateColor(current)}>{clip(current.status || containerStateLabel(current), Math.max(12, width - 46))}</text>
       <box height={1} flexShrink={0} />
       <Detail label="IMAGE" value={shortImage(current.image)} />
-      <Detail label="CPU" value={currentStats?.cpuPercent ?? "–"} />
-      <Detail label="MEM" value={currentStats ? `${currentStats.memoryUsage} (${currentStats.memoryPercent})` : "–"} />
-      <Detail label="NET" value={currentStats?.netIo ?? "–"} />
-      <Detail label="PIDS" value={currentStats?.pids ?? "–"} />
+      <Detail label="CPU" value={currentStats?.cpuPercent ?? "-"} />
+      <Detail label="MEM" value={currentStats ? `${currentStats.memoryUsage} (${currentStats.memoryPercent})` : "-"} />
+      <Detail label="NET" value={currentStats?.netIo ?? "-"} />
+      <Detail label="PIDS" value={currentStats?.pids ?? "-"} />
       <Detail label="PORTS" value={current.ports || "none"} />
       <Detail label="CREATED" value={current.createdAt} />
     </box>
