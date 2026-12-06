@@ -1,0 +1,51 @@
+{
+  "$schema": "https://docs.farming-labs.dev/schema/docs.json",
+  "version": 1,
+  "entry": "docs",
+  "docsPath": "/docs",
+  "docs": {
+    "mode": "framework",
+    "runtime": "farm",
+    "root": "."
+  },
+  "content": {
+    "docsRoot": "src/app/docs"
+  },
+  "site": {
+    "name": "Mimir Docs"
+  },
+  "metadata": {
+    "description": "Documentation for Mimir, a keyboard-first terminal workspace for Linux."
+  },
+  "nav": {
+    "title": "Mimir",
+    "url": "/",
+    "links": [
+      {
+        "label": "Home",
+        "href": "/"
+      },
+      {
+        "label": "GitHub",
+        "href": "https://github.com/Atnatewoss/Mimir",
+        "external": true
+      }
+    ]
+  },
+  "search": {
+    "provider": "simple",
+    "enabled": true,
+    "maxResults": 12
+  },
+  "llmsTxt": {
+    "enabled": true,
+    "siteTitle": "Mimir Docs",
+    "siteDescription": "Documentation for Mimir, a keyboard-first terminal workspace for Linux."
+  },
+  "sitemap": true,
+  "robots": true,
+  "themeToggle": {
+    "enabled": true,
+    "mode": "light-dark-system"
+  }
+}

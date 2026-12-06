@@ -1,0 +1,65 @@
+import { defineDocs } from "@farming-labs/docs";
+import { darksharp } from "@farming-labs/theme/darksharp";
+
+// Site-wide docs configuration, powered by the @farming-labs/farmjs framework.
+// Farm auto-detects the installed adapter (because farm.config.ts sets
+// `docs: { enabled: true }`), loads this file, and serves Markdown from
+// src/app/docs.
+//
+// This typed config takes priority over docs.json. Keep docs.json in sync as
+// the language-agnostic manifest: it is the fallback for frameworkless / non
+// JS-TS setups and the source the docs cloud reads.
+const brand = (
+  <span className="mimir-nav-brand">
+    <img src="/logo-badge.png" alt="" width="24" height="24" />
+    <span>Mimir</span>
+  </span>
+);
+
+export default defineDocs({
+  entry: "docs",
+  docsPath: "/docs",
+  metadata: {
+    description:
+      "Documentation for Mimir, a keyboard-first terminal workspace for Linux.",
+  },
+  theme: darksharp({
+    ui: {
+      typography: {
+        font: {
+          h1: { size: "1.85rem" },
+          h2: { size: "1.35rem" },
+          h3: { size: "1.15rem" },
+          h4: { size: "1.05rem" },
+          body: { size: "0.9375rem", lineHeight: "1.7" },
+          small: { size: "0.8125rem" },
+        },
+      },
+    },
+  }),
+  nav: {
+    title: brand,
+    url: "/",
+    links: [
+      { label: "Home", href: "/" },
+      { label: "GitHub", href: "https://github.com/Atnatewoss/Mimir", external: true },
+    ],
+  },
+  search: {
+    provider: "simple",
+    enabled: true,
+    maxResults: 12,
+  },
+  themeToggle: {
+    enabled: true,
+    mode: "light-dark-system",
+  },
+  llmsTxt: {
+    enabled: true,
+    siteTitle: "Mimir Docs",
+    siteDescription:
+      "Documentation for Mimir, a keyboard-first terminal workspace for Linux.",
+  },
+  sitemap: true,
+  robots: true,
+});
