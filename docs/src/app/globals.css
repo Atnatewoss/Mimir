@@ -195,32 +195,80 @@ input {
   font-size: 0.72rem;
 }
 
-.theme-select {
+.theme-control {
+  position: relative;
+}
+
+.theme-trigger {
   display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.theme-select-label {
-  color: var(--fg-1);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-}
-
-.theme-select select {
+  width: 1.9rem;
   height: 1.75rem;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--fg-2);
-  border-radius: 0;
-  padding: 0 0.4rem;
-  background: var(--bg-1);
+  padding: 0;
+  background: transparent;
   color: var(--fg-1);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
   cursor: pointer;
 }
 
-.theme-select select:hover {
+.theme-trigger:hover,
+.theme-trigger[aria-expanded="true"] {
   border-color: var(--fg-1);
+  color: var(--fg-0);
+}
+
+.theme-glyph {
+  display: none;
+}
+
+.theme-trigger[data-mode="light"] .theme-glyph[data-mode="light"],
+.theme-trigger[data-mode="dark"] .theme-glyph[data-mode="dark"],
+.theme-trigger[data-mode="system"] .theme-glyph[data-mode="system"] {
+  display: inline-flex;
+}
+
+.theme-trigger svg,
+.theme-menu svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+}
+
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 20;
+  min-width: 8.5rem;
+  border: 1px solid var(--fg-2);
+  background: var(--bg-1);
+  padding: 0.25rem;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
+}
+
+.theme-menu[hidden] {
+  display: none;
+}
+
+.theme-menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  padding: 0.4rem 0.5rem;
+  background: transparent;
+  color: var(--fg-1);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme-menu button:hover,
+.theme-menu button[aria-checked="true"] {
+  background: var(--bg-2);
   color: var(--fg-0);
 }
 
@@ -650,6 +698,20 @@ input {
   .key-table th:first-child,
   .key-table td:first-child {
     width: auto;
+  }
+
+  .install-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+  }
+
+  .code-block {
+    padding: 0.75rem;
+    font-size: 0.72rem;
+    overflow-x: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 }
 
