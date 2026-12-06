@@ -53,6 +53,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys="s · /" label="sort · filter (Processes)" />
       <HintRow keys="a · s · p · R" label="all/running · start/stop · pause · restart (Containers)" />
       <HintRow keys="x · e" label="remove (asks first) · shell in a container (Containers)" />
+      <HintRow keys="l" label="lazydocker: images, volumes, networks, Compose (Containers)" />
       <HintRow keys="r" label="refresh (System, Processes, Containers, Settings)" />
       <HintRow keys="s · Shift+S" label="repos local parent · GitHub owner" />
       <HintRow keys="p · d · f" label="repos PRs · diff · fork page" />

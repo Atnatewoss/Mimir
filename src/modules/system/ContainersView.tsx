@@ -1,8 +1,16 @@
 import type { InputRenderable, ScrollBoxRenderable } from "@opentui/core";
 import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { homedir } from "node:os";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
+import { TerminalPane } from "../terminal/TerminalPane";
+import { TerminalSession } from "../terminal/TerminalSession";
+import {
+  LAZYDOCKER_INSTALL,
+  LAZYDOCKER_SCOPE,
+  lazydockerStatus,
+} from "../../services/system/lazydocker";
 import {
   actionLabel,
   containerAction,
@@ -19,6 +27,8 @@ import {
 const SAMPLE_MS = 4000;
 const LOG_MS = 3000;
 const LOG_TAIL = 200;
+
+type ResourceView = { kind: "terminal"; session: TerminalSession } | { kind: "missing" };
 
 function clip(value: string, max: number): string {
   if (max <= 1) return "…";
@@ -45,7 +55,7 @@ function shortImage(image: string): string {
  * one key, removal asks first, and nothing is ever force-removed. Logs follow
  * the selection, because that is what trips people up in a terminal.
  */
-export function ContainersView({ active, workspace, onNotice, onHelp, onOpenTerminal }: ModuleProps) {
+export function ContainersView({ active, config, workspace, onNotice, onHelp, onOpenTerminal }: ModuleProps) {
   const { width, height } = useModuleSize(active);
   const [snapshot, setSnapshot] = useState<DockerSnapshot | null>(null);
   const [showAll, setShowAll] = useState(true);
@@ -57,10 +67,66 @@ export function ContainersView({ active, workspace, onNotice, onHelp, onOpenTerm
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<DockerContainer | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [resources, setResources] = useState<ResourceView | null>(null);
+  const resourcesRef = useRef<ResourceView | null>(null);
   const inputRef = useRef<InputRenderable | null>(null);
   const listRef = useRef<ScrollBoxRenderable | null>(null);
   const logRef = useRef<ScrollBoxRenderable | null>(null);
   const wide = width >= 112 && height >= 26;
+
+  useEffect(() => {
+    resourcesRef.current = resources;
+  }, [resources]);
+
+  // A lazydocker that outlives the view would keep a PTY and a daemon client.
+  useEffect(
+    () => () => {
+      const current = resourcesRef.current;
+      resourcesRef.current = null;
+      if (current?.kind === "terminal") current.session.dispose();
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (resources?.kind !== "terminal") return;
+    const session = resources.session;
+    return session.onExit(() => {
+      // A manual close already cleared the view; do not report it twice.
+      if (resourcesRef.current?.kind !== "terminal" || resourcesRef.current.session !== session) return;
+      resourcesRef.current = null;
+      session.dispose();
+      setResources(null);
+      onNotice("lazydocker closed · back to Containers");
+    });
+  }, [onNotice, resources]);
+
+  const closeResources = useCallback(() => {
+    const current = resourcesRef.current;
+    if (!current) return;
+    resourcesRef.current = null;
+    if (current.kind === "terminal") current.session.dispose();
+    setResources(null);
+    onNotice(current.kind === "terminal" ? "lazydocker closed · back to Containers" : "Back to containers");
+  }, [onNotice]);
+
+  const openResources = useCallback(() => {
+    const status = lazydockerStatus();
+    if (!status.available || !status.path) {
+      setResources({ kind: "missing" });
+      return;
+    }
+    const session = new TerminalSession({
+      id: `lazydocker-${Date.now().toString(36)}`,
+      shell: status.path,
+      args: [],
+      cwd: homedir(),
+      cols: Math.max(40, width - 8),
+      rows: Math.max(12, height - 8),
+    });
+    setResources({ kind: "terminal", session });
+    onNotice("lazydocker opened inside Containers");
+  }, [height, onNotice, width]);
 
   const refresh = useCallback(async () => {
     const next = await readContainers();
@@ -165,6 +231,23 @@ export function ContainersView({ active, workspace, onNotice, onHelp, onOpenTerm
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
 
+    if (resourcesRef.current) {
+      // lazydocker owns the keyboard, except for the same escape hatch Movies
+      // uses when a full-screen program is waiting on its own keys.
+      if (key.ctrl && key.meta && name === "x") {
+        key.stopPropagation();
+        closeResources();
+      } else if (resourcesRef.current.kind === "missing" && name === "escape") {
+        key.stopPropagation();
+        closeResources();
+      } else if (resourcesRef.current.kind === "missing" && name === "r") {
+        key.stopPropagation();
+        closeResources();
+        openResources();
+      }
+      return;
+    }
+
     if (confirmRemove) {
       key.stopPropagation();
       if (name === "y") {
@@ -196,6 +279,11 @@ export function ContainersView({ active, workspace, onNotice, onHelp, onOpenTerm
     if (name === "/") {
       key.stopPropagation();
       setSearching(true);
+      return;
+    }
+    if (name === "l") {
+      key.stopPropagation();
+      openResources();
       return;
     }
     if (name === "j" || name === "down") {
@@ -273,6 +361,87 @@ export function ContainersView({ active, workspace, onNotice, onHelp, onOpenTerm
       return;
     }
   });
+
+  if (resources?.kind === "terminal") {
+    return (
+      <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
+        <box flexDirection="row" height={1} flexShrink={0}>
+          <text fg={theme.accent}>LAZYDOCKER</text>
+          <text fg={theme.dim}> · resources</text>
+          <box flexGrow={1} />
+          {width >= 96 ? <text fg={theme.muted}>{LAZYDOCKER_SCOPE}</text> : null}
+          <box width={2} />
+          <box onMouseDown={closeResources}>
+            <text fg={theme.dim}>× close</text>
+          </box>
+        </box>
+        <text fg={theme.muted} flexShrink={0}>
+          {width >= 100
+            ? "images, volumes, networks and Compose live here · Esc backs out of its menus · Ctrl+Alt+X closes"
+            : "Esc backs out of its menus · Ctrl+Alt+X closes"}
+        </text>
+        <box height={1} flexShrink={0} />
+        <box
+          flexGrow={1}
+          minHeight={1}
+          border
+          borderStyle="single"
+          borderColor={theme.borderActive}
+          backgroundColor={theme.bg}
+          paddingLeft={1}
+          paddingRight={1}
+        >
+          <TerminalPane
+            session={resources.session}
+            active={active}
+            scrollbackBytes={config.terminal.scrollbackBytes}
+            onResize={() => {}}
+            onReady={() => () => {}}
+          />
+        </box>
+      </box>
+    );
+  }
+
+  if (resources?.kind === "missing") {
+    return (
+      <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
+        <box flexDirection="row" height={1} flexShrink={0}>
+          <text fg={theme.fgStrong}>Resources</text>
+          <text fg={theme.dim}> · lazydocker</text>
+          <box flexGrow={1} />
+          <text fg={theme.warning ?? theme.muted}>not installed</text>
+        </box>
+        <box height={1} flexShrink={0} />
+        <box
+          border
+          borderStyle="rounded"
+          borderColor={theme.border}
+          paddingLeft={2}
+          paddingRight={2}
+          paddingTop={1}
+          paddingBottom={1}
+          flexDirection="column"
+        >
+          <text fg={theme.fg}>
+            Images, volumes, networks and Compose projects are left to lazydocker.
+          </text>
+          <text fg={theme.muted}>Containers keeps the container loop · builds stay with docker compose.</text>
+          <box height={1} flexShrink={0} />
+          <text fg={theme.dim}>Install lazydocker, then press r to check again:</text>
+          {LAZYDOCKER_INSTALL.map((line) => (
+            <text key={line} fg={theme.muted}>
+              {line}
+            </text>
+          ))}
+          <box height={1} flexShrink={0} />
+          <text fg={theme.dim}>lazydocker uses the same Docker CLI, DOCKER_HOST and contexts as Mimir.</text>
+        </box>
+        <box height={1} flexShrink={0} />
+        <text fg={theme.dim}>Esc back · r recheck · ? keys</text>
+      </box>
+    );
+  }
 
   if (!snapshot) {
     return (
@@ -422,10 +591,10 @@ export function ContainersView({ active, workspace, onNotice, onHelp, onOpenTerm
           {running} running · {total} total · {showAll ? "all" : "running only"}
         </text>
         <box flexGrow={1} />
-        <text fg={theme.dim}>a all/running · s start/stop · e exec · ? keys</text>
+        <text fg={theme.dim}>a all/running · s start/stop · e exec · l resources · ? keys</text>
       </box>
-      <text fg={theme.muted} flexShrink={0}>
-        Docker CLI · p pause · R restart · x remove · / filter · r refresh
+              <text fg={theme.muted} flexShrink={0}>
+        Docker CLI · p pause · R restart · x remove · / filter · r refresh · l lazydocker
       </text>
 
       <box height={1} flexShrink={0} />
@@ -485,7 +654,7 @@ export function ContainersView({ active, workspace, onNotice, onHelp, onOpenTerm
         ) : (
           <>
             <text fg={theme.dim}>
-              {error ? `! ${clip(error, Math.max(20, width - 24))}` : "j k move · s start/stop · p pause · R restart · x remove · e exec"}
+              {error ? `! ${clip(error, Math.max(20, width - 24))}` : "j k move · s start/stop · p pause · R restart · x remove · e exec · l resources"}
             </text>
             <box flexGrow={1} />
             <text fg={theme.dim}>docker cli</text>

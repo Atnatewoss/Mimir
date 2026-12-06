@@ -32,7 +32,7 @@ with its own in-process engine, and Firefox is always opt-in.
 | --- | --- |
 | System | `/proc`, `/sys`, `statfs`: health, device, load, top tasks, disks, weather |
 | Processes | Read-only task table with live CPU shares, sorting and filtering |
-| Containers | Docker control room: state, CPU/memory, logs, start/stop/pause/restart/remove, exec |
+| Containers | Docker control room: state, CPU/memory, logs, start/stop/pause/restart/remove, exec; `l` opens lazydocker for resources |
 | Network | Interfaces, addresses, route, DNS, live throughput |
 | Settings | In-app config editor with validation |
 | Workbench | Real PTYs: splits, sessions, scrollback, Neovim |
@@ -55,8 +55,10 @@ Deeper notes live in [docs/](docs/): [architecture](docs/architecture.md) ·
 - Bun 1.4 or newer
 - A shell (`zsh`, `bash` or `sh`)
 - Optional: Neovim; `xdg-open` for explicit desktop handoffs; `flix-cli` + `mpv`
-  + `fzf` for Movies; `git`, `gh`, Thunderbird or Ollama for Repos and Profile
-  detections. Missing tools are reported where they are used, never faked.
+  + `fzf` for Movies; `lazydocker` for images, volumes, networks and Compose
+  projects (builds stay with `docker compose`); `git`, `gh`, Thunderbird or
+  Ollama for Repos and Profile detections. Missing tools are reported where
+  they are used, never faked.
 
 ## Run
 
@@ -121,8 +123,9 @@ Bug reports, focused patches and new sections are welcome. Start with
   view remains the selectable text path.
 - Inline PDF rendering and audio playback in Files.
 - An internet speed/latency test; Network reports live interface counters.
-- Container images, volumes, networks, Compose projects and builds. Containers
-  covers the inspect-and-poke loop and leaves declarations to `docker compose`.
+- Built-in image, volume, network, Compose and build management. Containers
+  covers the inspect-and-poke loop; `l` opens lazydocker for the rest, and
+  declarative Compose work stays with `docker compose`.
 - Remote Profile sync or credential storage; authentication stays with each
   service.
 
