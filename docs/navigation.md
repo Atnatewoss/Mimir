@@ -18,8 +18,10 @@ gets the full width.
 | `?` | This help |
 | `Esc` | Close an overlay or leave a field |
 
-Clicking a tab or rail row works too. `System` remembers the last view you were
-on, so returning to it does not reset to Overview. The System views have no `Alt`
+Clicking a tab or rail row works too. The palette keeps a ten-row window: the
+arrows and the mouse wheel scroll it, and the footer shows which rows are on
+screen. `System` remembers the last view you were on, so returning to it does
+not reset to Overview. The System views have no `Alt`
 slots of their own: the top bar uses those, and brackets are quicker than counting
 rows.
 
