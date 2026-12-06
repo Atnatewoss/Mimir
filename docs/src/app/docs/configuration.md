@@ -40,6 +40,8 @@ deletes a key it does not understand.
     "commandPalette": "alt+p",
     "toggleTheme": "alt+t",
     "settings": "ctrl+,",
+    "stickyNote": "alt+k",
+    "focusTimer": "alt+f",
     "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4",
                  "alt+5", "alt+6"]
   },
@@ -51,6 +53,8 @@ deletes a key it does not understand.
   },
   "editor": { "command": "auto" },
   "notes": { "directory": "auto" },
+  "stickyNote": { "directory": "auto" },
+  "timer": { "focusDuration": 25, "breakDuration": 5 },
   "ui": { "targetFps": 30, "theme": "dark", "hintsDismissed": false }
 }
 ```
@@ -66,11 +70,16 @@ deletes a key it does not understand.
 | `terminal.confirmOnActiveWork` | Ask before closing a pane that still has a running child. |
 | `keyboard.*` | Chords. See [Navigation and keys](/docs/navigation) for defaults and conflicts. |
 | `keyboard.settings` | Opens Settings, which has no permanent top-bar slot. |
+| `keyboard.stickyNote` | Opens and minimizes the floating daily note (`alt+k`). |
+| `keyboard.focusTimer` | Opens and minimizes the floating focus timer (`alt+f`). |
 | `keyboard.tabSlots` | One chord per top-bar section (six). Extra slots are ignored. |
 | `browser.command` | External opener used by `o`. |
 | `browser.bookmarks` | Order is kept. `group` is free text; entries are grouped in the start screen in order of first appearance. |
 | `editor.command` | `auto` resolves `$VISUAL`, `$EDITOR`, then `nvim`, `vim`, `nano`. |
 | `notes.directory` | `auto` is `$XDG_DATA_HOME/mimir/notes`. A path may start with `~`. |
+| `stickyNote.directory` | Where daily note files are written. `auto` uses the notes directory. A path may start with `~`. |
+| `timer.focusDuration` | Focus session length in minutes (1-120). Default is 25. |
+| `timer.breakDuration` | Break session length in minutes (1-60). Default is 5. |
 | `ui.targetFps` | Render loop ceiling (10-120). |
 | `ui.theme` | A built-in id or a custom theme id. |
 | `ui.hintsDismissed` | Hides first-run hint lines. |
@@ -97,3 +106,25 @@ shell) are shown above the buffer and do not block saving.
 Point `notes.directory` at an existing folder (Obsidian vault, Nextcloud
 folder, a repo) and Mimir lists the note file types it knows from it. It does
 not index nested folders; the directory is the list.
+
+## Daily note
+
+The daily note (`Alt+K`) is a floating, draggable panel that writes one
+Markdown file per calendar day. Files are named `daily-YYYY-MM-DD.md` and
+include a date header and a last-saved timestamp so they read clearly in any
+editor outside Mimir.
+
+Point `stickyNote.directory` at any folder to control where the files land.
+`auto` uses the same directory as `notes.directory`. Because the files are
+plain Markdown, they work in Obsidian, Nextcloud, or any other notes app.
+
+## Focus timer
+
+The focus timer (`Alt+F`) is a floating, draggable countdown that alternates
+between focus and break sessions. `timer.focusDuration` sets the focus length
+in minutes (default 25); `timer.breakDuration` sets the break length (default
+5). Both are clamped at runtime: focus to 1-120 minutes, break to 1-60 minutes.
+
+When a session ends Mimir shows a notice at the bottom of the screen. Press
+Space to start or pause, Enter to advance to the next session, and `r` to reset
+back to the first focus session.
