@@ -1,7 +1,7 @@
 # Notes
 
 Notes are ordinary files in one directory. Mimir never invents a database or a
-proprietary format — it lists files and opens them.
+proprietary format - it lists files and opens them.
 
 ## Formats
 
@@ -20,7 +20,7 @@ shadow copy, no conversion, no silent corruption.
 
 The directory is `$XDG_DATA_HOME/mimir/notes` unless `notes.directory` says
 otherwise. Point it at an Obsidian vault or a synced folder and it lists what is
-there — see [configuration.md](configuration.md).
+there - see [configuration.md](configuration.md).
 
 ## Editing
 
@@ -42,7 +42,7 @@ created with that title as its heading, ready to edit.
 ## Dates
 
 Every list row and the preview header show the file's modification date as
-`Oct 20, 2026` — month written out, day, four-digit year — plus the time in the
+`Oct 20, 2026` - month written out, day, four-digit year - plus the time in the
 preview header. Sorting is by modification time, newest first, because a notes
 list is almost always a recent-work list.
 

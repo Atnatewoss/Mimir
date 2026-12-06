@@ -2,7 +2,7 @@
 
 A project is a working directory Mimir treats as where you are working, usually
 a Git checkout. It replaces the old Repos section: there is no Project tab, no
-`Alt` slot and no Git client. The project is context — it decides where new
+`Alt` slot and no Git client. The project is context - it decides where new
 shells start and what the project panel inspects.
 
 Existing shells keep their own directory. Selecting another project never moves
@@ -36,7 +36,7 @@ current project until you switch it in the palette.
 
 The top bar shows `⑂ name branch ●` on the right when a project is selected, so
 the context is visible from every section. The marker says nothing about other
-shells — it is the project, not the active pane's directory.
+shells - it is the project, not the active pane's directory.
 
 ## The project panel
 
