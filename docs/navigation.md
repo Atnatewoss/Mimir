@@ -8,10 +8,10 @@ gets the full width.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+7` | Go to a top tab (`Alt+1` is Terminal) |
+| `Alt+1` … `Alt+6` | Go to a top tab (`Alt+1` is Terminal) |
 | `[` / `]` | Previous / next System view |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous top tab |
-| `Alt+P` | Command palette (actions, vault, sections, projects, layouts, themes, sessions) |
+| `Alt+P` | Command palette (actions, vault, sections, identities, projects, layouts, themes, sessions) |
 | `Ctrl+,` | Settings |
 | `Alt+T` | Cycle themes |
 | `Alt+Q` | Quit |
@@ -156,9 +156,10 @@ The table is read-only. Mimir never sends signals; use the shell for that.
 | `Ctrl+S` | Validate and save the config |
 | `r` | Reload the file from disk |
 
-### Browser, Files, Movies, Identities
+### Browser, Files, Movies
 
-Each section lists its keys in the footer and in `?`. The full browser workflow
+Identities is a section without a top-bar slot: `Alt+P` then `Identities` opens
+it. Each section lists its keys in the footer and in `?`. The full browser workflow
 is in [browser.md](browser.md); Movies is in [movies.md](movies.md); project
 inspection is in [project.md](project.md); the Bitwarden panel is in
 [vault.md](vault.md).

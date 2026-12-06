@@ -46,10 +46,11 @@ with its own in-process engine, and Firefox is always opt-in.
 | Browser | In-process engine, grouped bookmarks, reader and interactive views |
 | Notes | Markdown, text, documents, drawings and images |
 | Movies | luffy search, fzf picker, mpv playback |
-| Identities | Local account and AI-model inventory, metadata only |
-| Settings | In-app config editor with validation (`Ctrl+,`) |
+| Identities | Local account and AI-model inventory, metadata only (palette only) |
+| Settings | In-app config editor with validation (`Ctrl+,`, palette only) |
 
-The **Current Project** is context rather than a section: the palette switches
+Identities and Settings have no top-bar slot: the palette opens them. The
+**Current Project** is context rather than a section: the palette switches
 it, `mimir project` sets it, new shells start in it, and the project panel shows
 branch, working diff and pull requests. There is no Repos tab and no Git client.
 
@@ -106,10 +107,10 @@ storage map.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+7` | Go to a top tab (`Alt+1` is Terminal) |
+| `Alt+1` … `Alt+6` | Go to a top tab (`Alt+1` is Terminal) |
 | `[` / `]` | Next / previous System view |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous top tab |
-| `Alt+P` | Command palette (actions, sections, projects) |
+| `Alt+P` | Command palette (actions, sections, identities, projects) |
 | `Ctrl+,` | Settings |
 | `Alt+T` | Cycle themes |
 | `Alt+Q` | Quit |

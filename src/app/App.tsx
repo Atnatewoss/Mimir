@@ -692,6 +692,12 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       run: () => setOverlay({ kind: "vault" }),
     });
     items.push({
+      id: "identities",
+      label: "Identities: accounts, AI models",
+      hint: "accounts · models",
+      run: () => selectTab("profile"),
+    });
+    items.push({
       id: "settings",
       label: "Settings",
       hint: formatChord(config.keyboard.settings),
