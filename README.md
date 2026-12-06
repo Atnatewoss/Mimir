@@ -48,7 +48,9 @@ branch, working diff and pull requests. There is no Repos tab and no Git client.
 
 The **Vault** is palette-only: a Bitwarden view over `bw` that unlocks, searches,
 copies one field at a time and locks. It has no tab, no setting and no file — the
-session key stays in memory and secrets are never rendered or stored.
+session key stays in memory and secrets are never rendered or stored. A
+`BW_SESSION` inherited from the shell is read-only for Mimir: it is never locked
+or rotated by an unlock.
 
 Deeper notes live in [docs/](docs/): [architecture](docs/architecture.md) ·
 [navigation and keys](docs/navigation.md) · [configuration](docs/configuration.md) ·
