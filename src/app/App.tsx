@@ -957,8 +957,9 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       }
 
       if (overlay.kind === "help") {
-        key.stopPropagation();
-        if (name === "escape" || name === "?" || name === "q" || name === "return") {
+        // Scrolling belongs to the overlay's own listener; only closing is here.
+        if (name === "escape" || name === "?" || name === "q") {
+          key.stopPropagation();
           setOverlay({ kind: "none" });
           focusActivePane();
         }
@@ -1225,7 +1226,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           onNotice={showNotice}
         />
       ) : null}
-      {overlay.kind === "help" ? <HelpOverlay config={config} /> : null}
+      {overlay.kind === "help" ? <HelpOverlay config={config} height={height} /> : null}
       {overlay.kind === "switcher" ? <SessionSwitcher sessions={snapshot.sessions} index={switcherIndex} /> : null}
       {overlay.kind === "rename" ? (
         <RenameDialog

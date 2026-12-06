@@ -18,6 +18,10 @@ gets the full width.
 | `?` | This help |
 | `Esc` | Close an overlay or leave a field |
 
+`?` groups every key by tab, global first, then Terminal, System, Files,
+Browser, Notes, Movies and the palette-only sections. The list scrolls with the
+arrows, `PgUp`/`PgDn` or the wheel.
+
 Clicking a tab or rail row works too. `System` remembers the last view you were
 on, so returning to it does not reset to Overview. The System views have no `Alt`
 slots of their own: the top bar uses those, and brackets are quicker than counting
