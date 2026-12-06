@@ -1,12 +1,14 @@
 import {
   EmbeddedTerminalRenderable,
+  MouseButton,
   type EmbeddedTerminalOptions,
   type KeyEvent,
   type RenderContext,
 } from "@opentui/core";
-import { extend } from "@opentui/react";
+import { extend, useRenderer } from "@opentui/react";
 import { useEffect, useRef, useState } from "react";
 import { theme } from "../../app/theme";
+import { copyText } from "../../services/clipboard/clipboard";
 import type { TerminalSession } from "./TerminalSession";
 
 /**
@@ -91,6 +93,7 @@ export interface TerminalPaneProps {
 }
 
 export function TerminalPane({ session, active, scrollbackBytes, onResize, onReady }: TerminalPaneProps) {
+  const renderer = useRenderer();
   const ref = useRef<MimirTerminalRenderable | null>(null);
   const [exited, setExited] = useState(session.isExited);
   const resizeRef = useRef(onResize);
@@ -141,7 +144,20 @@ export function TerminalPane({ session, active, scrollbackBytes, onResize, onRea
   }, [active]);
 
   return (
-    <box flexGrow={1} flexDirection="column" minWidth={1} minHeight={1}>
+    <box
+      flexGrow={1}
+      flexDirection="column"
+      minWidth={1}
+      minHeight={1}
+      onMouseUp={(event) => {
+        // Right click copies what is selected, the way a terminal emulator does.
+        if (event.button !== MouseButton.RIGHT) return;
+        const element = ref.current;
+        if (!element?.hasSelection()) return;
+        const text = element.getSelectedText();
+        if (text) void copyText(renderer, text);
+      }}
+    >
       <mimir-terminal
         ref={ref}
         width="100%"

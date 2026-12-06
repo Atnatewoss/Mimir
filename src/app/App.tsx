@@ -1,4 +1,4 @@
-import type { KeyEvent } from "@opentui/core";
+import { CliRenderEvents, type KeyEvent } from "@opentui/core";
 import { homedir } from "node:os";
 import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -319,6 +319,30 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     const result = await copyText(renderer, text);
     showNotice(result === "failed" ? "Copy failed" : `Copied ${text.length} characters`);
   }, [renderer, showNotice, workspace]);
+
+  /**
+   * Copy the active pane's mouse selection. Selecting text copies it straight
+   * away, and a right click on the terminal copies what is selected there too.
+   */
+  const copyTerminalSelection = useCallback(() => {
+    if (activeTab !== "terminal") return;
+    const paneId = workspace.getSnapshot().activePaneId;
+    const text = paneId ? paneHandles.current.get(paneId)?.selectedText() : null;
+    if (!text) return;
+    void copyText(renderer, text).then((result) => {
+      showNotice(result === "failed" ? "Copy failed" : `Copied ${text.length} characters`);
+    });
+  }, [activeTab, renderer, showNotice, workspace]);
+
+  // A finished mouse selection is copied at once. The renderable takes the new
+  // selection just after announcing it, so the text is read on the next tick.
+  useEffect(() => {
+    const onSelection = () => queueMicrotask(copyTerminalSelection);
+    renderer.on(CliRenderEvents.SELECTION, onSelection);
+    return () => {
+      renderer.off(CliRenderEvents.SELECTION, onSelection);
+    };
+  }, [copyTerminalSelection, renderer]);
 
   const openSwitcher = useCallback(() => {
     if (activeTab !== "terminal") {
