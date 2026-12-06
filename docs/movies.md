@@ -26,6 +26,11 @@ curl -fsSL https://github.com/DemonKingSwarn/luffy/releases/latest/download/luff
 chmod +x ~/.local/bin/luffy
 ```
 
+The v1.2.1 release predates the October 2026 provider change: its default
+Videasy host (`db.videasy.net`) no longer resolves, so a search picks a result
+and then exits with a DNS error. Until a newer release is published, build
+master with Go 1.26 (`go build .`) so playback uses the Cinejoy provider.
+
 The section checks for all three tools and reports exactly what is missing
 instead of pretending playback is available. Tools are re-checked whenever the
 section becomes active, so installing one does not need a restart.
