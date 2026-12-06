@@ -1,10 +1,81 @@
 import type { LayoutProps, Metadata } from "@farm.js/core";
 import "./globals.css";
 
+const siteUrl = "https://mimir.atnatewos.dev";
+const repoUrl = "https://github.com/Atnatewoss/Mimir";
+const description =
+  "Mimir is a keyboard-first terminal workspace for Linux. Real shells and Neovim run in PTYs, and system health, files, browser, notes, movies and projects share one flat top bar.";
+
 export const metadata: Metadata = {
-  title: "Mimir - a keyboard-first terminal workspace",
-  description:
-    "A terminal workspace for Linux: real shells first, the state of the machine one keystroke away, and one flat top bar for everything else.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Mimir | Keyboard-first terminal workspace for Linux",
+    template: "%s | Mimir",
+  },
+  description,
+  keywords: [
+    "Mimir",
+    "terminal workspace",
+    "Linux terminal workspace",
+    "keyboard-first terminal",
+    "TUI workspace",
+    "terminal UI for Linux",
+    "terminal dashboard",
+    "tmux alternative",
+    "terminal multiplexer alternative",
+    "OpenTUI",
+    "developer terminal tools",
+    "Neovim terminal",
+  ],
+  authors: [{ name: "Atnatewos", url: "https://github.com/Atnatewoss" }],
+  creator: "Atnatewos",
+  publisher: "Atnatewos",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Mimir",
+    locale: "en_US",
+    url: "/",
+    title: "Mimir | Keyboard-first terminal workspace for Linux",
+    description,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Mimir | Keyboard-first terminal workspace for Linux",
+    description,
+    images: ["og.png"],
+  },
+  jsonLd: [
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: "Mimir",
+      alternateName: "Mimir terminal workspace",
+      description,
+      applicationCategory: "DeveloperApplication",
+      applicationSubCategory: "Terminal workspace",
+      operatingSystem: "Linux",
+      url: siteUrl,
+      downloadUrl: repoUrl,
+      codeRepository: repoUrl,
+      license: `${repoUrl}/blob/main/LICENSE`,
+      image: `${siteUrl}/mimir.png`,
+      screenshot: `${siteUrl}/mimir.png`,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      author: { "@type": "Person", name: "Atnatewos", url: "https://github.com/Atnatewoss" },
+      sameAs: [repoUrl],
+    },
+  ],
   icons: {
     icon: [{ url: "/logo-badge.png", type: "image/png", sizes: "230x230" }],
   },
@@ -16,6 +87,8 @@ export default function RootLayout({ children }: LayoutProps) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#0e1014" />
+        <meta name="color-scheme" content="dark light" />
         <script
           dangerouslySetInnerHTML={{
             __html: `(function () {

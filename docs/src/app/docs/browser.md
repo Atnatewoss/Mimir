@@ -1,5 +1,6 @@
 ---
 title: "Browser"
+description: "Mimir's in-process browser: grouped bookmarks, reader view, interactive viewport, tabs, history and cookies."
 ---
 
 # Browser

@@ -1,5 +1,6 @@
 ---
 title: "Containers"
+description: "Mimir's Docker control room: container state, CPU and memory, logs, start, stop, pause, restart, remove, exec and lazydocker."
 ---
 
 # Containers

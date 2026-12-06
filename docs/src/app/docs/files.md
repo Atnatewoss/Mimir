@@ -1,5 +1,6 @@
 ---
 title: "Files"
+description: "Browse the real Linux filesystem in Mimir with inline image and MP4 previews, filtering and desktop handoff for documents."
 ---
 
 # Files

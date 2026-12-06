@@ -1,5 +1,6 @@
 ---
 title: "Configuration"
+description: "The config.json shape, defaults, validation rules, notes directory and browser bookmark options for Mimir."
 ---
 
 # Configuration

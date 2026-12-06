@@ -1,5 +1,6 @@
 ---
 title: "Notes"
+description: "Use ordinary Markdown and text files in Mimir with in-place editing, previews, modification dates and desktop handoff."
 ---
 
 # Notes

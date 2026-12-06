@@ -1,5 +1,6 @@
 ---
 title: "Themes"
+description: "Mimir themes: built-in palettes, JSON plugin files, color tokens and the Alt+T cycle."
 ---
 
 # Themes

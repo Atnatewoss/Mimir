@@ -1,5 +1,6 @@
 ---
 title: "Identities"
+description: "Mimir Identities: local accounts and AI-model inventory with metadata only, read-only detections and manual entries."
 ---
 
 # Identities

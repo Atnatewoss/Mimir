@@ -1,5 +1,6 @@
 ---
 title: "Architecture"
+description: "How Mimir is built: the shell, modules, services, PTY sessions, configuration, sampling policy and shutdown."
 ---
 
 # Architecture

@@ -1,3 +1,5 @@
+import type { Metadata } from "@farm.js/core";
+
 const repoUrl = "https://github.com/Atnatewoss/Mimir";
 
 const sections = [
@@ -70,6 +72,48 @@ const keys = [
   ["?", "Shortcuts overlay"],
   ["Ctrl+G", "Terminal prefix, then splits and focus"],
 ];
+
+const faqs = [
+  {
+    question: "Is Mimir a terminal emulator?",
+    answer:
+      "No. Mimir is a terminal workspace for Linux. Real shells and Neovim run in PTYs, mpv plays video in its own window, and documents open in their own applications. The in-process browser is the exception.",
+  },
+  {
+    question: "Does Mimir replace tmux or a terminal multiplexer?",
+    answer:
+      "No. Mimir keeps splits, sessions and scrollback beside its other sections, but it is not a remote attach and detach multiplexer. Keep tmux or your current multiplexer when you need that workflow.",
+  },
+  {
+    question: "What does Mimir need to run on Linux?",
+    answer:
+      "Linux, Bun 1.4 or newer and a shell. Neovim, mpv, luffy, fzf, lazydocker, git, gh and the Bitwarden CLI are optional. Missing tools are reported where they are used, never faked.",
+  },
+  {
+    question: "Does Mimir store passwords or API keys?",
+    answer:
+      "No. Identities keeps account metadata only, never credentials. Vault talks to Bitwarden through the bw CLI and copies one field at a time, so secrets are never rendered or saved by Mimir.",
+  },
+  {
+    question: "Can I change the keys, theme and configuration?",
+    answer:
+      "Yes. Mimir reads config.json, validates it in the Settings section and reloads it without a restart. Chords, notes directory, browser bookmarks and JSON theme plugins are configurable.",
+  },
+];
+
+export const metadata: Metadata = {
+  jsonLd: [
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqs.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      })),
+    },
+  ],
+};
 
 const themeOptions = [
   { mode: "light", label: "Light" },
@@ -190,10 +234,10 @@ export default function HomePage() {
           <section className="hero">
             <p className="eyebrow">Keyboard first</p>
             <h1>Mimir</h1>
-            <p className="hero-line">
+            <h2 className="hero-line">
               A terminal workspace for Linux. Real shells first, the state of the machine one
               keystroke away, and one flat top bar for everything else.
-            </p>
+            </h2>
             <div className="hero-actions">
               <a className="button" href="#install">
                 Install for Linux
@@ -336,6 +380,18 @@ bun run build`}</code>
             </table>
           </section>
 
+          <section className="section" id="faq">
+            <h2>Questions</h2>
+            <dl className="faq">
+              {faqs.map((item) => (
+                <div key={item.question}>
+                  <dt>{item.question}</dt>
+                  <dd>{item.answer}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
           <aside className="status">
             <p>
               <strong>Early, and honest about it.</strong> Mimir is a young project. Layouts are
@@ -350,6 +406,10 @@ bun run build`}</code>
               <span>MIT licensed. Linux only. Made with OpenTUI.</span>
               <nav className="footer-links" aria-label="Footer">
                 <a href="/docs">Docs</a>
+                <a href="/docs/architecture">Architecture</a>
+                <a href="/docs/navigation">Keys</a>
+                <a href="/docs/configuration">Configuration</a>
+                <a href="/docs/themes">Themes</a>
                 <a href={repoUrl}>GitHub</a>
                 <a href={`${repoUrl}/blob/main/LICENSE`}>License</a>
               </nav>

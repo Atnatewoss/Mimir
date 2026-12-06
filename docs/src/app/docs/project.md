@@ -1,5 +1,6 @@
 ---
 title: "Project"
+description: "Use a project as Mimir's working context: the picker, new-shell directory and read-only git panel for branch, diff and pull requests."
 ---
 
 # Project

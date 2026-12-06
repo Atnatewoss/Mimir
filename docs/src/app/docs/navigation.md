@@ -1,5 +1,6 @@
 ---
 title: "Navigation and keys"
+description: "Every Mimir chord: top tabs, System views, the Terminal prefix, splits, panes, per-section keys and kitty protocol notes."
 ---
 
 # Navigation and keys

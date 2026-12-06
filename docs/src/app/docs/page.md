@@ -1,6 +1,6 @@
 ---
 title: "Overview"
-description: "Documentation for Mimir, a keyboard-first terminal workspace for Linux."
+description: "Mimir documentation: install the Linux terminal workspace, learn the keys, configure themes and explore every section."
 ---
 
 # Mimir
