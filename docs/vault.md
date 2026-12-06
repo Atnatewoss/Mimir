@@ -99,3 +99,10 @@ the user explicitly unlocks a session it will own.
 If `bw` is missing the panel says so instead of pretending to unlock. If the
 account is not logged in it points at `bw login`. Missing tools are reported
 where they are used, never faked.
+
+A `FetchError` while logging in or unlocking means the CLI could not reach
+Bitwarden; it is not a rejected password or code. The Node runtime packaged
+inside `bw` trusts its own roots, so it rejects certificates the system already
+trusts. Mimir starts `bw` with `NODE_EXTRA_CA_CERTS` pointing at the system
+bundle, and a shell started from Mimir inherits the same variable, which is why
+`bw login` works there too.
