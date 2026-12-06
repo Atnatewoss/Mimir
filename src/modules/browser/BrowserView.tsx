@@ -619,13 +619,14 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
           <box height={2} />
           <text fg={theme.muted}>QUICK LINKS</text>
           <box height={1} />
-          <BookmarkGrid
-            bookmarks={bookmarks}
-            selected={bookmarkIndex}
-            width={width}
-            onSelect={selectBookmark}
-          />
-          <box flexGrow={1} />
+          <scrollbox flexGrow={1} scrollY minHeight={1}>
+            <BookmarkGrid
+              bookmarks={bookmarks}
+              selected={bookmarkIndex}
+              width={width}
+              onSelect={selectBookmark}
+            />
+          </scrollbox>
           <text fg={theme.dim}>j k choose · Enter open · t new browser tab · o Firefox</text>
         </box>
       ) : tab?.status === "loading" ? (
@@ -754,7 +755,7 @@ function BookmarkGrid({
   width,
   onSelect,
 }: {
-  bookmarks: ReadonlyArray<{ title: string; url: string }>;
+  bookmarks: ReadonlyArray<{ title: string; url: string; group?: string }>;
   selected: number;
   width: number;
   onSelect: (index: number) => void;
@@ -762,40 +763,59 @@ function BookmarkGrid({
   const columns = width >= 76 ? 2 : 1;
   const gap = 2;
   const cardWidth = Math.max(24, Math.floor((width - 8 - (columns - 1) * gap) / columns));
-  const rows = Array.from({ length: Math.ceil(bookmarks.length / columns) }, (_, row) =>
-    bookmarks.slice(row * columns, row * columns + columns),
-  );
+
+  // Keep the configured order, breaking the grid at each new group heading.
+  const groups: Array<{ label: string; entries: Array<{ index: number; bookmark: (typeof bookmarks)[number] }> }> = [];
+  bookmarks.forEach((bookmark, index) => {
+    const label = bookmark.group ?? "";
+    const last = groups[groups.length - 1];
+    if (!last || last.label !== label) groups.push({ label, entries: [{ index, bookmark }] });
+    else last.entries.push({ index, bookmark });
+  });
 
   return (
     <box flexDirection="column">
-      {rows.map((row, rowIndex) => (
-        <box key={rowIndex} flexDirection="row" height={2} gap={gap}>
-          {row.map((bookmark, columnIndex) => {
-            const index = rowIndex * columns + columnIndex;
-            const active = index === selected;
-            return (
-              <box
-                key={`${bookmark.title}-${bookmark.url}`}
-                width={cardWidth}
-                height={2}
-                flexDirection="column"
-                backgroundColor={active ? theme.surface : theme.surfaceSoft}
-                paddingLeft={1}
-                onMouseDown={() => onSelect(index)}
-              >
-                <text fg={active ? theme.fgStrong : theme.fg}>
-                  {active ? "▸ " : "  "}
-                  {truncate(bookmark.title, Math.max(12, cardWidth - 4))}
-                </text>
-                <text fg={active ? theme.accent : theme.dim}>
-                  {"  "}
-                  {truncate(hostOf(bookmark.url), Math.max(12, cardWidth - 4))}
-                </text>
+      {groups.map((group, groupIndex) => {
+        const rows = Array.from({ length: Math.ceil(group.entries.length / columns) }, (_, row) =>
+          group.entries.slice(row * columns, row * columns + columns),
+        );
+        return (
+          <box key={`${group.label}-${groupIndex}`} flexDirection="column">
+            {group.label ? (
+              <box height={1} flexShrink={0} paddingTop={groupIndex > 0 ? 1 : 0}>
+                <text fg={theme.dim}>{group.label.toUpperCase()}</text>
               </box>
-            );
-          })}
-        </box>
-      ))}
+            ) : null}
+            {rows.map((row, rowIndex) => (
+              <box key={rowIndex} flexDirection="row" height={2} gap={gap}>
+                {row.map(({ index, bookmark }) => {
+                  const active = index === selected;
+                  return (
+                    <box
+                      key={`${bookmark.title}-${bookmark.url}`}
+                      width={cardWidth}
+                      height={2}
+                      flexDirection="column"
+                      backgroundColor={active ? theme.surface : theme.surfaceSoft}
+                      paddingLeft={1}
+                      onMouseDown={() => onSelect(index)}
+                    >
+                      <text fg={active ? theme.fgStrong : theme.fg}>
+                        {active ? "▸ " : "  "}
+                        {truncate(bookmark.title, Math.max(12, cardWidth - 4))}
+                      </text>
+                      <text fg={active ? theme.accent : theme.dim}>
+                        {"  "}
+                        {truncate(hostOf(bookmark.url), Math.max(12, cardWidth - 4))}
+                      </text>
+                    </box>
+                  );
+                })}
+              </box>
+            ))}
+          </box>
+        );
+      })}
     </box>
   );
 }

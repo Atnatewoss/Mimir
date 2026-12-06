@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { KeyEvent } from "@opentui/core";
 import { DEFAULT_CONFIG, normalizeConfig } from "../src/core/config";
+import { TABS } from "../src/types/tab";
 import { configIssues } from "../src/core/config-check";
 import { Keymap, parseChord, PrefixController } from "../src/core/keyboard-manager";
 import { isWorkspaceState } from "../src/modules/terminal/terminal-manager";
@@ -147,8 +148,43 @@ describe("config", () => {
   });
 
   test("drops saved slots beyond the current tabs", () => {
-    const saved = ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8", "alt+9", "alt+0"];
-    expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual(saved.slice(0, 9));
+    const saved = [
+      "alt+1",
+      "alt+2",
+      "alt+3",
+      "alt+4",
+      "alt+5",
+      "alt+6",
+      "alt+7",
+      "alt+8",
+      "alt+9",
+      "alt+0",
+      "alt+minus",
+      "alt+plus",
+    ];
+    expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual(TABS.map((_, index) => saved[index]!));
+  });
+
+  test("upgrades the previous default bookmarks but keeps a curated list", () => {
+    const previousDefaults = [
+      "https://github.com",
+      "https://www.youtube.com",
+      "https://mail.google.com",
+      "https://x.com",
+      "https://discord.com/app",
+      "https://www.reddit.com",
+      "https://cheat.sh",
+      "https://w3m.sourceforge.net",
+      "https://drive.google.com",
+      "https://www.brow.sh",
+    ].map((url) => ({ title: url, url }));
+    const upgraded = normalizeConfig({ browser: { bookmarks: previousDefaults } }).browser.bookmarks;
+    expect(upgraded).toEqual(DEFAULT_CONFIG.browser.bookmarks);
+    expect(upgraded.some((bookmark) => bookmark.url === "https://chat.deepseek.com")).toBe(true);
+    expect(upgraded.some((bookmark) => bookmark.url === "https://calendar.google.com")).toBe(true);
+
+    const curated = [{ title: "Mine", url: "https://example.com" }];
+    expect(normalizeConfig({ browser: { bookmarks: curated } }).browser.bookmarks).toEqual(curated);
   });
 
   test("accepts built-in and plugin theme ids", () => {

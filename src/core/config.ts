@@ -41,6 +41,8 @@ export interface KeyboardConfig {
 export interface BrowserBookmark {
   title: string;
   url: string;
+  /** Optional heading on the start screen; bookmarks keep their order. */
+  group?: string;
 }
 
 export interface BrowserConfig {
@@ -121,16 +123,28 @@ export const DEFAULT_CONFIG: MimirConfig = {
   browser: {
     command: "xdg-open",
     bookmarks: [
-      { title: "GitHub", url: "https://github.com" },
-      { title: "YouTube", url: "https://www.youtube.com" },
-      { title: "Gmail", url: "https://mail.google.com" },
-      { title: "X", url: "https://x.com" },
-      { title: "Discord", url: "https://discord.com/app" },
-      { title: "Reddit", url: "https://www.reddit.com" },
-      { title: "cheat.sh", url: "https://cheat.sh" },
-      { title: "w3m", url: "https://w3m.sourceforge.net" },
-      { title: "Google Drive", url: "https://drive.google.com" },
-      { title: "Browsh", url: "https://www.brow.sh" },
+      { title: "ChatGPT", url: "https://chatgpt.com", group: "AI" },
+      { title: "Claude", url: "https://claude.ai", group: "AI" },
+      { title: "Grok", url: "https://grok.com", group: "AI" },
+      { title: "DeepSeek", url: "https://chat.deepseek.com", group: "AI" },
+      { title: "Z.ai · GLM", url: "https://chat.z.ai", group: "AI" },
+      { title: "Google Docs", url: "https://docs.google.com", group: "Docs" },
+      { title: "Google Calendar", url: "https://calendar.google.com", group: "Docs" },
+      { title: "Google Drive", url: "https://drive.google.com", group: "Docs" },
+      { title: "Gmail", url: "https://mail.google.com", group: "Docs" },
+      { title: "MDN", url: "https://developer.mozilla.org", group: "Reference" },
+      { title: "DevDocs", url: "https://devdocs.io", group: "Reference" },
+      { title: "Wikipedia", url: "https://en.wikipedia.org", group: "Reference" },
+      { title: "cheat.sh", url: "https://cheat.sh", group: "Reference" },
+      { title: "GitHub", url: "https://github.com", group: "Work" },
+      { title: "Hacker News", url: "https://news.ycombinator.com", group: "Read" },
+      { title: "Lobsters", url: "https://lobste.rs", group: "Read" },
+      { title: "X", url: "https://x.com", group: "Social" },
+      { title: "Reddit", url: "https://www.reddit.com", group: "Social" },
+      { title: "Discord", url: "https://discord.com/app", group: "Social" },
+      { title: "YouTube", url: "https://www.youtube.com", group: "Social" },
+      { title: "w3m", url: "https://w3m.sourceforge.net", group: "Read" },
+      { title: "Browsh", url: "https://www.brow.sh", group: "Read" },
     ],
   },
   editor: {
@@ -172,18 +186,34 @@ function bookmarks(value: unknown, fallback: BrowserBookmark[]): BrowserBookmark
     if (!isRecord(entry)) continue;
     const title = typeof entry.title === "string" ? entry.title.trim() : "";
     const url = typeof entry.url === "string" ? entry.url.trim() : "";
-    if (title && url) list.push({ title, url });
+    const group = typeof entry.group === "string" ? entry.group.trim().slice(0, 24) : "";
+    if (title && url) list.push({ title, url, ...(group ? { group } : {}) });
   }
   return list.length > 0 ? list : fallback;
 }
 
-const OLD_DEFAULT_BOOKMARKS = [
-  "https://github.com",
-  "https://www.youtube.com",
-  "https://mail.google.com",
-  "https://x.com",
-  "https://discord.com/app",
-  "https://www.reddit.com",
+/** Default lists shipped before the current one, so untouched configs upgrade. */
+const PREVIOUS_DEFAULT_BOOKMARKS: string[][] = [
+  [
+    "https://github.com",
+    "https://www.youtube.com",
+    "https://mail.google.com",
+    "https://x.com",
+    "https://discord.com/app",
+    "https://www.reddit.com",
+  ],
+  [
+    "https://github.com",
+    "https://www.youtube.com",
+    "https://mail.google.com",
+    "https://x.com",
+    "https://discord.com/app",
+    "https://www.reddit.com",
+    "https://cheat.sh",
+    "https://w3m.sourceforge.net",
+    "https://drive.google.com",
+    "https://www.brow.sh",
+  ],
 ];
 
 /**
@@ -196,9 +226,12 @@ function migratePrefix(prefix: string): string {
 
 /** Upgrade an untouched old default list without disturbing a curated one. */
 function migrateDefaultBookmarks(list: BrowserBookmark[]): BrowserBookmark[] {
-  if (list.length !== OLD_DEFAULT_BOOKMARKS.length) return list;
   const urls = new Set(list.map((bookmark) => bookmark.url.replace(/\/$/, "")));
-  return OLD_DEFAULT_BOOKMARKS.every((url) => urls.has(url)) ? DEFAULT_CONFIG.browser.bookmarks : list;
+  const untouched = PREVIOUS_DEFAULT_BOOKMARKS.some(
+    (previous) =>
+      previous.length === list.length && previous.every((url) => urls.has(url.replace(/\/$/, ""))),
+  );
+  return untouched ? DEFAULT_CONFIG.browser.bookmarks : list;
 }
 
 function strList(value: unknown, fallback: string[]): string[] {
@@ -220,7 +253,9 @@ export function normalizeConfig(raw: unknown): MimirConfig {
 
   const slots = [...strList(keyboard.tabSlots, defaults.keyboard.tabSlots)].slice(0, TABS.length);
   // New tabs keep their default shortcut even when the config predates them.
-  for (let index = slots.length; index < TABS.length; index += 1) {
+  // Shortcuts stop at the last default slot; sections added later are reachable
+  // from the rail, the palette and Ctrl+Tab without inventing dead chords.
+  for (let index = slots.length; index < Math.min(TABS.length, defaults.keyboard.tabSlots.length); index += 1) {
     const fallback = defaults.keyboard.tabSlots[index] ?? `alt+${index + 1}`;
     if (!slots.includes(fallback)) slots.push(fallback);
   }

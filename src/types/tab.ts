@@ -7,6 +7,8 @@ export type TabId =
   | "browser"
   | "notes"
   | "system"
+  | "processes"
+  | "settings"
   | "files"
   | "network"
   | "movies"
@@ -28,9 +30,44 @@ export const TABS: readonly TabDefinition[] = [
   { id: "movies", label: "Movies" },
   { id: "profile", label: "Profile" },
   { id: "repos", label: "Repos" },
+  { id: "processes", label: "Processes" },
+  { id: "settings", label: "Settings" },
 ];
 
-export const DEFAULT_TAB: TabId = "terminal";
+export const DEFAULT_TAB: TabId = "system";
+
+/**
+ * Rail order, grouped the way the sections are used. This is presentation only:
+ * `TABS` still defines the Alt+1…9 slot order, so existing shortcuts keep
+ * pointing at the same sections.
+ */
+export interface TabGroup {
+  readonly label: string;
+  readonly tabs: readonly TabId[];
+}
+
+export const TAB_GROUPS: readonly TabGroup[] = [
+  { label: "Machine", tabs: ["system", "processes", "network", "settings"] },
+  { label: "Work", tabs: ["terminal", "files", "repos"] },
+  { label: "Read", tabs: ["browser", "notes"] },
+  { label: "Media", tabs: ["movies"] },
+  { label: "You", tabs: ["profile"] },
+];
+
+/** The rail glyph for a section; keeps a narrow terminal readable. */
+export const TAB_GLYPHS: Record<TabId, string> = {
+  system: "▦",
+  processes: "≣",
+  network: "⇅",
+  settings: "⚙",
+  terminal: "›",
+  files: "▢",
+  repos: "⑂",
+  browser: "◍",
+  notes: "✎",
+  movies: "▶",
+  profile: "◉",
+};
 
 export function tabByIndex(index: number): TabDefinition | undefined {
   return TABS[index];

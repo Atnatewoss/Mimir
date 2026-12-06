@@ -1,5 +1,6 @@
 import type { MimirConfig } from "../../core/config";
 import type { TerminalWorkspace } from "../../modules/terminal/terminal-manager";
+import type { TabId } from "../../types/tab";
 
 export interface BrowserRequest {
   id: number;
@@ -20,4 +21,6 @@ export interface ModuleProps {
   onOpenTerminal: () => void;
   /** Switch to the Browser tab and navigate it to this URL. */
   onOpenBrowser?: (url: string) => void;
+  /** Jump to another section from inside a module. */
+  onOpenSection?: (tab: TabId) => void;
 }

@@ -1,8 +1,18 @@
 import type { InputRenderable } from "@opentui/core";
 import { useKeyboard, useTerminalDimensions } from "@opentui/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ModuleProps } from "../../app/modules/types";
-import { theme } from "../../app/theme";
+import { healthColor, theme } from "../../app/theme";
+import { machineInfo, type MachineInfo } from "../../services/system/machine";
+import { listProcesses, type ProcessInfo } from "../../services/system/processes";
+import {
+  batteryLevel,
+  healthBar,
+  healthLabel,
+  healthLevel,
+  loadPercent,
+  type HealthLevel,
+} from "../../services/system/health";
 import {
   cpuPercentBetween,
   formatBytes,
@@ -23,14 +33,19 @@ function clip(value: string, limit: number): string {
 }
 
 /**
- * Native module: the machine's own numbers, read from /proc and /sys. It samples
- * once a second and only while the tab is visible.
+ * Native module: the machine's own numbers, read from /proc and /sys.
+ *
+ * Health is shown three ways at once — number, bar and a labeled severity — so
+ * the color is a hint rather than the only signal. Sampling runs once a second
+ * and only while the section is visible.
  */
-export function SystemView({ active, onHelp, onNotice }: ModuleProps) {
+export function SystemView({ active, onHelp, onNotice, onOpenSection }: ModuleProps) {
   const [sample, setSample] = useState<SystemSample | null>(null);
   const [cpu, setCpu] = useState<number | null>(null);
   const previousTimes = useRef<CpuTimes | null>(null);
   const { width, height } = useTerminalDimensions();
+  const [machine, setMachine] = useState<MachineInfo | null>(null);
+  const [topTasks, setTopTasks] = useState<Array<Omit<ProcessInfo, "cpuPercent">>>([]);
   const [weather, setWeather] = useState<WeatherReport | null>(null);
   const [weatherError, setWeatherError] = useState<string | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
@@ -41,11 +56,27 @@ export function SystemView({ active, onHelp, onNotice }: ModuleProps) {
   const weatherCache = useRef<{ key: string; at: number; report: WeatherReport } | null>(null);
   const weatherRequestId = useRef(0);
   const weatherAbort = useRef<AbortController | null>(null);
-  const compact = width < 90 || height < 26;
+
+  const wide = width >= 112 && height >= 26;
+  const compact = width < 88 || height < 24;
+
+  const refreshMachine = useCallback(() => setMachine(machineInfo()), []);
 
   useEffect(() => {
     if (!active) return;
+    refreshMachine();
     let cancelled = false;
+
+    // A compact preview of the process table, refreshed gently: the full
+    // Processes section owns sorting and filtering.
+    const sampleTasks = () => {
+      const tasks = listProcesses()
+        .sort((a, b) => b.memoryBytes - a.memoryBytes)
+        .slice(0, 5);
+      if (!cancelled) setTopTasks(tasks);
+    };
+    sampleTasks();
+    const taskTimer = setInterval(sampleTasks, 3000);
 
     const tick = () => {
       const times = readCpuTimes();
@@ -64,8 +95,9 @@ export function SystemView({ active, onHelp, onNotice }: ModuleProps) {
     return () => {
       cancelled = true;
       clearInterval(timer);
+      clearInterval(taskTimer);
     };
-  }, [active]);
+  }, [active, refreshMachine]);
 
   const loadWeather = useCallback(
     async (force = false, target = location) => {
@@ -164,7 +196,18 @@ export function SystemView({ active, onHelp, onNotice }: ModuleProps) {
     }
     if (name === "r") {
       key.stopPropagation();
+      refreshMachine();
       void loadWeather(true);
+      return;
+    }
+    if (name === "p" && onOpenSection) {
+      key.stopPropagation();
+      onOpenSection("processes");
+      return;
+    }
+    if (name === "n" && onOpenSection) {
+      key.stopPropagation();
+      onOpenSection("network");
       return;
     }
     if (name === "?") {
@@ -172,6 +215,14 @@ export function SystemView({ active, onHelp, onNotice }: ModuleProps) {
       onHelp();
     }
   });
+
+  const memoryPercent = sample && sample.memoryTotal > 0 ? (sample.memoryUsed / sample.memoryTotal) * 100 : 0;
+  const swapPercent = sample && sample.swapTotal > 0 ? (sample.swapUsed / sample.swapTotal) * 100 : null;
+  const diskPercent = sample && sample.diskTotal > 0 ? (sample.diskUsed / sample.diskTotal) * 100 : 0;
+  const cores = machine?.cpuCount ?? sample?.cpuCount ?? 1;
+  const load = sample?.load[0] ?? null;
+  const loadLevel = healthLevel("load", load === null ? null : loadPercent(load, cores));
+  const weatherLine = useMemo(() => (weather ? `${weather.tempC}°C ${weather.description}` : null), [weather]);
 
   if (!sample) {
     return (
@@ -181,23 +232,25 @@ export function SystemView({ active, onHelp, onNotice }: ModuleProps) {
     );
   }
 
-  const memoryPercent = sample.memoryTotal > 0 ? (sample.memoryUsed / sample.memoryTotal) * 100 : 0;
-  const swapPercent = sample.swapTotal > 0 ? (sample.swapUsed / sample.swapTotal) * 100 : 0;
-  const diskPercent = sample.diskTotal > 0 ? (sample.diskUsed / sample.diskTotal) * 100 : 0;
+  const batteryHealth = sample.battery ? batteryLevel(sample.battery.percent) : null;
 
   return (
     <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
       <box flexDirection="row" height={1} flexShrink={0}>
         <text fg={theme.fgStrong}>System</text>
         <box width={2} />
-        <text fg={theme.dim}>
-          {sample.hostname} · {sample.kernel} · up {formatUptime(sample.uptimeSeconds)}
-        </text>
+        <text fg={theme.muted}>{machine?.hostname ?? sample.hostname}</text>
+        <text fg={theme.dim}> · up {formatUptime(sample.uptimeSeconds)}</text>
         <box flexGrow={1} />
-        <text fg={theme.dim}>? keys</text>
+        {weatherLine ? <text fg={theme.dim}>{clip(weatherLine, compact ? 18 : 34)}</text> : null}
+      </box>
+      <box flexDirection="row" height={1} flexShrink={0}>
+        <text fg={theme.dim}>{clip(machine?.os ?? "Linux", compact ? 46 : 70)}</text>
+        <box flexGrow={1} />
+        <text fg={theme.dim}>{width}×{height}</text>
       </box>
 
-      <box height={1} />
+      <box height={1} flexShrink={0} />
 
       {editingLocation ? (
         <box flexDirection="row" height={1} flexShrink={0}>
@@ -216,45 +269,197 @@ export function SystemView({ active, onHelp, onNotice }: ModuleProps) {
         </box>
       ) : null}
 
-      <WeatherPanel
-        report={weather}
-        error={weatherError}
-        loading={weatherLoading}
-        location={location}
-        compact={compact}
-      />
+      <box flexDirection={wide ? "row" : "column"} flexGrow={1} minHeight={1}>
+        <box flexDirection="column" flexGrow={wide ? 3 : 1} minWidth={1} paddingRight={wide ? 3 : 0}>
+          <SectionTitle text="Health" hint="green good · red critical" />
+          <Meter
+            label="CPU"
+            percent={cpu}
+            detail={cpu === null ? "sampling" : `${cpu}% · ${cores}c`}
+            level={healthLevel("cpu", cpu)}
+          />
+          <Meter
+            label="Memory"
+            percent={memoryPercent}
+            detail={`${formatBytes(sample.memoryUsed)}/${formatBytes(sample.memoryTotal)}`}
+            level={healthLevel("memory", memoryPercent)}
+          />
+          <Meter
+            label="Swap"
+            percent={swapPercent}
+            detail={sample.swapTotal > 0 ? `${formatBytes(sample.swapUsed)}/${formatBytes(sample.swapTotal)}` : "none"}
+            level={healthLevel("swap", swapPercent)}
+          />
+          <Meter
+            label="Disk /"
+            percent={diskPercent}
+            detail={`${formatBytes(sample.diskUsed)}/${formatBytes(sample.diskTotal)}`}
+            level={healthLevel("disk", diskPercent)}
+          />
+          {sample.temperatureC !== null ? (
+            <Meter
+              label="Temp"
+              percent={Math.min(100, (sample.temperatureC / 100) * 100)}
+              detail={`${sample.temperatureC}°C`}
+              level={healthLevel("temperature", sample.temperatureC)}
+            />
+          ) : null}
+          {sample.battery && batteryHealth ? (
+            <Meter
+              label="Battery"
+              percent={sample.battery.percent}
+              detail={`${sample.battery.percent}%`}
+              level={batteryHealth}
+            />
+          ) : null}
 
-      <box height={1} />
+          <box height={1} flexShrink={0} />
+          <SectionTitle text="Device" />
+          <Detail label="Device" value={deviceName(machine)} />
+          <Detail label="Board" value={machine?.board ?? "unknown"} />
+          <Detail label="CPU" value={cleanCpuName(machine?.cpuModel)} />
+          <Detail label="Kernel" value={`${machine?.kernel ?? sample.kernel} · ${machine?.arch ?? ""}`} />
+          <Detail
+            label="Session"
+            value={`${machine?.session ?? "unknown"} · ${machine?.desktop ?? "unknown"} · ${machine?.shell ?? "sh"}`}
+          />
 
-      <Meter label="CPU" value={`${cpu === null ? "—" : `${cpu}%`}  ${sample.cpuCount} cores`} percent={cpu ?? 0} />
-      <Meter
-        label="Memory"
-        value={`${formatBytes(sample.memoryUsed)} / ${formatBytes(sample.memoryTotal)}`}
-        percent={memoryPercent}
-      />
-      <Meter
-        label="Swap"
-        value={sample.swapTotal > 0 ? `${formatBytes(sample.swapUsed)} / ${formatBytes(sample.swapTotal)}` : "none"}
-        percent={swapPercent}
-      />
-      <Meter
-        label="Disk /"
-        value={`${formatBytes(sample.diskUsed)} / ${formatBytes(sample.diskTotal)}`}
-        percent={diskPercent}
-      />
+          {machine && machine.filesystems.some((fs) => fs.mount !== "/") ? (
+            <>
+              <box height={1} flexShrink={0} />
+              <SectionTitle text="Other disks" />
+              {machine.filesystems.filter((fs) => fs.mount !== "/").map((fs) => (
+                <Meter
+                  key={fs.mount}
+                  label={fs.mount}
+                  percent={(fs.used / fs.total) * 100}
+                  detail={`${formatBytes(fs.used)}/${formatBytes(fs.total)}`}
+                  level={healthLevel("disk", (fs.used / fs.total) * 100)}
+                  barWidth={compact ? 10 : 14}
+                />
+              ))}
+            </>
+          ) : null}
+        </box>
 
-      <box height={1} />
+        <box flexDirection="column" flexGrow={wide ? 2 : 1} minWidth={1}>
+          <SectionTitle text="Load" />
+          <Detail
+            label="1 min"
+            value={`${sample.load[0].toFixed(2)} · ${loadPercent(sample.load[0], cores) ?? 0}%`}
+            tone={healthColor(loadLevel)}
+          />
+          <Detail label="5 min" value={sample.load[1].toFixed(2)} />
+          <Detail label="15 min" value={sample.load[2].toFixed(2)} />
+          <Detail label="Tasks" value={`${sample.processes} processes`} />
+          <box height={1} flexShrink={0} />
 
-      <Row label="Load" value={`${sample.load[0].toFixed(2)}  ${sample.load[1].toFixed(2)}  ${sample.load[2].toFixed(2)}`} />
-      <Row label="Processes" value={String(sample.processes)} />
-      {sample.temperatureC !== null ? <Row label="Temp" value={`${sample.temperatureC}°C`} /> : null}
-      {sample.battery ? <Row label="Battery" value={`${sample.battery.percent}%  ${sample.battery.status.toLowerCase()}`} /> : null}
+          <SectionTitle text="Top tasks" hint="by memory" />
+          {topTasks.map((task) => (
+            <box key={task.pid} flexDirection="row" height={1}>
+              <box width={7} flexShrink={0}>
+                <text fg={theme.dim}>{task.pid}</text>
+              </box>
+              <text fg={theme.fg}>{clip(task.name, wide ? 16 : 12)}</text>
+              <box flexGrow={1} />
+              <text fg={theme.muted}>{formatBytes(task.memoryBytes)}</text>
+            </box>
+          ))}
+          <text fg={theme.dim}>p opens the full task list</text>
+          <box height={1} flexShrink={0} />
 
-      <box flexGrow={1} />
-      <text fg={theme.dim}>
-        Sampled every second while visible. Weather: l location · r refresh.
+          <SectionTitle text="Weather" />
+          <WeatherPanel
+            report={weather}
+            error={weatherError}
+            loading={weatherLoading}
+            location={location}
+            compact={compact}
+          />
+
+          <box flexGrow={1} minHeight={1} />
+        </box>
+      </box>
+
+      <text fg={theme.dim} flexShrink={0}>
+        l weather · p tasks · n network · r refresh · ? keys
       </text>
-      <box height={1} />
+      <box height={1} flexShrink={0} />
+    </box>
+  );
+}
+
+function SectionTitle({ text, hint }: { text: string; hint?: string }) {
+  return (
+    <box flexDirection="row" height={1} flexShrink={0} marginTop={0}>
+      <text fg={theme.fgStrong}>{text.toUpperCase()}</text>
+      {hint ? (
+        <>
+          <text fg={theme.dim}> · </text>
+          <text fg={theme.dim}>{hint}</text>
+        </>
+      ) : null}
+    </box>
+  );
+}
+
+function cleanCpuName(model: string | undefined): string {
+  if (!model) return "unknown";
+  return model
+    .replace(/\((R|TM)\)/gi, "")
+    .replace(/\bCPU\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function deviceName(machine: MachineInfo | null): string {
+  if (!machine) return "unknown";
+  const vendor = machine.deviceVendor.trim();
+  const model = machine.deviceModel.trim();
+  if (!vendor || vendor === "unknown") return model || "unknown";
+  if (!model || model === "unknown") return vendor;
+  return model.toLowerCase().startsWith(vendor.toLowerCase()) ? model : `${vendor} ${model}`;
+}
+
+function Detail({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <box flexDirection="row" height={1}>
+      <box width={10} flexShrink={0}>
+        <text fg={theme.muted}>{label}</text>
+      </box>
+      <text fg={tone ?? theme.fg} wrapMode="none">
+        {value}
+      </text>
+    </box>
+  );
+}
+
+function Meter({
+  label,
+  percent,
+  detail,
+  level,
+  barWidth,
+}: {
+  label: string;
+  percent: number | null;
+  detail: string;
+  level: HealthLevel;
+  barWidth?: number;
+}) {
+  return (
+    <box flexDirection="row" height={1}>
+      <box width={10} flexShrink={0}>
+        <text fg={theme.muted}>{clip(label, 9)}</text>
+      </box>
+      <text fg={healthColor(level)}>{healthBar(percent, barWidth ?? 14)}</text>
+      <box width={1} />
+      <box flexGrow={1} minWidth={1}>
+        <text fg={theme.fg}>{detail}</text>
+      </box>
+      <box width={9} flexShrink={0}>
+        <text fg={healthColor(level)}>{clip(healthLabel(level), 9)}</text>
+      </box>
     </box>
   );
 }
@@ -272,85 +477,41 @@ function WeatherPanel({
   location: string;
   compact: boolean;
 }) {
-  const forecast = report?.forecast.slice(0, compact ? 2 : 3) ?? [];
-  return (
-    <box
-      border
-      borderStyle="single"
-      borderColor={theme.border}
-      title=" Weather "
-      titleColor={theme.muted}
-      flexDirection="column"
-      flexShrink={0}
-      paddingLeft={1}
-      paddingRight={1}
-    >
-      {report ? (
-        <>
-          <box flexDirection="row" height={1}>
-            <text fg={theme.fgStrong}>{report.tempC}°C</text>
-            <text fg={theme.fg}> {clip(report.description, compact ? 22 : 32)}</text>
-            <box flexGrow={1} />
-            <text fg={theme.dim}>
-              {clip(report.location, compact ? 20 : 34)} · observed {report.observed}
-            </text>
-          </box>
-          <text fg={theme.muted}>
-            feels {report.feelsLikeC}°C · humidity {report.humidity}% · wind {report.windKph} km/h · rain{" "}
-            {report.precipitationMm} mm
+  const forecast = report?.forecast.slice(0, 2) ?? [];
+  if (!report) {
+    return (
+      <box flexDirection="column">
+        {loading ? (
+          <text fg={theme.muted}>Reading wttr.in…</text>
+        ) : error ? (
+          <>
+            <text fg={theme.danger}>{clip(error, 60)}</text>
+            <text fg={theme.dim}>l location · r retry</text>
+          </>
+        ) : (
+          <text fg={theme.dim}>
+            {location ? `No weather for ${location} yet.` : "Weather is not loaded yet."} Press r to retry.
           </text>
-          {forecast.length > 0 ? (
-            <text fg={theme.dim}>
-              {forecast
-                .map((day) => `${day.label} ${day.maxC}/${day.minC}° ${day.rainChance}%`)
-                .join(" · ")}
-            </text>
-          ) : null}
-          {loading ? <text fg={theme.dim}>refreshing…</text> : null}
-          {error ? <text fg={theme.danger}>{clip(error, 80)}</text> : null}
-        </>
-      ) : loading ? (
-        <text fg={theme.muted}>Reading wttr.in…</text>
-      ) : error ? (
-        <>
-          <text fg={theme.danger}>{clip(error, 80)}</text>
-          <text fg={theme.dim}>l location · r retry</text>
-        </>
-      ) : (
-        <text fg={theme.dim}>
-          {location ? `No weather for ${location} yet.` : "Weather is not loaded yet."} Press r to retry.
-        </text>
-      )}
-    </box>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <box flexDirection="row" height={1}>
-      <box width={12} flexShrink={0}>
-        <text fg={theme.muted}>{label}</text>
+        )}
       </box>
-      <text fg={theme.fg}>{value}</text>
-    </box>
-  );
-}
-
-function Meter({ label, value, percent }: { label: string; value: string; percent: number }) {
-  const width = 32;
-  const filled = Math.max(0, Math.min(width, Math.round((percent / 100) * width)));
-  const clamped = Math.max(0, Math.min(100, percent));
+    );
+  }
   return (
-    <box flexDirection="row" height={1}>
-      <box width={12} flexShrink={0}>
-        <text fg={theme.muted}>{label}</text>
+    <box flexDirection="column">
+      <box flexDirection="row" height={1}>
+        <text fg={theme.fgStrong}>{report.tempC}°C</text>
+        <text fg={theme.fg}> · {clip(report.description, compact ? 18 : 24)}</text>
+        <box flexGrow={1} />
+        <text fg={theme.dim}>{clip(report.location, compact ? 14 : 22)}</text>
       </box>
-      <text fg={theme.accent}>{"█".repeat(filled)}</text>
-      <text fg={theme.dim}>{"░".repeat(width - filled)}</text>
-      <box width={2} />
-      <text fg={theme.fg}>{value}</text>
-      <box width={1} />
-      <text fg={theme.dim}>{`${Math.round(clamped)}%`}</text>
+      <text fg={theme.muted}>
+        feels {report.feelsLikeC}°C · {report.humidity}% · {report.windKph} km/h
+      </text>
+      {forecast.length > 0 ? (
+        <text fg={theme.dim}>{forecast.map((day) => `${day.label} ${day.maxC}/${day.minC}°`).join(" · ")}</text>
+      ) : null}
+      {loading ? <text fg={theme.dim}>refreshing…</text> : null}
+      {error ? <text fg={theme.danger}>{clip(error, 60)}</text> : null}
     </box>
   );
 }

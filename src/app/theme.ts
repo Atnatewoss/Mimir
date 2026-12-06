@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { configPath } from "../services/config/store";
+import type { HealthLevel } from "../services/system/health";
 
 /**
  * Palettes are data, not components. Built-ins are bundled; additional themes
@@ -25,6 +26,10 @@ export interface Theme {
   accent: string;
   accentSoft: string;
   danger: string;
+  /** Severity palette for resource health; optional so themes can inherit it. */
+  success?: string;
+  warning?: string;
+  hot?: string;
 }
 
 export interface ThemeDefinition extends Theme {
@@ -50,6 +55,9 @@ export const themes: Record<string, ThemeDefinition> = {
     accent: "#7aa2f7",
     accentSoft: "#26344d",
     danger: "#e06c75",
+    success: "#8fce7a",
+    warning: "#e5c07b",
+    hot: "#e8a15c",
   },
   light: {
     id: "light",
@@ -67,6 +75,9 @@ export const themes: Record<string, ThemeDefinition> = {
     accent: "#3b6fd4",
     accentSoft: "#dce6f9",
     danger: "#c0392b",
+    success: "#2f7d32",
+    warning: "#9a6a00",
+    hot: "#b45309",
   },
   nord: {
     id: "nord",
@@ -340,6 +351,9 @@ const TOKEN_KEYS: readonly (keyof Theme)[] = [
   "accent",
   "accentSoft",
   "danger",
+  "success",
+  "warning",
+  "hot",
 ];
 
 export const theme: Theme = { ...themes.dark! };
@@ -355,7 +369,16 @@ export function resolveThemeId(name: string): string {
 /** Swap the live palette and return the theme actually applied. */
 export function applyTheme(name: string): string {
   const id = resolveThemeId(name);
-  Object.assign(theme, themes[id]!);
+  const definition = themes[id]!;
+  // Built-ins predate the severity tokens; they inherit them from the matching
+  // base palette instead of rendering an empty color.
+  const base = definition.dark ? themes.dark! : themes.light!;
+  Object.assign(theme, {
+    ...definition,
+    success: definition.success ?? base.success,
+    warning: definition.warning ?? base.warning,
+    hot: definition.hot ?? base.hot,
+  });
   return id;
 }
 
@@ -363,6 +386,27 @@ export function nextTheme(name: string): string {
   const list = themeList();
   const index = list.findIndex((entry) => entry.id === resolveThemeId(name));
   return list[(index + 1) % list.length]?.id ?? "dark";
+}
+
+const HEALTH_FALLBACK: Record<HealthLevel, string> = {
+  good: "#8fce7a",
+  warm: "#e5c07b",
+  hot: "#e8a15c",
+  critical: "#e06c75",
+};
+
+/** Palette color for a resource health level, with a readable fallback. */
+export function healthColor(level: HealthLevel): string {
+  switch (level) {
+    case "good":
+      return theme.success ?? HEALTH_FALLBACK.good;
+    case "warm":
+      return theme.warning ?? HEALTH_FALLBACK.warm;
+    case "hot":
+      return theme.hot ?? HEALTH_FALLBACK.hot;
+    case "critical":
+      return theme.danger || HEALTH_FALLBACK.critical;
+  }
 }
 
 export function themeDirectory(): string {

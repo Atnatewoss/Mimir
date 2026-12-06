@@ -15,7 +15,8 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <text fg={theme.fgStrong}>Global</text>
       <HintRow keys={formatChord(keys.nextTab)} label="next tab" />
       <HintRow keys={formatChord(keys.prevTab)} label="previous tab" />
-      <HintRow keys="Alt+1 … Alt+9" label="go to tab" />
+      <HintRow keys="Alt+1 … Alt+9" label="go to section" />
+      <HintRow keys="click · Ctrl+Tab" label="rail section · next section" />
       <HintRow keys={formatChord(keys.newSession)} label="new session" />
       <HintRow keys={formatChord(keys.closeSession)} label="close session" />
       <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
@@ -41,12 +42,15 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <HintRow keys={`${prefix} ?`} label="this overlay" />
       <box height={1} />
       <text fg={theme.fgStrong}>Modules</text>
-      <HintRow keys="/" label="filter or search (Notes, Browser, Files)" />
+      <HintRow keys="/" label="filter or search (Notes, Browser, Files, Processes)" />
       <HintRow keys="j k" label="move through a list" />
       <HintRow keys="Enter" label="open the selection" />
-      <HintRow keys="n" label="new note (Notes)" />
-      <HintRow keys="e" label="open in your editor (Notes)" />
-      <HintRow keys="l · r" label="weather location · refresh (System)" />
+      <HintRow keys="n · e" label="new note · edit in place (Notes)" />
+      <HintRow keys="o · x" label="open in its app · open in $EDITOR (Notes)" />
+      <HintRow keys="Ctrl+S · Esc" label="save · close the editor (Notes, Settings)" />
+      <HintRow keys="l · p · n" label="weather location · processes · network (System)" />
+      <HintRow keys="s · /" label="sort · filter (Processes)" />
+      <HintRow keys="r" label="refresh (System, Processes, Settings)" />
       <HintRow keys="s · Shift+S" label="repos local parent · GitHub owner" />
       <HintRow keys="p · d · f" label="repos PRs · diff · fork page" />
       <HintRow keys="Esc" label="leave the input field" />
@@ -61,6 +65,7 @@ export function HelpOverlay({ config }: HelpOverlayProps) {
       <text fg={theme.fgStrong}>Files</text>
       <HintRow keys="j k · Enter" label="select · open folder or file" />
       <HintRow keys="h H R · Space m" label="parent/home/root · play/sound" />
+      <text fg={theme.dim}>Sections: System, Processes, Network, Settings, Workbench, Files, Repos, Browser, Notes, Movies, Profile.</text>
       <text fg={theme.dim}>Neovim keeps Ctrl+W for windows; the Workbench prefix is {prefix}.</text>
       <text fg={theme.dim}>? works outside the shell; inside a shell use {prefix} ?</text>
       <text fg={theme.dim}>Esc closes overlays, never your shell.</text>

@@ -18,7 +18,7 @@ import { saveConfig } from "../services/config/store";
 import { deleteLayout, loadLayouts, saveLayout, type NamedLayout } from "../services/state/layout-store";
 import { TABS, type TabId } from "../types/tab";
 import { StatusBar, type StatusHint } from "./layout/StatusBar";
-import { TabBar } from "./layout/TabBar";
+import { Sidebar } from "./layout/Sidebar";
 import { Workspace } from "./layout/Workspace";
 import { CommandPalette, type PaletteItem } from "./overlays/CommandPalette";
 import { ConfirmDialog } from "./overlays/ConfirmDialog";
@@ -76,7 +76,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const { width, height } = useTerminalDimensions();
   const snapshot = useSyncExternalStore(workspace.subscribe, workspace.getSnapshot, workspace.getSnapshot);
 
-  const [activeTab, setActiveTab] = useState<TabId>("terminal");
+  const [activeTab, setActiveTab] = useState<TabId>("system");
   const [browserRequest, setBrowserRequest] = useState<BrowserRequest | null>(null);
   const browserRequestId = useRef(0);
   const [overlay, setOverlay] = useState<Overlay>({ kind: "none" });
@@ -483,7 +483,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     const items: PaletteItem[] = TABS.map((tab, index) => ({
       id: `tab-${tab.id}`,
       label: `Go to ${tab.label}`,
-      hint: `Alt+${index + 1}`,
+      hint: config.keyboard.tabSlots[index] ? formatChord(config.keyboard.tabSlots[index]!) : "rail",
       run: () => selectTab(tab.id),
     }));
     items.push({
@@ -810,11 +810,13 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const moduleLabel: Record<string, string> = {
     browser: "tinybrowser · interactive viewport",
     files: "device files · media preview",
-    notes: "markdown files",
-    system: "/proc",
+    notes: "markdown and documents",
+    system: "/proc · /sys · machine health",
     network: "interfaces · live throughput",
+    processes: "running tasks · memory use",
+    settings: "edit config.json",
     movies: "flix-cli · mpv",
-    profile: "accounts · models · settings",
+    profile: "accounts · models",
     repos: "local checkouts · github",
   };
   const waiting = snapshot.sessions.filter((session) => session.attention !== "none").length;
@@ -835,18 +837,19 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         ]
       : [
           { keys: formatChord(config.keyboard.help), label: "shortcuts" },
-          { keys: "Alt+1…9", label: "tabs" },
+          { keys: "Ctrl+Tab", label: "sections" },
           { keys: formatChord(config.keyboard.quit), label: "quit" },
         ];
 
   return (
     <box flexDirection="column" width="100%" height="100%" backgroundColor={theme.bg}>
-      <TabBar
-        activeTab={activeTab}
-        onSelect={selectTab}
-        attention={{ terminal: snapshot.sessions.some((session) => session.attention !== "none") }}
-      />
-      <Workspace
+      <box flexDirection="row" flexGrow={1} minWidth={1}>
+        <Sidebar
+          activeTab={activeTab}
+          onSelect={selectTab}
+          attention={{ terminal: snapshot.sessions.some((session) => session.attention !== "none") }}
+        />
+        <Workspace
         activeTab={activeTab}
         workspace={workspace}
         snapshot={snapshot}
@@ -862,6 +865,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         onBrowserRequestHandled={clearBrowserRequest}
         onOpenBrowser={openBrowser}
       />
+      </box>
       <StatusBar
         hints={hints}
         right={right}

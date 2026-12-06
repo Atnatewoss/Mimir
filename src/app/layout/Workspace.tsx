@@ -11,6 +11,8 @@ import { NetworkView } from "../../modules/network/NetworkView";
 import { ProfileView } from "../../modules/profile/ProfileView";
 import { ReposView } from "../../modules/repos/ReposView";
 import { SystemView } from "../../modules/system/SystemView";
+import { ProcessesView } from "../../modules/system/ProcessesView";
+import { ConfigView } from "../../modules/config/ConfigView";
 import type { TabId } from "../../types/tab";
 import type { BrowserRequest } from "../modules/types";
 
@@ -99,10 +101,11 @@ export function Workspace(props: WorkspaceProps) {
     onHelp: props.onHelp,
     onOpenTerminal: () => props.onSelectTab("terminal"),
     onOpenBrowser: props.onOpenBrowser,
+    onOpenSection: props.onSelectTab,
   };
 
   return (
-    <box flexGrow={1} position="relative">
+    <box flexGrow={1} minWidth={1} position="relative">
       <Layer visible={activeTab === "terminal"}>
         <TerminalView
           workspace={props.workspace}
@@ -137,6 +140,20 @@ export function Workspace(props: WorkspaceProps) {
       {mounted.has("system") ? (
         <Layer visible={activeTab === "system"}>
           <SystemView active={activeTab === "system"} {...moduleProps} />
+        </Layer>
+      ) : null}
+      {mounted.has("processes") ? (
+        <Layer visible={activeTab === "processes"}>
+          <ProcessesView active={activeTab === "processes"} {...moduleProps} />
+        </Layer>
+      ) : null}
+      {mounted.has("settings") ? (
+        <Layer visible={activeTab === "settings"}>
+          <ConfigView
+            active={activeTab === "settings"}
+            config={props.config}
+            onNotice={props.onNotice}
+          />
         </Layer>
       ) : null}
       {mounted.has("network") ? (

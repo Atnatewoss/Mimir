@@ -5,7 +5,17 @@ import { join } from "node:path";
 import { listProjectFiles } from "../src/services/editor/project-files";
 import { editorThemeArgs, editorThemePath, isVimEditor } from "../src/services/editor/theme";
 import { classifyFile, displayPath, formatFileSize, listDirectory, parentDirectory, readTextPreview } from "../src/services/files/files";
-import { createNote, listNotes, notePreview, readNote } from "../src/services/notes/notes";
+import {
+  createNote,
+  formatNoteDate,
+  isEditableNote,
+  listNotes,
+  notePreview,
+  readNote,
+  saveNote,
+} from "../src/services/notes/notes";
+import { batteryLevel, healthBar, healthLevel, loadPercent } from "../src/services/system/health";
+import { listProcesses, sampleProcesses, sortProcesses, stateLabel } from "../src/services/system/processes";
 import {
   formatBitrate,
   formatLinkSpeed,
@@ -59,6 +69,37 @@ describe("notes", () => {
     const directory = temporaryDirectory("mimir-notes-dir-");
     createNote(directory, "There");
     expect(listNotes(directory)).toHaveLength(1);
+  });
+
+  test("lists text, document, drawing and image formats", () => {
+    const directory = temporaryDirectory("mimir-notes-formats-");
+    for (const name of ["note.md", "plain.txt", "report.pdf", "letter.docx", "sketch.excalidraw", "scan.png"]) {
+      writeFileSync(join(directory, name), "x");
+    }
+    writeFileSync(join(directory, "ignored.bin"), "x");
+
+    const formats = Object.fromEntries(listNotes(directory).map((note) => [note.fileName, note.format]));
+    expect(formats).toEqual({
+      "note.md": "markdown",
+      "plain.txt": "text",
+      "report.pdf": "document",
+      "letter.docx": "document",
+      "sketch.excalidraw": "drawing",
+      "scan.png": "image",
+    });
+    expect(isEditableNote("markdown")).toBe(true);
+    expect(isEditableNote("text")).toBe(true);
+    expect(isEditableNote("document")).toBe(false);
+  });
+
+  test("shows dates as Oct 20, 2026 and saves edits", () => {
+    expect(formatNoteDate(new Date(2026, 9, 20, 12).getTime())).toBe("Oct 20, 2026");
+    expect(formatNoteDate(0)).toBe("unknown");
+
+    const directory = temporaryDirectory("mimir-notes-save-");
+    const note = createNote(directory, "Editable")!;
+    expect(saveNote(note.path, "# Edited\n\nbody")).toBe(true);
+    expect(readNote(note.path)).toContain("Edited");
   });
 });
 
@@ -150,6 +191,35 @@ describe("system sampling", () => {
     expect(formatBytes(0)).toBe("0 B");
     expect(formatUptime(3661)).toBe("1h 1m");
     expect(formatUptime(90061)).toBe("1d 1h");
+  });
+
+  test("grades resource health from the same thresholds everywhere", () => {
+    expect(healthLevel("cpu", 12)).toBe("good");
+    expect(healthLevel("cpu", 70)).toBe("warm");
+    expect(healthLevel("cpu", 85)).toBe("hot");
+    expect(healthLevel("cpu", 99)).toBe("critical");
+    expect(healthLevel("swap", 1)).toBe("good");
+    expect(batteryLevel(8)).toBe("critical");
+    expect(batteryLevel(85)).toBe("good");
+    expect(loadPercent(4, 4)).toBe(100);
+    expect(loadPercent(2, 4)).toBe(50);
+    expect(healthBar(50, 10)).toBe("█████░░░░░");
+  });
+
+  test("reads the real process table without sending signals", () => {
+    const first = sampleProcesses(null);
+    expect(first.processes.length).toBeGreaterThan(0);
+    expect(first.processes.some((entry) => entry.pid === process.pid)).toBe(true);
+    expect(first.threads).toBeGreaterThan(0);
+
+    const second = sampleProcesses(first);
+    expect(second.processes.length).toBeGreaterThan(0);
+    expect(second.processes.every((entry) => entry.cpuPercent >= 0)).toBe(true);
+    expect(sortProcesses(second.processes, "memory")[0]!.memoryBytes).toBeGreaterThanOrEqual(
+      sortProcesses(second.processes, "memory").at(-1)!.memoryBytes,
+    );
+    expect(stateLabel("R")).toBe("running");
+    expect(listProcesses().every((entry) => entry.pid > 0)).toBe(true);
   });
 });
 
