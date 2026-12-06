@@ -112,7 +112,7 @@ export function parseGithubRemote(raw: string): { ownerRepo: string; url: string
 function parseStatus(raw: string): { branch: string; ahead: number; behind: number; dirty: boolean } {
   const lines = raw.split(/\r?\n/).filter((line) => line.length > 0);
   const header = lines[0]?.startsWith("##") ? lines[0] : "";
-  let branch = "—";
+  let branch = "-";
   if (header.startsWith("## No commits yet on ")) {
     branch = header.slice("## No commits yet on ".length).trim() || branch;
   } else if (header) {

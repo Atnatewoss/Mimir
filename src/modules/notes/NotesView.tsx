@@ -150,7 +150,7 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenT
       if (!note) return;
       const editor = resolveEditor(config.editor.command);
       if (!editor) {
-        onNotice("No editor found — set $EDITOR or editor.command");
+        onNotice("No editor found - set $EDITOR or editor.command");
         return;
       }
       workspace.openCommand(editor.command, [...editor.args, ...editorThemeArgs(editor.command), note.path], {

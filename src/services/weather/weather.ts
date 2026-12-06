@@ -87,7 +87,7 @@ export function parseWeather(raw: unknown): WeatherReport {
     observed: str(current.observation_time),
     tempC: num(current.temp_C),
     feelsLikeC: num(current.FeelsLikeC),
-    description: description(current.weatherDesc) || "—",
+    description: description(current.weatherDesc) || "-",
     humidity: num(current.humidity),
     windKph: num(current.windspeedKmph),
     precipitationMm: num(current.precipMM),

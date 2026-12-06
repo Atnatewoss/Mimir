@@ -3,7 +3,7 @@
  *
  * The CLI is the contract: it respects DOCKER_HOST and context the user set up,
  * needs no daemon socket parsing of our own, and gives the same answers as the
- * commands they would type. Nothing here runs on a timer — the Containers view
+ * commands they would type. Nothing here runs on a timer - the Containers view
  * calls these only while it is visible.
  */
 

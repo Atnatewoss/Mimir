@@ -30,7 +30,7 @@ function failure(cause: unknown): string {
 }
 
 function relativeTime(at: number): string {
-  if (!at) return "—";
+  if (!at) return "-";
   const minutes = Math.max(0, Math.floor((Date.now() - at) / 60_000));
   if (minutes < 1) return "now";
   if (minutes < 60) return `${minutes}m`;
@@ -49,7 +49,7 @@ export interface ProjectPanelProps {
 
 /**
  * The Current Project in one place: working-tree state, last commit, working
- * diff and recent pull requests. Read-only by design — Mimir hands repository
+ * diff and recent pull requests. Read-only by design - Mimir hands repository
  * and pull-request pages to the Browser section instead of becoming a Git
  * client. Opened from the palette and the project picker.
  */
@@ -210,7 +210,7 @@ export function ProjectPanel({ path, onClose, onOpenBrowser, onNotice }: Project
   });
 
   const name = info?.name ?? path.split("/").filter(Boolean).at(-1) ?? path;
-  const branch = info?.branch ?? "—";
+  const branch = info?.branch ?? "-";
 
   return (
     <OverlayFrame title={`project · ${clip(name, 30)}`} width={WIDTH}>
