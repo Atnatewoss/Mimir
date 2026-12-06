@@ -120,11 +120,16 @@ plain Markdown, they work in Obsidian, Nextcloud, or any other notes app.
 
 ## Focus timer
 
-The focus timer (`Alt+F`) is a floating, draggable countdown that alternates
-between focus and break sessions. `timer.focusDuration` sets the focus length
-in minutes (default 25); `timer.breakDuration` sets the break length (default
-5). Both are clamped at runtime: focus to 1-120 minutes, break to 1-60 minutes.
+The focus timer (`Alt+F`, or the `r t` tab-bar button) opens a panel below the
+tab bar and alternates focus and break sessions. `timer.focusDuration` sets the
+focus length in minutes (default 25); `timer.breakDuration` sets the break
+length (default 5). Both are clamped at runtime: focus to 1-120 minutes, break
+to 1-60 minutes.
 
-When a session ends Mimir shows a notice at the bottom of the screen. Press
-Space to start or pause, Enter to advance to the next session, and `r` to reset
-back to the first focus session.
+Use the panel buttons to start, pause, resume, skip to the next session, or
+reset to a fresh focus session. When a session reaches zero the next one starts
+automatically: focus flows into break, and break flows back into focus.
+
+The `Focus` and `Break` rows adjust each duration in five minute steps. Changes
+apply to the current session and are saved back to the config file, so they
+survive a restart.
