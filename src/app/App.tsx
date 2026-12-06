@@ -12,6 +12,7 @@ import {
 } from "../core/keyboard-manager";
 import type { TerminalPaneHandle } from "../modules/terminal/TerminalPane";
 import type { TerminalSessionView, TerminalWorkspace } from "../modules/terminal/terminal-manager";
+import { setKeyboardOwned } from "./modules/hooks";
 import type { BrowserRequest } from "./modules/types";
 import { copyText } from "../services/clipboard/clipboard";
 import { saveConfig } from "../services/config/store";
@@ -259,6 +260,12 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     if (reload) showNotice(reload.text);
     // Each reload gets a fresh id; the text alone can repeat.
   }, [reload?.id, showNotice]);
+
+  // While an overlay is open it owns the keyboard: a visible module must stop
+  // handling keys, or Browser would type the palette query into the page.
+  useEffect(() => {
+    setKeyboardOwned(overlay.kind !== "none");
+  }, [overlay.kind]);
 
   const registerPane = useCallback((paneId: string, handle: TerminalPaneHandle) => {
     paneHandles.current.set(paneId, handle);
