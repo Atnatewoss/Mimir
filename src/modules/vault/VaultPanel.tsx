@@ -6,18 +6,31 @@ import { theme } from "../../app/theme";
 import { copyText } from "../../services/clipboard/clipboard";
 import {
   forgetVaultSession,
-  hasVaultSession,
+  inheritedSessionPresent,
   listVaultItems,
   lockVault,
   readVaultField,
   readVaultStatus,
+  rejectInheritedSession,
   unlockVault,
+  vaultSessionOrigin,
+  VaultCancelledError,
+  VaultInheritedError,
+  VaultSessionError,
   type VaultField,
   type VaultItem,
   type VaultStatus,
 } from "../../services/vault/vault";
 
-type Phase = "loading" | "unavailable" | "unauthenticated" | "error" | "password" | "list" | "search";
+type Phase =
+  | "loading"
+  | "unavailable"
+  | "unauthenticated"
+  | "inherited"
+  | "error"
+  | "password"
+  | "list"
+  | "search";
 
 const WIDTH = 72;
 const FIXED_ROWS = 12;
@@ -68,6 +81,8 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const request = useRef(0);
+  const mounted = useRef(false);
+  const unlockController = useRef<AbortController | null>(null);
   const searchRef = useRef<InputRenderable | null>(null);
 
   const clearPassword = useCallback(() => {
@@ -85,20 +100,45 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
     setPhase("list");
   }, []);
 
-  /** Status first, then the list when this process already holds a session. */
+  /**
+   * Status first, then the list when this process already holds a session.
+   * Only an authentication failure drops a session; a transient CLI error
+   * keeps it and offers a retry. An inherited session is rejected, not
+   * replaced: Mimir never answers its failure with `bw unlock`.
+   */
   const refresh = useCallback(async () => {
     const id = ++request.current;
     setError(null);
     setBusy(true);
     try {
-      if (hasVaultSession()) {
+      const origin = vaultSessionOrigin();
+      if (origin === "inherited-invalid") {
+        setItems([]);
+        setPhase("inherited");
+        return;
+      }
+      if (origin === "owned" || origin === "inherited") {
         try {
           await loadItems(id);
           return;
         } catch (cause) {
-          // An expired or invalidated key is not a crash: drop it and ask again.
-          forgetVaultSession();
+          if (id !== request.current) return;
+          if (cause instanceof VaultSessionError) {
+            if (origin === "inherited") {
+              rejectInheritedSession();
+              setPhase("inherited");
+            } else {
+              forgetVaultSession();
+              setPhase("password");
+            }
+            setItems([]);
+            setIndex(0);
+            setError(failure(cause));
+            return;
+          }
           setError(failure(cause));
+          setPhase("error");
+          return;
         }
       }
       const next = await readVaultStatus();
@@ -111,12 +151,15 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
   }, [loadItems]);
 
   useEffect(() => {
+    mounted.current = true;
     void refresh();
     // A modal over a focused terminal would otherwise receive pasted text in
     // the shell behind it — including a pasted master password.
     const focused = renderer.currentFocusedRenderable;
     if (focused) renderer.blurRenderable(focused);
     return () => {
+      mounted.current = false;
+      unlockController.current?.abort();
       request.current += 1;
       passwordRef.current = "";
     };
@@ -128,35 +171,75 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
 
   const submitPassword = useCallback(async () => {
     if (!passwordRef.current || unlocking.current) return;
+    if (inheritedSessionPresent()) {
+      clearPassword();
+      setError("BW_SESSION is set in this shell; Mimir will not unlock it");
+      setPhase("inherited");
+      return;
+    }
     unlocking.current = true;
+    const controller = new AbortController();
+    unlockController.current = controller;
     setBusy(true);
     setError(null);
     try {
-      await unlockVault(passwordRef.current);
+      await unlockVault(passwordRef.current, { signal: controller.signal });
       clearPassword();
+      if (!mounted.current) return;
       await refresh();
-      onNotice("Vault unlocked");
+      if (mounted.current) onNotice("Vault unlocked");
     } catch (cause) {
+      // Closing the panel aborts the child; a cancelled unlock leaves no key.
+      if (controller.signal.aborted || cause instanceof VaultCancelledError) return;
+      if (!mounted.current) return;
+      if (cause instanceof VaultInheritedError) {
+        setError(failure(cause));
+        setPhase("inherited");
+        return;
+      }
       setError(failure(cause));
       setPhase("password");
     } finally {
       unlocking.current = false;
-      setBusy(false);
+      unlockController.current = null;
+      if (mounted.current) setBusy(false);
     }
   }, [clearPassword, onNotice, refresh]);
 
   const lock = useCallback(async () => {
     request.current += 1;
-    await lockVault();
+    const outcome = await lockVault();
+    if (outcome === "inherited") {
+      // The shell owns this key; locking it here would lock the user out of
+      // their own session. Leave every piece of state untouched.
+      onNotice("BW_SESSION belongs to this shell; Mimir will not lock it");
+      return;
+    }
     setItems([]);
     clearPassword();
     setQuery("");
     setIndex(0);
     setError(null);
+    if (!mounted.current) return;
+    const origin = vaultSessionOrigin();
+    if (origin === "inherited" || origin === "inherited-invalid") {
+      setPhase("inherited");
+      onNotice("Vault locked here; the shell's BW_SESSION is unchanged");
+      return;
+    }
     const next = await readVaultStatus();
+    if (!mounted.current) return;
     setStatus(next);
     setPhase(phaseForStatus(next.state));
-    onNotice("Vault locked");
+    const note =
+      outcome === "locked"
+        ? "Vault locked"
+        : outcome === "failed"
+          ? "Vault locked here; bw lock failed"
+          : outcome === "unavailable"
+            ? "Vault locked here; bw is not installed"
+            : "The vault was already locked";
+    onNotice(note);
   }, [clearPassword, onNotice]);
 
   const matches = useMemo(() => {
@@ -174,6 +257,8 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
   const copyField = useCallback(
     async (item: VaultItem | undefined, field: VaultField) => {
       if (!item) return;
+      // A copy that finishes after a newer lock/unlock must not reset it.
+      const id = request.current;
       try {
         const value = await readVaultField(item.id, field);
         const result = await copyText(renderer, value);
@@ -183,6 +268,20 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
             : `Copied ${field} · ${clip(item.name, 24)}`,
         );
       } catch (cause) {
+        if (id !== request.current) return;
+        if (cause instanceof VaultSessionError) {
+          const origin = vaultSessionOrigin();
+          if (origin === "inherited") {
+            rejectInheritedSession();
+            setPhase("inherited");
+          } else if (origin === "owned") {
+            forgetVaultSession();
+            setPhase("password");
+          }
+          setItems([]);
+          setIndex(0);
+          setError(failure(cause));
+        }
         onNotice(failure(cause));
       }
     },
@@ -198,8 +297,9 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
   );
 
   usePaste((event) => {
-    if (phase !== "password" || unlocking.current) return;
+    if (phase !== "password") return;
     event.stopPropagation();
+    if (unlocking.current) return;
     const pasted = new TextDecoder().decode(event.bytes).replace(/\r?\n$/, "");
     if (!pasted) return;
     passwordRef.current += pasted;
@@ -215,6 +315,8 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
       // password never reaches an input renderable.
       key.stopPropagation();
       if (name === "escape") {
+        unlockController.current?.abort();
+        clearPassword();
         onClose();
       } else if (name === "return") {
         void submitPassword();
@@ -274,6 +376,12 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
       return;
     }
 
+    if (phase === "inherited") {
+      key.stopPropagation();
+      if (name === "escape") onClose();
+      return;
+    }
+
     if (phase === "unavailable" || phase === "unauthenticated" || phase === "error") {
       key.stopPropagation();
       if (name === "escape") onClose();
@@ -312,6 +420,17 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
         <>
           <text fg={theme.danger}>{clip(error ?? "Could not read the vault status", WIDTH - 4)}</text>
           <text fg={theme.dim}>r retry · Esc close</text>
+        </>
+      ) : null}
+
+      {phase === "inherited" ? (
+        <>
+          <text fg={theme.warning ?? theme.danger}>BW_SESSION is set in this shell.</text>
+          <text fg={theme.muted}>Mimir treats it as externally owned: it can read with it, but</text>
+          <text fg={theme.muted}>it will not run bw unlock or bw lock against that session.</text>
+          {error ? <text fg={theme.danger}>{clip(error, WIDTH - 4)}</text> : null}
+          <text fg={theme.dim}>Run bw unlock in that shell, export the new key, then restart Mimir.</text>
+          <text fg={theme.dim}>To let Mimir own the session, unset BW_SESSION and restart.</text>
         </>
       ) : null}
 
@@ -397,7 +516,7 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
         </>
       ) : null}
 
-      {phase === "loading" || phase === "unavailable" || phase === "unauthenticated" ? (
+      {phase === "loading" || phase === "unavailable" || phase === "unauthenticated" || phase === "inherited" ? (
         <text fg={theme.dim}>Esc close</text>
       ) : null}
     </OverlayFrame>
