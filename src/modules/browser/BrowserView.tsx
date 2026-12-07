@@ -30,7 +30,6 @@ import {
 } from "./browser-ui";
 import { useFavicons, type FaviconEntry } from "./favicon-store";
 
-const VIEWPORT_REFRESH_MS = 600;
 const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const SCROLLBAR_OPTIONS = {
   showArrows: false,
@@ -123,17 +122,12 @@ interface MenuItem {
   run: () => void;
 }
 
-/** One line of the bookmark rail: a folder heading or a bookmark. */
-type RailRow =
-  | { kind: "group"; label: string; count: number }
-  | { kind: "bookmark"; entry: { bookmark: BrowserBookmark; index: number } };
-
 /**
  * Browser: tinybrowser runs the real document in-process, while Mimir owns the
  * interface. Each browser tab is its own page session (URL, history,
- * sessionStorage); cookies live in one shared context. The default view is a
- * live raster of the page: click, scroll, and type into the document itself.
- * `v` switches to the readable text/link view.
+ * sessionStorage); cookies live in one shared context. Reader view is the
+ * default; `v` opts the current site into the live raster viewport, where
+ * clicks, scroll and typing reach the document itself.
  */
 interface BrowserViewProps extends ModuleProps {
   request?: BrowserRequest | null;
@@ -150,10 +144,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const [bookmarkIndex, setBookmarkIndex] = useState(0);
   // The new tab shows a curated grid; `a` widens it to the whole library.
   const [showAll, setShowAll] = useState(false);
-  // The rail is the bookmark library, so it gets its own cursor and fold state.
-  const [railFocus, setRailFocus] = useState(false);
-  const [railIndex, setRailIndex] = useState(0);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [pinned, setPinned] = useState<string[]>(() => [...(config.browser.shortcuts ?? [])]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuIndex, setMenuIndex] = useState(0);
@@ -179,15 +169,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const hosts = useMemo(() => bookmarks.map((bookmark) => hostOf(bookmark.url)), [bookmarks]);
   const icons = useFavicons(hosts, config.browser.faviconFallback);
   const pinnedSet = useMemo(() => new Set(pinned), [pinned]);
-  const railRows = useMemo(() => {
-    const rows: RailRow[] = [];
-    for (const group of groups) {
-      if (group.label) rows.push({ kind: "group", label: group.label, count: group.entries.length });
-      if (group.label && collapsed.has(group.label)) continue;
-      for (const entry of group.entries) rows.push({ kind: "bookmark", entry });
-    }
-    return rows;
-  }, [groups, collapsed]);
 
   const tab = snapshot.tabs.find((item) => item.id === snapshot.activeId) ?? null;
   const isBlank = !tab || tab.status === "blank";
@@ -197,7 +178,7 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const spinner = SPINNER[spinnerFrame % SPINNER.length] ?? "⠋";
   const loading = tab?.status === "loading";
   const bookmarked = tab ? findBookmark(bookmarks, tab.url) : undefined;
-  // The rail holds tabs and bookmarks; the page keeps the rest of the width.
+  // The sidebar holds tabs; the page keeps the rest of the width.
   const sidebarWidth = Math.min(30, Math.max(18, Math.round(width * 0.24)));
   const contentWidth = Math.max(20, width - sidebarWidth);
   const mode = snapshot.starting
@@ -257,13 +238,8 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     return () => clearTimeout(timer);
   }, [active, browser, snapshot.visual, width, height]);
 
-  // Keep the picture live while this tab is visible. Hidden browser tabs do no
-  // rendering work; interactions also refresh immediately after they settle.
-  useEffect(() => {
-    if (!active || !snapshot.visual) return;
-    const timer = setInterval(() => browser.refreshPreview(), VIEWPORT_REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [active, browser, snapshot.visual, tab?.id]);
+  // No idle polling: navigation and each settled interaction capture once, and
+  // Shift+V redraws on demand. A static page costs nothing while it sits open.
 
   // Match the logical page to the cell area's aspect so the raster fills the
   // viewport instead of letterboxing with wide side margins.
@@ -271,9 +247,10 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     const image = imageRef.current;
     if (!image || image.width <= 0 || image.height <= 0) return;
     const targetAspect = image.width / (image.height * 2);
-    // Keep roughly the 1280px baseline scale as the terminal grows.
-    const nextWidth = clamp(Math.round(image.width * (1280 / 120)), 320, 2400);
-    const nextHeight = clamp(Math.round(nextWidth / targetAspect), 200, 2000);
+    // Keep roughly the 1280px baseline scale as the terminal grows, inside the
+    // same cap the workspace applies so the request is never silently clamped.
+    const nextWidth = clamp(Math.round(image.width * (1280 / 120)), 320, 1600);
+    const nextHeight = clamp(Math.round(nextWidth / targetAspect), 200, 1000);
     const widthDelta = Math.abs(nextWidth - snapshot.viewport.width) / nextWidth;
     const heightDelta = Math.abs(nextHeight - snapshot.viewport.height) / nextHeight;
     if (widthDelta < 0.06 && heightDelta < 0.06) return;
@@ -311,10 +288,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   useEffect(() => {
     setBookmarkIndex((index) => Math.min(Math.max(0, gridEntries.length - 1), index));
   }, [gridEntries.length]);
-
-  useEffect(() => {
-    setRailIndex((index) => Math.min(Math.max(0, railRows.length - 1), index));
-  }, [railRows.length]);
 
   useEffect(() => {
     pageRef.current?.scrollTo(0);
@@ -479,8 +452,9 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     closePopups();
     setAddressFocus(false);
     if (browser.refreshPreview()) onNotice("Refreshing viewport");
-    else onNotice("Open a page before refreshing the viewport");
-  }, [browser, closePopups, onNotice, setAddressFocus]);
+    else if (isBlank) onNotice("Open a page before refreshing the viewport");
+    else onNotice("Press v for the interactive viewport first");
+  }, [browser, closePopups, isBlank, onNotice, setAddressFocus]);
 
   const toggleBookmark = useCallback(() => {
     const url = tab?.url;
@@ -513,28 +487,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       navigateTo(entry.bookmark.url);
     },
     [navigateTo, gridEntries],
-  );
-
-  const toggleGroup = useCallback((label: string) => {
-    setCollapsed((previous) => {
-      const next = new Set(previous);
-      if (next.has(label)) next.delete(label);
-      else next.add(label);
-      return next;
-    });
-  }, []);
-
-  const activateRailRow = useCallback(
-    (index: number) => {
-      const row = railRows[index];
-      if (!row) return;
-      if (row.kind === "group") toggleGroup(row.label);
-      else {
-        setRailFocus(false);
-        navigateTo(row.entry.bookmark.url);
-      }
-    },
-    [navigateTo, railRows, toggleGroup],
   );
 
   // The pin list holds URLs, not copies of the bookmarks, so the grid and the
@@ -711,6 +663,11 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
         openAddress();
         return;
       }
+      if (name === "v" && key.shift) {
+        key.stopPropagation();
+        refreshViewport();
+        return;
+      }
       if (tab?.status === "ready" && !isBlank) {
         key.stopPropagation();
         const input = browserKeyFor(key);
@@ -797,8 +754,8 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       reloadPage();
       return;
     }
-    // On a blank tab the arrows belong to the shortcuts and the rail, so back
-    // and forward keep h and l only while a page is open.
+    // On a blank tab the arrows belong to the shortcuts, so back and forward
+    // keep h and l only while a page is open.
     if ((name === "h" || name === "left") && !isBlank) {
       key.stopPropagation();
       goBack();
@@ -827,50 +784,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     if (name === "pagedown" || (name === "j" && key.shift)) {
       key.stopPropagation();
       pageRef.current?.scrollBy(8);
-      return;
-    }
-
-    // Tab is taken by the renderer's focus traversal, so the rail cursor has
-    // its own key and keeps the address field reachable.
-    if (name === "s" && !key.shift) {
-      key.stopPropagation();
-      setRailFocus((focused) => !focused);
-      return;
-    }
-
-    // The rail cursor walks the same rows the sidebar draws, including the
-    // folder headings, so folding a folder and opening a bookmark use one key.
-    if (railFocus) {
-      key.stopPropagation();
-      if (name === "escape") {
-        setRailFocus(false);
-        return;
-      }
-      if (name === "j" || name === "down") {
-        setRailIndex((index) => Math.min(railRows.length - 1, index + 1));
-        return;
-      }
-      if (name === "k" || name === "up") {
-        setRailIndex((index) => Math.max(0, index - 1));
-        return;
-      }
-      const row = railRows[railIndex];
-      if (name === "h" || name === "left") {
-        if (row?.kind === "group" && !collapsed.has(row.label)) toggleGroup(row.label);
-        return;
-      }
-      if (name === "l" || name === "right") {
-        if (row?.kind === "group" && collapsed.has(row.label)) toggleGroup(row.label);
-        return;
-      }
-      if (name === "return" || name === "e") {
-        activateRailRow(railIndex);
-        return;
-      }
-      if (name === "u" || name === "/") {
-        openAddress();
-        return;
-      }
       return;
     }
 
@@ -966,21 +879,11 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
         <Sidebar
           tabs={snapshot.tabs}
           activeId={snapshot.activeId}
-          activeUrl={tab?.url ?? null}
           spinner={spinner}
-          rows={railRows}
-          icons={icons}
-          collapsed={collapsed}
-          total={bookmarks.length}
           width={sidebarWidth}
-          railFocus={railFocus}
-          railIndex={railIndex}
-          onFocus={() => setRailFocus(true)}
           onActivate={activateTab}
           onClose={closeTab}
           onNewTab={newTab}
-          onOpen={navigateTo}
-          onToggleGroup={toggleGroup}
         />
         <box width={1} flexShrink={0} backgroundColor={theme.border} />
 
@@ -1086,7 +989,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
         compact={compact}
         addressFocused={addressFocused}
         pageFocused={pageFocused}
-        railFocus={railFocus}
         menuOpen={menuOpen}
         isBlank={isBlank}
         visual={snapshot.visual}
@@ -1123,49 +1025,27 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
 }
 
 /**
- * Vertical rail: tabs on top, bookmarks below. It replaces the horizontal tab
- * strip and bookmark bar, so long tab titles stay readable and the page keeps
- * the full height of the section.
+ * Vertical rail: tabs only. It replaces the horizontal tab strip, so long tab
+ * titles stay readable and the page keeps the full height of the section.
  */
 function Sidebar({
   tabs,
   activeId,
-  activeUrl,
   spinner,
-  rows,
-  icons,
-  collapsed,
-  total,
   width,
-  railFocus,
-  railIndex,
-  onFocus,
   onActivate,
   onClose,
   onNewTab,
-  onOpen,
-  onToggleGroup,
 }: {
   tabs: readonly BrowserTabView[];
   activeId: string | null;
-  activeUrl: string | null;
   spinner: string;
-  rows: readonly RailRow[];
-  icons: ReadonlyMap<string, FaviconEntry>;
-  collapsed: ReadonlySet<string>;
-  total: number;
   width: number;
-  railFocus: boolean;
-  railIndex: number;
-  onFocus: () => void;
   onActivate: (id: string) => void;
   onClose: (id: string) => void;
   onNewTab: () => void;
-  onOpen: (url: string) => void;
-  onToggleGroup: (label: string) => void;
 }) {
   const tabsRef = useRef<ScrollBoxRenderable | null>(null);
-  const railRef = useRef<ScrollBoxRenderable | null>(null);
   const titleWidth = Math.max(4, width - 6);
   const tabIndex = tabs.findIndex((item) => item.id === activeId);
 
@@ -1173,11 +1053,6 @@ function Sidebar({
     if (tabIndex < 0) return;
     tabsRef.current?.scrollChildIntoView(`browser-rail-tab-${activeId}`, { align: "nearest", inset: 1 });
   }, [activeId, tabIndex, tabs.length]);
-
-  useEffect(() => {
-    if (!railFocus) return;
-    railRef.current?.scrollChildIntoView(`browser-rail-row-${railIndex}`, { align: "nearest", inset: 1 });
-  }, [railFocus, railIndex]);
 
   return (
     <box
@@ -1252,67 +1127,6 @@ function Sidebar({
           );
         })}
       </scrollbox>
-
-      <text fg={theme.border}>{truncate("─".repeat(Math.max(0, width - 2)), width - 2)}</text>
-
-      <box
-        height={1}
-        flexShrink={0}
-        flexDirection="row"
-        onMouseDown={(event) => {
-          event.stopPropagation();
-          onFocus();
-        }}
-      >
-        <text fg={theme.dim}>BOOKMARKS</text>
-        <text fg={theme.dim}> {total}</text>
-        <box flexGrow={1} />
-        <text fg={railFocus ? theme.accent : theme.dim}>{railFocus ? "▸" : "s"}</text>
-      </box>
-
-      <scrollbox ref={railRef} flexGrow={1} minHeight={1} scrollY verticalScrollbarOptions={RAIL_SCROLLBAR_OPTIONS}>
-        {total === 0 ? (
-          <text fg={theme.dim}>Press b to save a page.</text>
-        ) : (
-          rows.map((row, index) => {
-            if (row.kind === "group") {
-              return (
-                <box
-                  key={`group-${row.label}`}
-                  id={`browser-rail-row-${index}`}
-                  height={1}
-                  flexShrink={0}
-                  flexDirection="row"
-                  backgroundColor={railFocus && railIndex === index ? theme.surface : undefined}
-                  onMouseDown={(event) => {
-                    event.stopPropagation();
-                    onToggleGroup(row.label);
-                  }}
-                >
-                  <text fg={railFocus && railIndex === index ? theme.accent : theme.dim}>
-                    {collapsed.has(row.label) ? "▸ " : "▾ "}
-                  </text>
-                  <text fg={theme.muted}>{truncate(row.label.toUpperCase(), Math.max(6, width - 8))}</text>
-                  <text fg={theme.dim}>{` ${row.count}`}</text>
-                </box>
-              );
-            }
-            return (
-              <BookmarkRow
-                key={`${row.entry.bookmark.url}-${row.entry.index}`}
-                id={`browser-rail-row-${index}`}
-                title={row.entry.bookmark.title || hostOf(row.entry.bookmark.url)}
-                host={hostOf(row.entry.bookmark.url)}
-                icons={icons}
-                active={activeUrl !== null && activeUrl === row.entry.bookmark.url}
-                selected={railFocus && railIndex === index}
-                width={width}
-                onOpen={() => onOpen(row.entry.bookmark.url)}
-              />
-            );
-          })
-        )}
-      </scrollbox>
     </box>
   );
 }
@@ -1334,50 +1148,6 @@ function Favicon({
   return (
     <box width={width} height={height} flexShrink={0} alignItems="center" justifyContent="center">
       {path ? <image source={path} width={width} height={height} fit="fit" /> : <text fg={theme.dim}>·</text>}
-    </box>
-  );
-}
-
-function BookmarkRow({
-  id,
-  title,
-  host,
-  icons,
-  active,
-  selected,
-  width,
-  onOpen,
-}: {
-  id: string;
-  title: string;
-  host: string;
-  icons: ReadonlyMap<string, FaviconEntry>;
-  active: boolean;
-  selected: boolean;
-  width: number;
-  onOpen: () => void;
-}) {
-  const [hover, setHover] = useState(false);
-  const icon = icons.get(host)?.path ?? null;
-  const focused = selected || hover;
-  return (
-    <box
-      id={id}
-      height={1}
-      flexShrink={0}
-      flexDirection="row"
-      backgroundColor={focused ? theme.surface : undefined}
-      onMouseOver={() => setHover(true)}
-      onMouseOut={() => setHover(false)}
-      onMouseDown={(event) => {
-        event.stopPropagation();
-        onOpen();
-      }}
-    >
-      <text fg={active ? theme.accent : theme.dim}>{active ? "▎" : " "}</text>
-      <Favicon path={icon} />
-      <text fg={theme.dim}> </text>
-      <text fg={focused || active ? theme.fgStrong : theme.muted}>{truncate(title, Math.max(6, width - 6))}</text>
     </box>
   );
 }
@@ -1559,7 +1329,6 @@ function StatusBar({
   compact,
   addressFocused,
   pageFocused,
-  railFocus,
   menuOpen,
   isBlank,
   visual,
@@ -1574,7 +1343,6 @@ function StatusBar({
   compact: boolean;
   addressFocused: boolean;
   pageFocused: boolean;
-  railFocus: boolean;
   menuOpen: boolean;
   isBlank: boolean;
   visual: boolean;
@@ -1604,19 +1372,13 @@ function StatusBar({
       ["Ctrl+L", "address"],
       ["Shift+V", "refresh"],
     ];
-  } else if (railFocus) {
-    hints = [
-      ["j k", "bookmarks"],
-      ["enter", "open or fold"],
-      ["s esc", "page"],
-    ];
   } else if (isBlank) {
     // Four entries keep the row readable at 110 columns; Shift+P is in help.
     hints = [
       ["j k h l", "choose"],
       ["enter", "open"],
       ["a", "all"],
-      ["s", "rail"],
+      ["m", "actions"],
     ];
   } else if (visual) {
     hints = [

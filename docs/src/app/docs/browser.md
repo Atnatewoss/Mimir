@@ -1,6 +1,6 @@
 ---
 title: "Browser"
-description: "Mimir's in-process browser: grouped bookmarks, reader view, interactive viewport, tabs, history and cookies."
+description: "Mimir's in-process browser: reader-first pages, an opt-in interactive viewport, tabs, bookmarks, history and cookies."
 ---
 
 # Browser
@@ -10,7 +10,7 @@ The Browser section renders pages in the terminal through an in-process engine
 checking surface, not a replacement for a full desktop browser - `o` hands the
 current URL to Firefox when a page needs the real thing.
 
-![The browser: toolbar, bookmark rail and the page](/shots/browser.svg)
+![The browser: toolbar, tab rail and the page](/shots/browser.svg)
 
 ## Browser chrome
 
@@ -20,12 +20,10 @@ toolbar carries back, forward, reload or stop, home, the address field, the
 bookmark star, reader view and the actions menu. The status line names the
 engine and the current mode.
 
-The rail holds the tabs on top and the bookmarks below them. Each tab shows a
-site marker, its title and a spinner while it loads; the active tab carries the
-accent bar and a `×` to close it, and `+` opens a new one. The rail scrolls on
-its own, so many tabs never squeeze the titles. Bookmarks are listed by group
-under `BOOKMARKS`, each group with its count and each entry with its favicon;
-clicking one opens it and clicking a heading folds the group.
+The rail holds the tabs and nothing else. Each tab shows a site marker, its
+title and a spinner while it loads; the active tab carries the accent bar and a
+`×` to close it, and `+` opens a new one. The rail scrolls on its own, so many
+tabs never squeeze the titles.
 
 The address field labels what `Enter` will do: `url` for an address, `search`
 for a bare word (DuckDuckGo), and nothing while the field is empty. The security
@@ -66,19 +64,18 @@ fails is remembered for six hours instead of being retried on every render, and
 a bookmark with no drawable icon shows a neutral dot rather than an invented
 letter.
 
-### The bookmark rail
+### Bookmarks
 
-The rail keeps the full library. Groups are headings with their count, and they
-fold: click one, or press `s` to put the cursor in the rail and use `Enter` (or
-`h` and `l`) on a heading. Every bookmark row shows its favicon and its title,
-truncated at the rail width, with no domain text beside it.
+Bookmarks live in the new tab grid, not in the sidebar. `b` on any page adds it
+to the `Saved` group or removes it again. On the new tab, `a` widens the grid to
+the full library; `Enter` or a click opens the selected entry.
 
-`b` on any page adds it to the `Saved` group or removes it again. Moving a
-bookmark between groups, renaming it or changing its URL is configuration: edit
-`browser.bookmarks` (title, URL, group) and the rail, the grid and the new tab
-follow, keeping your order. Entries that share a group label stay under one
-heading even if another group appears between them in the file, and entries added
-to the defaults in a later release are merged into an unmodified default list.
+Moving a bookmark between groups, renaming it or changing its URL is
+configuration: edit `browser.bookmarks` (title, URL, group) and the grid and the
+new tab follow, keeping your order. Entries that share a group label stay under
+one heading even if another group appears between them in the file, and entries
+added to the defaults in a later release are merged into an unmodified default
+list.
 
 ## Keys
 
@@ -91,7 +88,6 @@ to the defaults in a later release are merged into an unmodified default list.
 | `j` / `k` | Move through shortcuts, links or menu rows |
 | `a` | Show all bookmarks on the new tab, or only the shortcuts |
 | `Shift+P` | Pin or unpin the selected shortcut |
-| `s` | Put the cursor in the bookmark rail (again to leave it) |
 | `Shift+J` / `Shift+K` | Scroll by a page |
 | `g` / `Shift+G` | Top / bottom |
 | `h` / `l` | Back / forward, or move along the shortcuts |
@@ -99,7 +95,7 @@ to the defaults in a later release are merged into an unmodified default list.
 | `w` or `x` | Close tab |
 | `[` / `]` | Previous / next tab |
 | `1`…`9` | Select a tab |
-| `v` | Toggle reader view and interactive viewport |
+| `v` | Opt the current site into the interactive viewport, or back to reader |
 | `Shift+V` | Redraw the viewport |
 | `f` | Focus the page (then keys go to the site) |
 | `Esc` | Stop loading, close a menu, or leave page focus |
@@ -108,10 +104,19 @@ to the defaults in a later release are merged into an unmodified default list.
 | `m` | Open the browser actions menu |
 | `o` | Open the current URL in Firefox |
 
-In reader view, pages are laid out as text with links; in the interactive
-viewport, the page is drawn as an image and receives clicks, typing and wheel
-events at character-cell resolution. `Esc` always returns to browser controls,
-so a page can never swallow the keys that get you out.
+Reader view is the default. Pages are laid out as text with links, which is
+cheap and readable. `v` opts the current site into the interactive viewport for
+the rest of the session: the page is drawn as an image and receives clicks,
+typing and wheel events at character-cell resolution. The choice is per host, so
+following a link to another site returns to reader view. `Shift+V` redraws on
+demand; there is no idle screenshot timer, so a static page costs nothing while
+it sits open. `Esc` always returns to browser controls, so a page can never
+swallow the keys that get you out.
+
+Screenshots are capped at 1600x1000 pixels, however wide the section is. The
+terminal scales the image to fit, so a larger raster would cost more time and
+memory without adding readable detail. When a site needs real rendering, video
+or an app that tinybrowser cannot run, `o` opens it in Firefox.
 
 ## Session state
 

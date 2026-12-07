@@ -96,10 +96,22 @@ export interface NavigateOptions {
 
 const DEFAULT_VIEWPORT: BrowserViewport = { width: 1280, height: 760 };
 const MIN_VIEWPORT_WIDTH = 320;
-const MAX_VIEWPORT_WIDTH = 2400;
+const MAX_VIEWPORT_WIDTH = 1600;
 const MIN_VIEWPORT_HEIGHT = 200;
-const MAX_VIEWPORT_HEIGHT = 2000;
+const MAX_VIEWPORT_HEIGHT = 1000;
 const INTERACTION_SETTLE_MS = 90;
+
+/** The site a visual-viewport preference belongs to. */
+function siteKey(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:"
+      ? parsed.hostname.toLowerCase()
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 function errorMessage(error: unknown): string {
   if (error instanceof Error) {
@@ -160,7 +172,10 @@ export class BrowserWorkspace {
   private tabCounter = 0;
   private starting = false;
   private error: string | null = null;
-  private visual = true;
+  // Reader is the default. A host is added here when the user opts into the
+  // raster viewport, so returning to that site remembers the choice for the
+  // session without making every page pay for screenshots.
+  private readonly visualHosts = new Set<string>();
   private viewport: BrowserViewport = DEFAULT_VIEWPORT;
   private disposed = false;
   private snapshot: BrowserSnapshot = {
@@ -169,7 +184,7 @@ export class BrowserWorkspace {
     starting: false,
     ready: false,
     error: null,
-    visual: true,
+    visual: false,
     viewport: DEFAULT_VIEWPORT,
   };
 
@@ -222,10 +237,15 @@ export class BrowserWorkspace {
       starting: this.starting,
       ready: this.backend !== null,
       error: this.error,
-      visual: this.visual,
+      visual: this.isVisual(activeId ? this.sessions.get(activeId) : undefined),
       viewport: this.viewport,
     };
     for (const listener of this.listeners) listener();
+  }
+
+  private isVisual(session: BrowserSession | null | undefined): boolean {
+    const host = session ? siteKey(session.url) : null;
+    return host !== null && this.visualHosts.has(host);
   }
 
   activeTab(): BrowserTabView | null {
@@ -427,7 +447,7 @@ export class BrowserWorkspace {
     for (const session of this.sessions.values()) session.handle.setViewport(this.viewport);
     this.emit();
     const active = this.activeSession();
-    if (this.visual && active?.status === "ready") void this.capturePreview(active);
+    if (this.isVisual(active) && active?.status === "ready") void this.capturePreview(active);
   }
 
   click(x: number, y: number, options: BrowserClickOptions = {}): boolean {
@@ -529,7 +549,7 @@ export class BrowserWorkspace {
       const navigated = page.url !== session.url;
       this.applyPage(session, page, { preservePreview: !navigated });
       this.persist();
-      if (this.visual && this.activeId === session.id && session.status === "ready") {
+      if (this.isVisual(session) && this.activeId === session.id && session.status === "ready") {
         void this.capturePreview(session);
       }
     } catch (error) {
@@ -578,7 +598,7 @@ export class BrowserWorkspace {
       session.controller = null;
       const status = this.applyPage(session, page);
       this.persist();
-      if (this.visual && this.activeId === session.id && status === "ready") {
+      if (this.isVisual(session) && this.activeId === session.id && status === "ready") {
         void this.capturePreview(session);
       }
       return status === "ready";
@@ -669,7 +689,7 @@ export class BrowserWorkspace {
     this.emit();
     this.persist();
     if (session.needsRestore) await this.restoreSession(session);
-    if (this.visual && session.status === "ready") void this.capturePreview(session);
+    if (this.isVisual(session) && session.status === "ready") void this.capturePreview(session);
   }
 
   activateIndex(index: number): void {
@@ -712,24 +732,35 @@ export class BrowserWorkspace {
   // --- rendered preview ----------------------------------------------------
 
   toggleVisual(): boolean {
-    this.visual = !this.visual;
-    this.emit();
     const session = this.activeSession();
-    if (this.visual && session?.status === "ready" && !session.previewLoading) {
+    const host = session ? siteKey(session.url) : null;
+    if (!session || !host) return false;
+    if (this.visualHosts.has(host)) this.visualHosts.delete(host);
+    else this.visualHosts.add(host);
+    this.emit();
+    if (this.isVisual(session) && session.status === "ready" && !session.previewLoading) {
       void this.capturePreview(session);
     }
-    return this.visual;
+    return this.isVisual(session);
   }
 
   refreshPreview(): boolean {
     const session = this.activeSession();
-    if (!session || session.status !== "ready" || session.previewLoading) return false;
+    if (!this.isVisual(session) || !session || session.status !== "ready" || session.previewLoading) return false;
     void this.capturePreview(session);
     return true;
   }
 
   async capturePreview(session: BrowserSession | null = this.activeSession()): Promise<void> {
-    if (!session || session.status === "blank" || session.status === "loading" || session.previewLoading) return;
+    if (
+      !this.isVisual(session) ||
+      !session ||
+      session.status === "blank" ||
+      session.status === "loading" ||
+      session.previewLoading
+    ) {
+      return;
+    }
     const pageSequence = session.sequence;
     const previewSequence = ++session.previewSequence;
     const hadPreview = session.preview !== undefined;
@@ -813,6 +844,7 @@ export class BrowserWorkspace {
     this.backend = null;
     this.error = null;
     this.starting = false;
+    this.visualHosts.clear();
     clearBrowserState();
     this.emit();
     await this.ensureStarted();
