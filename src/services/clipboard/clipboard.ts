@@ -12,6 +12,8 @@ export type CopyResult = "wl-copy" | "xclip" | "osc52" | "failed";
 
 /** How long to wait before accepting a clipboard owner as running normally. */
 const SETTLE_MS = 400;
+/** How long a copied vault secret stays on the clipboard. */
+export const CLIPBOARD_CLEAR_MS = 30_000;
 
 /**
  * Write text through a clipboard tool.
@@ -57,4 +59,48 @@ export async function copyText(sink: Osc52Sink, text: string): Promise<CopyResul
   }
   if (sink.copyToClipboardOSC52(text)) return "osc52";
   return "failed";
+}
+
+/** Overwrite or release the selection that a previous copy created. */
+export async function clearClipboard(sink: Osc52Sink, result: CopyResult): Promise<void> {
+  try {
+    if (result === "wl-copy") await runTool("wl-copy", ["--clear"], "");
+    else if (result === "xclip") await runTool("xclip", ["-selection", "clipboard"], "");
+    else if (result === "osc52") sink.copyToClipboardOSC52("");
+  } catch {
+    // Clearing is best effort; the clipboard tool may have exited already.
+  }
+}
+
+let secretTimer: ReturnType<typeof setTimeout> | null = null;
+let secretResult: CopyResult | null = null;
+
+/**
+ * Copy a secret and clear it after {@link CLIPBOARD_CLEAR_MS}. The timer lives
+ * at module scope so closing the vault panel does not leave the value behind.
+ */
+export async function copySecret(sink: Osc52Sink, text: string): Promise<CopyResult> {
+  const result = await copyText(sink, text);
+  if (result === "failed") return result;
+  if (secretTimer) clearTimeout(secretTimer);
+  secretResult = result;
+  secretTimer = setTimeout(() => {
+    secretTimer = null;
+    const last = secretResult;
+    secretResult = null;
+    if (last) void clearClipboard(sink, last);
+  }, CLIPBOARD_CLEAR_MS);
+  secretTimer.unref?.();
+  return result;
+}
+
+/** Clear a secret copy immediately, such as when the vault locks. */
+export function clearSecretClipboard(sink: Osc52Sink): void {
+  if (secretTimer) {
+    clearTimeout(secretTimer);
+    secretTimer = null;
+  }
+  const last = secretResult;
+  secretResult = null;
+  if (last) void clearClipboard(sink, last);
 }
