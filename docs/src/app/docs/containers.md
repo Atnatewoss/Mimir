@@ -15,6 +15,8 @@ The layout is two panes: the container table (name, state, CPU, memory, image)
 with logs under it, and the selected container's details beside it. Narrow
 terminals stack the panes instead.
 
+![Containers: the table, the logs and the selected container](/shots/containers.svg)
+
 ## What it does
 
 - Lists every container, running first, then by name. `a` switches between all

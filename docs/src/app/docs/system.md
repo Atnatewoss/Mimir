@@ -9,6 +9,8 @@ System is the ambient section, one keystroke from anywhere: what the machine
 is, how hard it is working, and whether anything is already in trouble. It owns
 the only rail in the app: Overview, Processes, Containers and Network.
 
+![System overview: identity, health bars and device data](/shots/system.svg)
+
 ## Health colors
 
 Colors describe severity, and they mean the same thing in every theme. The
@@ -84,7 +86,11 @@ panel says so and the rest of the section keeps working.
 The full command line of the selected process is shown at the bottom, clipped
 to the terminal width.
 
+![The process table, sorted by CPU share](/shots/processes.svg)
+
 ## Network
 
 `n` opens the network section: interfaces and addresses, the default route, DNS
 resolvers, and current throughput sampled while the section is visible.
+
+![Network: interfaces, addresses and live throughput](/shots/network.svg)

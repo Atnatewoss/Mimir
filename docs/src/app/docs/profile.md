@@ -14,6 +14,8 @@ Mimir never stores passwords, OAuth tokens or API-key values, and never signs in
 to or polls a remote service. Opening a remote account is a normal URL or
 `mailto:` handoff.
 
+![Identities: the account inventory](/shots/identities.svg)
+
 ## Accounts
 
 Manual entries are grouped by local and remote scope, alongside read-only

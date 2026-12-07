@@ -753,3 +753,109 @@ input {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Docs shell ---------------------------------------------------------- */
+
+/* Docs keep the landing page's measure. The shell is exactly as wide as the
+   landing `wrap`, so moving between the site and its docs does not change the
+   column, and the sidebar takes a fixed share of that width instead of the
+   theme's 268px default. */
+:root {
+  --docs-sidebar: 16rem;
+  --docs-toc: 14rem;
+}
+
+#nd-docs-layout {
+  --fd-layout-width: var(--wrap);
+  --fd-sidebar-width: var(--docs-sidebar);
+  --fd-toc-width: var(--docs-toc);
+}
+
+/* The theme paints the sidebar across the leftover gutter, so drop the two
+   outer columns and let the shell itself carry the landing width. */
+@media (min-width: 1024px) {
+  #nd-docs-layout[data-fd-browser-adapter] {
+    max-width: var(--wrap);
+    margin-inline: auto;
+    grid-template-columns: 0 var(--fd-sidebar-width) minmax(0, 1fr) var(--fd-toc-width) 0 !important;
+  }
+}
+
+/* Sidebar entries as a tree: one vertical rule through the list with a short
+   tick into each row, so the sections read as children of the docs root. */
+#nd-sidebar [role="presentation"] > a {
+  position: relative;
+  border-radius: 0;
+  /* The theme sets the indent inline, so the tree needs its own. */
+  padding-inline-start: 1.35rem !important;
+}
+
+#nd-sidebar [role="presentation"] > a::before,
+#nd-sidebar [role="presentation"] > a::after {
+  position: absolute;
+  background: var(--color-fd-border);
+  content: "";
+}
+
+#nd-sidebar [role="presentation"] > a::before {
+  inset-block: 0;
+  inset-inline-start: 0.45rem;
+  width: 1px;
+}
+
+/* The first and last rows carry half a rule, so the line starts and stops at
+   the row it serves rather than running past the list. */
+#nd-sidebar [role="presentation"] > a:first-child::before {
+  top: 50%;
+}
+
+#nd-sidebar [role="presentation"] > a:last-child::before {
+  bottom: 50%;
+}
+
+#nd-sidebar [role="presentation"] > a::after {
+  inset-inline-start: 0.45rem;
+  top: calc(50% - 0.5px);
+  width: 0.55rem;
+  height: 1px;
+}
+
+#nd-sidebar [role="presentation"] > a[data-active="true"]::after {
+  background: var(--color-fd-primary);
+}
+
+/* GitHub sits with the theme switch at the bottom of the sidebar, not with the
+   navigation at the top. */
+#nd-sidebar > div:last-child {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.mimir-sidebar-github {
+  /* The theme renders the switch first; the link belongs on its left. */
+  order: -1;
+  color: var(--color-fd-muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-decoration: none;
+  transition: color 120ms ease;
+}
+
+.mimir-sidebar-github:hover {
+  color: var(--color-fd-foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+/* Section screenshots are drawn from the running interface, so they keep the
+   terminal's own dark background in both themes. */
+#nd-page .prose img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: 1.25rem;
+  border: 1px solid var(--color-fd-border);
+  background: #111111;
+}
