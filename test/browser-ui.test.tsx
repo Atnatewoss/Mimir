@@ -113,7 +113,10 @@ test("interactive viewport clicks, types, scrolls and refreshes", async () => {
   };
 
   try {
-    await waitFor((frame) => frame.includes("BOOKMARKS"));
+    const chrome = await waitFor((frame) => frame.includes("BOOKMARKS") && frame.includes("TABS"));
+    // Tabs and bookmarks share the vertical rail; there is no horizontal strip.
+    expect(chrome).toMatch(/TABS \d+/);
+    expect(chrome).toMatch(/BOOKMARKS \d+/);
     await mockInput.pressKey("u");
     await renderOnce();
     await Bun.sleep(100);

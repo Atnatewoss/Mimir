@@ -6,7 +6,6 @@ import {
   hostOf,
   siteMonogram,
   urlSecurity,
-  visibleTabWindow,
 } from "../src/modules/browser/browser-ui";
 import { targetKind } from "../src/services/integrations/url";
 
@@ -40,14 +39,6 @@ describe("browser interface helpers", () => {
     expect(findBookmark(bookmarks, "https://example.com")?.title).toBe("Site");
     expect(findBookmark(bookmarks, "https://example.com/#section")?.title).toBe("Site");
     expect(findBookmark(bookmarks, "https://example.com/other")).toBeUndefined();
-  });
-
-  test("keeps the active tab inside a sliding window", () => {
-    const items = ["a", "b", "c", "d", "e"];
-    expect(visibleTabWindow(items, 0, 3).items.map((item) => item.index)).toEqual([0, 1, 2]);
-    expect(visibleTabWindow(items, 2, 3).items.map((item) => item.index)).toEqual([1, 2, 3]);
-    expect(visibleTabWindow(items, 4, 3).items.map((item) => item.index)).toEqual([2, 3, 4]);
-    expect(visibleTabWindow(items, 4, 3)).toMatchObject({ hiddenBefore: 2, hiddenAfter: 0 });
   });
 
   test("marks https, http, local and blank addresses", () => {

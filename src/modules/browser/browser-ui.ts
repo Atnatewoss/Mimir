@@ -83,31 +83,3 @@ export function groupBookmarks(bookmarks: readonly BrowserBookmark[]): BookmarkG
   });
   return groups;
 }
-
-export interface VisibleTabs<T> {
-  items: Array<{ item: T; index: number }>;
-  hiddenBefore: number;
-  hiddenAfter: number;
-}
-
-/**
- * Keep the active tab visible when there are more tabs than cells. The window
- * slides with the active tab instead of dropping it off the strip.
- */
-export function visibleTabWindow<T>(
-  items: readonly T[],
-  activeIndex: number,
-  maxVisible: number,
-): VisibleTabs<T> {
-  const limit = Math.max(1, maxVisible);
-  if (items.length <= limit) {
-    return { items: items.map((item, index) => ({ item, index })), hiddenBefore: 0, hiddenAfter: 0 };
-  }
-  const half = Math.floor(limit / 2);
-  const start = Math.max(0, Math.min(items.length - limit, activeIndex - half));
-  return {
-    items: items.slice(start, start + limit).map((item, offset) => ({ item, index: start + offset })),
-    hiddenBefore: start,
-    hiddenAfter: items.length - start - limit,
-  };
-}
