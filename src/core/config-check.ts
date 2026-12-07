@@ -26,6 +26,11 @@ export function configIssues(config: MimirConfig): string[] {
     ["commandPalette", config.keyboard.commandPalette],
     ["toggleTheme", config.keyboard.toggleTheme],
     ["settings", config.keyboard.settings],
+    ["stickyNote", config.keyboard.stickyNote],
+    ["focusTimer", config.keyboard.focusTimer],
+    ["timerToggle", config.keyboard.timerToggle],
+    ["timerSkip", config.keyboard.timerSkip],
+    ["timerReset", config.keyboard.timerReset],
     ...config.keyboard.tabSlots.map((spec, index): [string, string] => [`tabSlots[${index}]`, spec]),
   ];
 

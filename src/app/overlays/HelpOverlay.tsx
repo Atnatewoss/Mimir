@@ -65,6 +65,17 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
         <HintRow keys="↑ ↓ · PgUp PgDn" label="scroll this list" />
 
         <box height={1} />
+        <text fg={theme.fgStrong}>Daily note</text>
+        <HintRow keys={formatChord(keys.stickyNote)} label="open or minimize the panel" />
+        <HintRow keys="Ctrl+S" label="write the file now (it also auto-saves)" />
+
+        <box height={1} />
+        <text fg={theme.fgStrong}>Focus timer</text>
+        <HintRow keys={formatChord(keys.focusTimer)} label="open or minimize the panel" />
+        <HintRow keys={formatChord(keys.timerToggle)} label="start, pause, resume" />
+        <HintRow keys={`${formatChord(keys.timerSkip)} · ${formatChord(keys.timerReset)}`} label="skip to the next session · reset" />
+
+        <box height={1} />
         <text fg={theme.fgStrong}>Terminal</text>
         <HintRow keys={`${prefix} S / V`} label="split horizontal / vertical" />
         <HintRow keys={`${prefix} H J K L`} label="focus pane" />

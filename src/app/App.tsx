@@ -838,11 +838,26 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         case "focusTimer":
           toggleFocusTimer();
           break;
+        case "timerToggle":
+          setTimerOpen(true);
+          handleTimerToggle();
+          break;
+        case "timerSkip":
+          setTimerOpen(true);
+          handleTimerAdvance();
+          break;
+        case "timerReset":
+          setTimerOpen(true);
+          handleTimerReset();
+          break;
       }
     },
     [
       activeTab,
       copySelection,
+      handleTimerAdvance,
+      handleTimerReset,
+      handleTimerToggle,
       openPalette,
       openSwitcher,
       project,
@@ -1259,6 +1274,14 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         return;
       }
 
+      // Ctrl+S writes the daily note while its panel is open. Sections that
+      // edit files (Notes, Settings) keep their own listener and claim it first.
+      if (stickyOpen && key.ctrl && !key.meta && !key.option && !key.shift && name === "s") {
+        key.stopPropagation();
+        handleStickySave();
+        return;
+      }
+
       // The System rail has no Alt slots; brackets cycle its views.
       if (!key.ctrl && !key.meta && !key.option && isSystemTab(activeTab) && (name === "[" || name === "]")) {
         key.stopPropagation();
@@ -1329,6 +1352,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       clearPrefixTimer,
       dismissHint,
       focusActivePane,
+      handleStickySave,
       hintVisible,
       keymap,
       loadNamedLayout,
@@ -1346,6 +1370,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       runGlobal,
       runPrefixCommand,
       stepSystem,
+      stickyOpen,
       switcherIndex,
       switchToSession,
       workspace,
@@ -1543,6 +1568,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           viewportWidth={width}
           savedLabel={stickySavedLabel}
           error={stickyError}
+          hideChord={formatChord(config.keyboard.stickyNote)}
           onChange={handleStickyChange}
           onClose={toggleStickyNote}
           onSave={handleStickySave}
@@ -1562,6 +1588,10 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           width={Math.min(36, width - 2)}
           viewportWidth={width}
           viewportHeight={height}
+          toggleChord={formatChord(config.keyboard.timerToggle)}
+          skipChord={formatChord(config.keyboard.timerSkip)}
+          resetChord={formatChord(config.keyboard.timerReset)}
+          hideChord={formatChord(config.keyboard.focusTimer)}
           onToggle={handleTimerToggle}
           onAdvance={handleTimerAdvance}
           onReset={handleTimerReset}

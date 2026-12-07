@@ -33,6 +33,17 @@ describe("chords", () => {
     expect(parseChord("alt+1")).toEqual({ name: "1", ctrl: false, shift: false, alt: true });
   });
 
+  test("resolves the focus timer chords", () => {
+    const keymap = new Keymap(DEFAULT_CONFIG.keyboard);
+    // Alt+Space covers start, pause and resume; " " is how some terminals
+    // report the space bar.
+    expect(keymap.resolve(key("space", { meta: true }))?.action).toBe("timerToggle");
+    expect(keymap.resolve(key(" ", { meta: true }))?.action).toBe("timerToggle");
+    expect(keymap.resolve(key("]", { meta: true }))?.action).toBe("timerSkip");
+    expect(keymap.resolve(key("r", { meta: true }))?.action).toBe("timerReset");
+    expect(keymap.resolve(key("f", { meta: true }))?.action).toBe("focusTimer");
+  });
+
   test("resolves the palette binding", () => {
     const keymap = new Keymap(DEFAULT_CONFIG.keyboard);
     expect(keymap.resolve(key("p", { meta: true }))?.action).toBe("commandPalette");

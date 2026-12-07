@@ -18,6 +18,11 @@ export interface FocusTimerProps {
   width: number;
   viewportWidth: number;
   viewportHeight: number;
+  /** Configured chords, shown in the hint rows. */
+  toggleChord: string;
+  skipChord: string;
+  resetChord: string;
+  hideChord: string;
   onToggle: () => void;
   onAdvance: () => void;
   onReset: () => void;
@@ -57,8 +62,9 @@ function Step({ label, onPress }: { label: string; onPress: () => void }) {
  * both toggle it.
  *
  * Every control is a button: [start]/[pause], [skip], [reset], and the -/+
- * steps beside each duration. When a session ends the next one starts on its
- * own, so a focus session flows straight into its break.
+ * steps beside each duration. Each one has a global hotkey as well, printed at
+ * the bottom so the panel explains itself. When a session ends the next one
+ * starts on its own, so a focus session flows straight into its break.
  */
 export function FocusTimer({
   mode,
@@ -71,13 +77,17 @@ export function FocusTimer({
   anchorLeft,
   width,
   viewportWidth,
+  toggleChord,
+  skipChord,
+  resetChord,
+  hideChord,
   onToggle,
   onAdvance,
   onReset,
   onClose,
   onChangeDurations,
 }: FocusTimerProps) {
-  const HEIGHT = 10;
+  const HEIGHT = 11;
   const accent = accentForMode(mode);
   const barWidth = Math.max(0, width - 4);
   const left = clamp(anchorLeft, 0, Math.max(0, viewportWidth - width));
@@ -168,9 +178,12 @@ export function FocusTimer({
         </box>
       </box>
 
-      {/* hint */}
+      {/* hints: every action has a hotkey, so the panel names them */}
       <box height={1} flexShrink={0} paddingLeft={1} paddingRight={1}>
-        <text fg={theme.dim}>break auto-starts · Alt+F hides</text>
+        <text fg={theme.dim}>{`${toggleChord} start · ${skipChord} skip`}</text>
+      </box>
+      <box height={1} flexShrink={0} paddingLeft={1} paddingRight={1}>
+        <text fg={theme.dim}>{`${resetChord} reset · ${hideChord} hide`}</text>
       </box>
 
       {/* separator */}
