@@ -141,15 +141,25 @@ or locks it. See [Vault](/docs/vault).
 
 ### Notes
 
+Notes are two notebooks: Personal, which can carry a password and encrypt its
+text at rest, and Work, which adds the day, week, quarter, timesheet and meeting
+views. The full workflow is in [Notes](/docs/notes).
+
 | Keys | Action |
 | --- | --- |
+| `p` / `w` | Personal / Work |
+| `d` | Today's journal (Personal) |
+| `t` / `a` / `m` | Today / Attendance / Meetings (Work) |
+| `j` / `k` / `g` / `Shift+G` | Move, first, last |
+| `e` / `Enter` | Edit the selected entry in place |
 | `n` | New note |
-| `e` / `Enter` | Edit the note in place (text formats) |
-| `o` | Open the file in its desktop application |
-| `x` | Open the file in `$EDITOR` inside Terminal |
+| `i` / `o` | Clock in / clock out (Work timesheet) |
+| `[` / `]` | Previous / next month, week or meeting |
+| `l` | Open the note's first link in Browser |
+| `Shift+P` | Set the Personal password |
+| `o` / `x` | Open the file in its app / in `$EDITOR` |
 | `Ctrl+S` | Save while editing |
 | `Esc` | Leave the editor (unsaved changes are discarded) |
-| `j` / `k` | Move through the list |
 
 ### System
 

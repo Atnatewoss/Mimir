@@ -16,7 +16,11 @@ test.skipIf(!hasShell)(
     const config = {
       ...DEFAULT_CONFIG,
       ui: { ...DEFAULT_CONFIG.ui, hintsDismissed: true },
-      notes: { directory: notes },
+      notes: {
+        directory: notes,
+        personal: { directory: join(notes, "personal") },
+        work: { ...DEFAULT_CONFIG.notes.work, directory: join(notes, "work") },
+      },
     };
     const workspace = new TerminalWorkspace(config, process.cwd());
     const setup = await testRender(<App config={config} workspace={workspace} onQuit={() => {}} />, {
@@ -78,15 +82,15 @@ test.skipIf(!hasShell)(
       frame = await waitFor((f) => f.includes("Go to Notes"));
       await renderOnce();
       await mockInput.pressEnter();
-      frame = await waitFor((f) => f.includes("No notes yet"));
-      expect(frame).toContain("No notes yet");
+      frame = await waitFor((f) => f.includes("NOTES") && f.includes("Journal"));
+      expect(frame).toContain("personal");
 
       await mockInput.pressKey("n");
       await renderOnce();
       await mockInput.typeText("From Test");
       await mockInput.pressEnter();
       await waitFor((f) => f.includes("Created"));
-      expect(readdirSync(notes).some((name) => name.endsWith(".md"))).toBe(true);
+      expect(readdirSync(join(notes, "personal")).some((name) => name.endsWith(".md"))).toBe(true);
     } finally {
       workspace.dispose();
       await setup.dispose();

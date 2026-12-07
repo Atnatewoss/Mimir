@@ -6,26 +6,68 @@ import {
   type TextareaRenderable,
 } from "@opentui/core";
 import { useRenderer } from "@opentui/react";
-import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, isAbsolute, resolve } from "node:path";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
 import { editorThemeArgs } from "../../services/editor/theme";
 import { openExternal } from "../../services/integrations/exec";
 import { resolveEditor } from "../../services/integrations/editor";
+import { encryptDirectory, hasPassword, setPassword, unlock } from "../../services/notes/crypto";
 import {
   createNote,
+  formatForPath,
   formatNoteDate,
   formatNoteTime,
   isEditableNote,
   listNotes,
   noteFormatLabel,
-  notePreview,
   notesDirectory,
-  readNote,
-  saveNote,
   type NoteEntry,
 } from "../../services/notes/notes";
+import {
+  attendancePath,
+  ensureFile,
+  journalPath,
+  journalTemplate,
+  meetingNotePath,
+  meetingTemplate,
+  readText,
+  spaceDirectory,
+  spaceLabel,
+  weekNotePath,
+  weekTemplate,
+  writeText,
+  type NoteSpaceId,
+} from "../../services/notes/spaces";
+import {
+  attendanceRows,
+  attendanceTotals,
+  buildAttendance,
+  clockTime,
+  formatHours,
+  longDate,
+  meetingTime,
+  meetingsOn,
+  monthTitle,
+  parseAttendance,
+  quarterLabel,
+  quarterWeeks,
+  setAttendanceDay,
+  shortDate,
+  startOfMonth,
+  shiftMonth,
+  weekDays,
+  weekLabel,
+  weekRangeLabel,
+  weekStart,
+  addDays,
+  type AttendanceEntry,
+} from "../../services/notes/work";
+import { AttendancePanel, MeetingsPanel, QuarterPanel, TodayPanel, WeekPanel } from "./WorkPanels";
 
 /** One syntax style per renderer; Markdown needs it for inline code and fences. */
 const syntaxStyles = new WeakMap<object, SyntaxStyle>();
@@ -58,172 +100,408 @@ function sizeLabel(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** A local image reference, or an https link the terminal can fetch. */
+function firstImageSource(text: string, notePath: string): string | null {
+  const match = /!\[[^\]]*\]\(\s*([^)\s]+)[^)]*\)/.exec(text);
+  const target = match?.[1];
+  if (!target) return null;
+  if (/^https?:\/\//.test(target)) return target;
+  if (target.startsWith("file://")) return target.slice("file://".length);
+  const clean = target.split(/[?#]/)[0] ?? target;
+  return isAbsolute(clean) ? clean : resolve(dirname(notePath), clean);
+}
+
+function firstLink(text: string): string | null {
+  const markdown = /\[[^\]]*\]\(\s*(https?:\/\/[^)\s]+)[^)]*\)/.exec(text);
+  if (markdown?.[1]) return markdown[1];
+  const bare = /(^|\s)(https?:\/\/[^\s)]+)/.exec(text);
+  return bare?.[2] ?? null;
+}
+
+type SpaceSelection =
+  | { kind: "journal" }
+  | { kind: "today" }
+  | { kind: "week"; offset: number }
+  | { kind: "quarter" }
+  | { kind: "attendance" }
+  | { kind: "meetings" }
+  | { kind: "note"; path: string; title: string };
+
+interface RailItem {
+  /** Stable id for the scroll box and the highlight. */
+  id: string;
+  label: string;
+  meta: string;
+  selection: SpaceSelection;
+}
+
+interface RailGroup {
+  title: string | null;
+  items: RailItem[];
+}
+
+interface EditingState {
+  path: string;
+  title: string;
+  text: string;
+}
+
 /**
- * Native module: notes are ordinary files on disk.
+ * Notes as two notebooks.
  *
- * Markdown and plain text open in an in-place editor; PDFs, Word documents,
- * drawings and images are listed with their dates and handed to the desktop
- * application that owns the format, so the file is never mangled by a text
- * editor. The `$EDITOR` handoff stays available for a full Neovim session.
+ * Personal is private: it can carry a password, and then its text files are
+ * encrypted at rest. Work is a plain folder, because a timesheet is not a
+ * secret and the files should read well from another editor. Both are ordinary
+ * Markdown on disk, under a directory the config chooses.
+ *
+ * The rail is the navigation: Personal offers the daily journal and its notes,
+ * Work offers the day, the week, the quarter, attendance and the meeting
+ * schedule, then its notes. Everything else (editing, preview, $EDITOR) works
+ * the same in both spaces.
  */
-export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenTerminal }: ModuleProps) {
-  const directory = useMemo(() => notesDirectory(config.notes.directory), [config.notes.directory]);
+export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenBrowser }: ModuleProps) {
+  const base = useMemo(() => notesDirectory(config.notes.directory), [config.notes.directory]);
+  const personalDir = useMemo(() => spaceDirectory(config, "personal", base, homedir()), [base, config]);
+  const workDir = useMemo(() => spaceDirectory(config, "work", base, homedir()), [base, config]);
+  const monthlyHours = config.notes.work.monthlyHours;
+  const meetings = config.notes.work.meetings;
+
   const { width, height } = useModuleSize(active);
-  const [notes, setNotes] = useState<NoteEntry[]>([]);
-  const [selected, setSelected] = useState(0);
-  const [preview, setPreview] = useState("");
-  const [creating, setCreating] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [editing, setEditing] = useState<NoteEntry | null>(null);
-  const [dirty, setDirty] = useState(false);
-  const inputRef = useRef<InputRenderable | null>(null);
-  const editorRef = useRef<TextareaRenderable | null>(null);
-  const previewRef = useRef<ScrollBoxRenderable | null>(null);
-  const listRef = useRef<ScrollBoxRenderable | null>(null);
   const renderer = useRenderer();
   const syntaxStyle = useMemo(() => syntaxStyleFor(renderer), [renderer]);
 
-  const wide = width >= 96;
-  const listWidth = wide ? Math.max(26, Math.min(38, Math.floor(width * 0.26))) : 22;
+  const [space, setSpace] = useState<NoteSpaceId>("personal");
+  const [today, setToday] = useState(() => new Date());
+  const [selected, setSelected] = useState(0);
+  const [notes, setNotes] = useState<NoteEntry[]>([]);
+  const [tick, setTick] = useState(0);
+  const [editing, setEditing] = useState<EditingState | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [draft, setDraft] = useState("");
+  // Personal is the only space that can be locked; the key lives in memory for
+  // this session and is never written anywhere.
+  const [personalKey, setPersonalKey] = useState<Buffer | null>(null);
+  const [promptMode, setPromptMode] = useState<"unlock" | "set" | null>(null);
+  const [passwordDraft, setPasswordDraft] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [monthAnchor, setMonthAnchor] = useState(() => startOfMonth(new Date()));
+  const [quarterCursor, setQuarterCursor] = useState(0);
+  const [meetingCursor, setMeetingCursor] = useState(0);
+  const [weekOffset, setWeekOffset] = useState(0);
 
-  const refresh = useCallback(
-    (keepPath?: string) => {
-      const next = listNotes(directory);
-      setNotes(next);
-      setSelected((current) => {
-        if (keepPath) {
-          const found = next.findIndex((note) => note.path === keepPath);
-          if (found >= 0) return found;
-        }
-        return Math.min(current, Math.max(0, next.length - 1));
-      });
-    },
-    [directory],
-  );
+  const inputRef = useRef<InputRenderable | null>(null);
+  const editorRef = useRef<TextareaRenderable | null>(null);
+  const listRef = useRef<ScrollBoxRenderable | null>(null);
+  const previewRef = useRef<ScrollBoxRenderable | null>(null);
 
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+  const wide = width >= 104;
+  const railWidth = wide ? Math.max(30, Math.min(40, Math.floor(width * 0.3))) : 24;
+  const locked = useMemo(() => hasPassword(personalDir), [personalDir, tick]);
+  const spaceLocked = space === "personal" && locked && !personalKey;
+
+  const refresh = useCallback(() => setTick((value) => value + 1), []);
 
   useEffect(() => {
     if (!active) return;
-    refresh();
-  }, [active, refresh]);
-
-  const current = notes[Math.min(selected, Math.max(0, notes.length - 1))];
-
-  useEffect(() => {
-    if (!current) {
-      setPreview("");
-      return;
-    }
-    if (isEditableNote(current.format)) {
-      setPreview(notePreview(current.path));
-      previewRef.current?.scrollTo(0);
-    } else {
-      setPreview("");
-    }
-  }, [current]);
+    setToday(new Date());
+    setNotes(listNotes(space === "personal" ? personalDir : workDir));
+  }, [active, space, personalDir, workDir]);
 
   useEffect(() => {
-    if (creating && active) inputRef.current?.focus();
+    setNotes(listNotes(space === "personal" ? personalDir : workDir));
+  }, [space, personalDir, workDir, tick]);
+
+  useEffect(() => {
+    setEditing(null);
+    setCreating(false);
+    setDraft("");
+    setSelected(0);
+    setWeekOffset(0);
+  }, [space]);
+
+  useEffect(() => {
+    if (creating) inputRef.current?.focus();
     else inputRef.current?.blur();
-  }, [creating, active]);
+  }, [creating]);
+
+  const directory = space === "personal" ? personalDir : workDir;
+  /** Personal is encrypted whenever it is unlocked with a key. */
+  const keyFor = useCallback(
+    (path: string) => (path.startsWith(personalDir) ? personalKey : null),
+    [personalDir, personalKey],
+  );
+
+  const weekDate = useMemo(() => addDays(weekStart(today), weekOffset * 7), [today, weekOffset]);
+
+  const attendanceText = useMemo(
+    () => (space === "work" ? readText(attendancePath(workDir, monthAnchor), null) ?? "" : ""),
+    [space, workDir, monthAnchor, tick],
+  );
+  const attendanceEntries = useMemo<AttendanceEntry[]>(
+    () => (attendanceText ? parseAttendance(attendanceText) : []),
+    [attendanceText],
+  );
+  const totals = useMemo(() => attendanceTotals(attendanceEntries, monthlyHours), [attendanceEntries, monthlyHours]);
+  const todayRow = useMemo(
+    () => attendanceRows(attendanceEntries).find((row) => row.label === longDate(today)),
+    [attendanceEntries, today],
+  );
+
+  const rail = useMemo<RailGroup[]>(() => {
+    const noteItems: RailItem[] = notes.map((note) => ({
+      id: `note-${note.path}`,
+      label: note.name,
+      meta: noteFormatLabel(note.format),
+      selection: { kind: "note", path: note.path, title: note.name },
+    }));
+    if (space === "personal") {
+      return [
+        {
+          title: null,
+          items: [
+            {
+              id: "journal",
+              label: "Journal",
+              meta: shortDate(today),
+              selection: { kind: "journal" },
+            },
+          ],
+        },
+        { title: `notes · ${notes.length}`, items: noteItems },
+      ];
+    }
+    return [
+      {
+        title: null,
+        items: [
+          { id: "today", label: "Today", meta: shortDate(today), selection: { kind: "today" } },
+          {
+            id: "week",
+            label: weekLabel(weekDate),
+            meta: weekOffset === 0 ? "this week" : weekRangeLabel(weekDate),
+            selection: { kind: "week", offset: weekOffset },
+          },
+          { id: "quarter", label: quarterLabel(today), meta: "weeks", selection: { kind: "quarter" } },
+          {
+            id: "attendance",
+            label: "Attendance",
+            meta: `${formatHours(totals.worked)} / ${monthlyHours}h`,
+            selection: { kind: "attendance" },
+          },
+          { id: "meetings", label: "Meetings", meta: `${meetings.length} recurring`, selection: { kind: "meetings" } },
+        ],
+      },
+      { title: `notes · ${notes.length}`, items: noteItems },
+    ];
+  }, [notes, space, today, weekDate, weekOffset, totals.worked, monthlyHours, meetings.length]);
+
+  const flat = useMemo(() => rail.flatMap((group) => group.items), [rail]);
+  const index = Math.min(selected, Math.max(0, flat.length - 1));
+  const current = flat[index];
 
   useEffect(() => {
-    if (!active) return;
-    if (!current) return;
-    listRef.current?.scrollChildIntoView(`note-${selected}`, { align: "nearest" });
-  }, [active, selected, current]);
+    if (!active || !current) return;
+    listRef.current?.scrollChildIntoView(current.id, { align: "nearest" });
+  }, [active, current]);
 
-  const openExternalNote = useCallback(
-    (note: NoteEntry | undefined) => {
-      if (!note) return;
-      if (openExternal(note.path)) onNotice(`Opened ${note.fileName} in its app`);
-      else onNotice(`No application is available for ${note.fileName}`);
+  const selection = current?.selection ?? null;
+
+  const attendanceFor = useCallback(
+    (date: Date): AttendanceEntry[] => {
+      const text = readText(attendancePath(workDir, date), null);
+      return text ? parseAttendance(text) : [];
     },
-    [onNotice],
+    [workDir],
   );
 
-  const openInEditor = useCallback(
-    (note: NoteEntry | undefined) => {
-      if (!note) return;
-      const editor = resolveEditor(config.editor.command);
-      if (!editor) {
-        onNotice("No editor found - set $EDITOR or editor.command");
+  const weekRows = useMemo(() => {
+    if (selection?.kind !== "week") return [];
+    return weekDays(weekDate).map((day) => {
+      const entry = attendanceFor(day).find((item) => item.label === longDate(day));
+      return {
+        day: shortDate(day),
+        spent: entry ? attendanceRows([entry])[0]!.spent : 0,
+        meetings: meetingsOn(meetings, day).map((meeting) => `${meetingTime(meeting)} ${meeting.title}`),
+      };
+    });
+  }, [selection, weekDate, attendanceFor, meetings]);
+
+  const quarterWeekRows = useMemo(() => {
+    if (selection?.kind !== "quarter") return [];
+    return quarterWeeks(today).map((week) => {
+      const spent = weekDays(week.start).reduce((total, day) => {
+        const entry = attendanceFor(day).find((item) => item.label === longDate(day));
+        return total + (entry ? attendanceRows([entry])[0]!.spent : 0);
+      }, 0);
+      return {
+        key: week.key,
+        range: weekRangeLabel(week.start),
+        spent,
+        noteExists: existsSync(weekNotePath(workDir, week.start)),
+      };
+    });
+  }, [selection, today, attendanceFor, workDir]);
+
+  const weekOccurrences = useMemo(() => {
+    const days = weekDays(today);
+    return days.flatMap((day) =>
+      meetingsOn(meetings, day).map((meeting) => ({
+        day: shortDate(day),
+        time: meetingTime(meeting),
+        title: meeting.title,
+        noteExists: existsSync(meetingNotePath(workDir, meeting.title, day)),
+        path: meetingNotePath(workDir, meeting.title, day),
+        date: day,
+        meeting,
+      })),
+    );
+  }, [today, meetings, workDir]);
+
+  const weekNotePathForSelection = selection?.kind === "week" ? weekNotePath(workDir, weekDate) : null;
+  const weekNoteExists = weekNotePathForSelection ? existsSync(weekNotePathForSelection) : false;
+
+  const notePath =
+    selection?.kind === "note"
+      ? selection.path
+      : selection?.kind === "journal"
+        ? journalPath(personalDir, today)
+        : weekNotePathForSelection;
+
+  const noteText = useMemo(() => {
+    if (!notePath) return "";
+    if (editing?.path === notePath) return editing.text;
+    return readText(notePath, keyFor(notePath)) ?? "";
+  }, [notePath, keyFor, tick, editing]);
+
+  const imageSource = useMemo(
+    () => (notePath ? firstImageSource(noteText, notePath) : null),
+    [noteText, notePath],
+  );
+  const linkTarget = useMemo(() => firstLink(noteText), [noteText]);
+
+  // --- prompts -------------------------------------------------------------
+
+  const finishPassword = useCallback(
+    (value: string) => {
+      if (promptMode === "unlock") {
+        const key = unlock(personalDir, value);
+        if (!key) {
+          setPasswordError("That password does not open this space");
+          setPasswordDraft("");
+          return;
+        }
+        setPersonalKey(key);
+        setPromptMode(null);
+        setPasswordError(null);
+        setPasswordDraft("");
+        onNotice("Personal unlocked");
         return;
       }
-      workspace.openCommand(editor.command, [...editor.args, ...editorThemeArgs(editor.command), note.path], {
-        cwd: directory,
-        title: note.name,
-      });
-      onOpenTerminal();
-      onNotice(`Opened ${note.fileName} in ${editor.command}`);
+      if (promptMode === "set") {
+        const result = setPassword(personalDir, value);
+        if (!result.ok || !result.key) {
+          setPasswordError(result.error ?? "Could not set the password");
+          return;
+        }
+        const migrated = encryptDirectory(personalDir, result.key);
+        setPersonalKey(result.key);
+        setPromptMode(null);
+        setPasswordError(null);
+        setPasswordDraft("");
+        refresh();
+        onNotice(
+          migrated.encrypted > 0
+            ? `Password set · ${migrated.encrypted} notes encrypted`
+            : "Password set · personal is encrypted",
+        );
+      }
     },
-    [config.editor.command, directory, onNotice, onOpenTerminal, workspace],
+    [promptMode, personalDir, onNotice, refresh],
   );
 
-  const startEditing = useCallback(
-    (note: NoteEntry | undefined) => {
-      if (!note) return;
-      if (!isEditableNote(note.format)) {
-        openExternalNote(note);
+  const clockNow = useCallback(
+    (which: "in" | "out") => {
+      const path = attendancePath(workDir, today);
+      const existing = readText(path, null) ?? "";
+      const entries = parseAttendance(existing);
+      const next = setAttendanceDay(entries, today, which === "in" ? { clockIn: clockTime(new Date()) } : { clockOut: clockTime(new Date()) });
+      if (!writeText(path, buildAttendance(today, next), null)) {
+        onNotice("Could not write the attendance file");
         return;
       }
-      setEditing(note);
+      refresh();
+      onNotice(which === "in" ? `Clocked in at ${clockTime(new Date())}` : `Clocked out at ${clockTime(new Date())}`);
+    },
+    [workDir, today, onNotice, refresh],
+  );
+
+  // --- editing -------------------------------------------------------------
+
+  const openEditable = useCallback(
+    (path: string, template: string, title: string) => {
+      const ensured = ensureFile(path, template, keyFor(path));
+      setEditing({ path, title, text: ensured.text });
       setDirty(false);
+      if (ensured.created) {
+        refresh();
+        onNotice(`Created ${title}`);
+      }
     },
-    [openExternalNote],
+    [keyFor, refresh, onNotice],
   );
 
   const saveEditing = useCallback(() => {
     if (!editing) return;
     const text = editorRef.current?.plainText ?? "";
-    if (!saveNote(editing.path, text)) {
-      onNotice(`Could not save ${editing.fileName}`);
+    if (!writeText(editing.path, text, keyFor(editing.path))) {
+      onNotice(`Could not save ${editing.title}`);
       return;
     }
     setDirty(false);
     setEditing(null);
-    refresh(editing.path);
-    onNotice(`Saved ${editing.fileName}`);
-  }, [editing, onNotice, refresh]);
+    refresh();
+    onNotice(`Saved ${editing.title}`);
+  }, [editing, keyFor, refresh, onNotice]);
 
-  const cancelEditing = useCallback(() => {
-    setEditing(null);
-    setDirty(false);
-  }, []);
-
-  const submitDraft = useCallback(
-    (submitted?: string) => {
-      const title = (submitted ?? draft).trim();
-      if (title.length === 0) return;
-      const created = createNote(directory, title);
-      setDraft("");
-      setCreating(false);
-      if (!created) {
-        onNotice("Could not create the note");
-        return;
-      }
-      refresh(created.path);
-      setEditing(created);
-      setDirty(false);
-      onNotice(`Created ${created.fileName}`);
-    },
-    [directory, draft, onNotice, refresh],
-  );
+  // --- keys ----------------------------------------------------------------
 
   useModuleKeyboard(active, (key) => {
     if (!active || key.eventType === "release") return;
     const name = key.name.toLowerCase();
 
+    // The password prompt is drawn by this view rather than a text input: a
+    // focused input would swallow the keys that have to keep working here
+    // (Escape, w for Work), and a passphrase is short enough to type by hand.
+    if (promptMode) {
+      key.stopPropagation();
+      if (name === "escape") {
+        setPromptMode(null);
+        setPasswordDraft("");
+        setPasswordError(null);
+        return;
+      }
+      if (name === "return" || name === "enter") {
+        finishPassword(passwordDraft);
+        return;
+      }
+      if (name === "backspace" || name === "delete") {
+        setPasswordDraft((value) => value.slice(0, -1));
+        return;
+      }
+      const typed = key.sequence ?? "";
+      if (!key.ctrl && !key.meta && !key.option && typed.length === 1 && typed >= " " && typed !== "\u007f") {
+        setPasswordDraft((value) => value + typed);
+      }
+      return;
+    }
+
     if (editing) {
       if (name === "escape") {
         key.stopPropagation();
-        if (dirty) {
-          onNotice("Unsaved changes discarded");
-        }
-        cancelEditing();
+        if (dirty) onNotice("Unsaved changes discarded");
+        setEditing(null);
+        setDirty(false);
         return;
       }
       if ((key.ctrl || key.meta) && name === "s") {
@@ -242,29 +520,107 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenT
       return;
     }
 
-    if (name === "?") {
+    // A locked space owns nothing but navigation: nothing may be created or
+    // opened before the key is available, or a plain file would land in an
+    // encrypted folder.
+    if (spaceLocked) {
+      if (name === "p") {
+        key.stopPropagation();
+        setSpace("personal");
+        return;
+      }
+      if (name === "w") {
+        key.stopPropagation();
+        setSpace("work");
+        return;
+      }
+      if (name === "return" || (key.shift && name === "p")) {
+        key.stopPropagation();
+        setPromptMode("unlock");
+        return;
+      }
+      if (name === "?") {
+        key.stopPropagation();
+        onHelp();
+        return;
+      }
+      if (name === "r") {
+        key.stopPropagation();
+        setToday(new Date());
+        refresh();
+        return;
+      }
+      return;
+    }
+
+    if (name === "p") {
+      key.stopPropagation();
+      setSpace("personal");
+      return;
+    }
+    if (name === "w") {
+      key.stopPropagation();
+      setSpace("work");
+      return;
+    }
+    if (key.shift && name === "p") {
+      key.stopPropagation();
+      if (space !== "personal") {
+        onNotice("Only Personal can have a password");
+      } else if (locked) {
+        onNotice("Personal already has a password");
+      } else {
+        setPromptMode("set");
+        setPasswordDraft("");
+        setPasswordError(null);
+      }
+      return;
+    }
+    if (name === "?" || (key.shift && name === "/")) {
       key.stopPropagation();
       onHelp();
       return;
     }
-    if (name === "n") {
+    if (name === "r") {
       key.stopPropagation();
-      setCreating(true);
+      setToday(new Date());
+      refresh();
       return;
     }
+    if (name === "d" && space === "personal") {
+      key.stopPropagation();
+      openEditable(journalPath(personalDir, today), journalTemplate(today), `Journal, ${longDate(today)}`);
+      return;
+    }
+    if (name === "a" && space === "work") {
+      key.stopPropagation();
+      setSelected(Math.max(0, flat.findIndex((item) => item.selection.kind === "attendance")));
+      return;
+    }
+    if (name === "m" && space === "work") {
+      key.stopPropagation();
+      setSelected(Math.max(0, flat.findIndex((item) => item.selection.kind === "meetings")));
+      return;
+    }
+    if (name === "t" && space === "work") {
+      key.stopPropagation();
+      setSelected(Math.max(0, flat.findIndex((item) => item.selection.kind === "today")));
+      return;
+    }
+
     if (name === "j" || name === "down") {
       key.stopPropagation();
-      setSelected((index) => Math.min(notes.length - 1, index + 1));
+      setSelected(Math.min(flat.length - 1, index + 1));
       return;
     }
     if (name === "k" || name === "up") {
       key.stopPropagation();
-      setSelected((index) => Math.max(0, index - 1));
+      setSelected(Math.max(0, index - 1));
       return;
     }
     if (name === "g" && key.shift) {
       key.stopPropagation();
-      setSelected(Math.max(0, notes.length - 1));
+      setSelected(Math.max(0, flat.length - 1));
       return;
     }
     if (name === "g") {
@@ -272,62 +628,244 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenT
       setSelected(0);
       return;
     }
+
+    if (name === "[" || name === "]") {
+      const delta = name === "]" ? 1 : -1;
+      if (selection?.kind === "attendance") {
+        key.stopPropagation();
+        setMonthAnchor((anchor) => shiftMonth(anchor, delta));
+        return;
+      }
+      if (selection?.kind === "week") {
+        key.stopPropagation();
+        setWeekOffset((offset) => offset + delta);
+        return;
+      }
+      if (selection?.kind === "quarter") {
+        key.stopPropagation();
+        setQuarterCursor((cursor) => Math.max(0, Math.min(quarterWeekRows.length - 1, cursor + delta)));
+        return;
+      }
+      if (selection?.kind === "meetings") {
+        key.stopPropagation();
+        setMeetingCursor((cursor) => Math.max(0, Math.min(meetings.length - 1, cursor + delta)));
+        return;
+      }
+    }
+
+    const onTimesheet = space === "work" && (selection?.kind === "attendance" || selection?.kind === "today");
+    if (name === "i" && onTimesheet) {
+      key.stopPropagation();
+      clockNow("in");
+      return;
+    }
+    if (name === "o" && onTimesheet) {
+      key.stopPropagation();
+      clockNow("out");
+      return;
+    }
+
+    if (name === "l") {
+      key.stopPropagation();
+      if (linkTarget && onOpenBrowser) {
+        onOpenBrowser(linkTarget);
+        onNotice(`Opened ${linkTarget}`);
+      } else {
+        onNotice("This note has no link to open");
+      }
+      return;
+    }
+
+    if (name === "n") {
+      key.stopPropagation();
+      setCreating(true);
+      return;
+    }
+
     if (name === "return" || name === "e") {
       key.stopPropagation();
-      startEditing(current);
+      if (!selection) return;
+      if (selection.kind === "journal") {
+        openEditable(journalPath(personalDir, today), journalTemplate(today), `Journal, ${longDate(today)}`);
+        return;
+      }
+      if (selection.kind === "week") {
+        openEditable(weekNotePath(workDir, weekDate), weekTemplate(weekDate), weekLabel(weekDate));
+        return;
+      }
+      if (selection.kind === "attendance") {
+        openEditable(
+          attendancePath(workDir, monthAnchor),
+          buildAttendance(monthAnchor, attendanceEntries),
+          `Attendance, ${monthTitle(monthAnchor)}`,
+        );
+        return;
+      }
+      if (selection.kind === "quarter") {
+        const week = quarterWeeks(today)[quarterCursor];
+        if (!week) return;
+        openEditable(weekNotePath(workDir, week.start), weekTemplate(week.start), week.key);
+        return;
+      }
+      if (selection.kind === "meetings") {
+        const picked = meetings[meetingCursor];
+        if (!picked) return;
+        const day = weekDays(today).find((candidate) => meetingsOn([picked], candidate).length > 0);
+        if (!day) {
+          onNotice(`${picked.title} has no slot this week`);
+          return;
+        }
+        openEditable(
+          meetingNotePath(workDir, picked.title, day),
+          meetingTemplate(picked, day),
+          `${picked.title}, ${shortDate(day)}`,
+        );
+        return;
+      }
+      // A loose note: text opens in place, everything else goes to its app.
+      if (selection.kind === "note") {
+        const entry = notes.find((note) => note.path === selection.path);
+        if (!entry) return;
+        if (!isEditableNote(entry.format)) {
+          if (readText(entry.path, keyFor(entry.path)) === null) {
+            onNotice("Encrypted notes open inside Mimir only");
+          } else if (openExternal(entry.path)) onNotice(`Opened ${entry.fileName} in its app`);
+          else onNotice(`No application is available for ${entry.fileName}`);
+          return;
+        }
+        openEditable(entry.path, "", entry.name);
+      }
       return;
     }
-    if (name === "o") {
+
+    if (name === "o" && selection?.kind === "note") {
       key.stopPropagation();
-      openExternalNote(current);
+      const entry = notes.find((note) => note.path === selection.path);
+      if (!entry) return;
+      if (keyFor(entry.path)) {
+        onNotice("Encrypted notes stay inside Mimir");
+        return;
+      }
+      if (openExternal(entry.path)) onNotice(`Opened ${entry.fileName} in its app`);
+      else onNotice(`No application is available for ${entry.fileName}`);
       return;
     }
-    if (name === "x") {
+
+    if (name === "x" && selection?.kind === "note" && !personalKey) {
       key.stopPropagation();
-      openInEditor(current);
-      return;
-    }
-    if (name === "r") {
-      key.stopPropagation();
-      refresh(current?.path);
-      return;
-    }
-    if (key.shift && (name === "j" || name === "k")) {
-      key.stopPropagation();
-      previewRef.current?.scrollBy(name === "j" ? 3 : -3);
+      const entry = notes.find((note) => note.path === selection.path);
+      if (!entry) return;
+      const editor = resolveEditor(config.editor.command);
+      if (!editor) {
+        onNotice("No editor found - set $EDITOR or editor.command");
+        return;
+      }
+      workspace.openCommand(editor.command, [...editor.args, ...editorThemeArgs(editor.command), entry.path], {
+        cwd: directory,
+        title: entry.name,
+      });
+      onNotice(`Opened ${entry.fileName} in ${editor.command}`);
     }
   });
 
-  const meta = current
-    ? [
-        noteFormatLabel(current.format),
-        formatNoteDate(current.modifiedAt),
-        formatNoteTime(current.modifiedAt),
-        sizeLabel(current.size),
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
+  const submitDraft = useCallback(
+    (submitted?: string) => {
+      const title = (submitted ?? draft).trim();
+      if (title.length === 0) return;
+      const created = createNote(directory, title);
+      setDraft("");
+      setCreating(false);
+      if (!created) {
+        onNotice("Could not create the note");
+        return;
+      }
+      if (personalKey) {
+        const plain = readText(created.path, null) ?? "";
+        writeText(created.path, plain, personalKey);
+      }
+      refresh();
+      setEditing({ path: created.path, title: created.name, text: readText(created.path, keyFor(created.path)) ?? "" });
+      setDirty(false);
+      onNotice(`Created ${created.fileName}`);
+    },
+    [draft, directory, onNotice, personalKey, keyFor, refresh],
+  );
 
-  const editorHeight = Math.max(6, height - 11);
+  // --- rendering -----------------------------------------------------------
+
+  const meta = useMemo(() => {
+    if (selection?.kind === "note") {
+      const entry = notes.find((note) => note.path === selection.path);
+      if (!entry) return "";
+      return [noteFormatLabel(entry.format), formatNoteDate(entry.modifiedAt), formatNoteTime(entry.modifiedAt), sizeLabel(entry.size)]
+        .filter(Boolean)
+        .join(" · ");
+    }
+    return "";
+  }, [selection, notes]);
+
+  const entryKind: SpaceSelection["kind"] | "" = selection?.kind ?? "";
+  const selectedNote = selection?.kind === "note" ? notes.find((note) => note.path === selection.path) : undefined;
+  const binaryNote = selectedNote && !isEditableNote(selectedNote.format) ? selectedNote : undefined;
+
+  const openBinary = useCallback(
+    (note: NoteEntry) => {
+      if (personalKey) {
+        onNotice("Encrypted notes stay inside Mimir");
+        return;
+      }
+      if (openExternal(note.path)) onNotice(`Opened ${note.fileName} in its app`);
+      else onNotice(`No application is available for ${note.fileName}`);
+    },
+    [personalKey, onNotice],
+  );
+
+  const openBinaryInEditor = useCallback(
+    (note: NoteEntry) => {
+      const editor = resolveEditor(config.editor.command);
+      if (!editor) {
+        onNotice("No editor found - set $EDITOR or editor.command");
+        return;
+      }
+      workspace.openCommand(editor.command, [...editor.args, ...editorThemeArgs(editor.command), note.path], {
+        cwd: directory,
+        title: note.name,
+      });
+      onNotice(`Opened ${note.fileName} in ${editor.command}`);
+    },
+    [config.editor.command, directory, onNotice, workspace],
+  );
+
+  const editorHeight = Math.max(6, height - 12);
+  const headerRight = `${space === "personal" ? (locked ? "encrypted" : "no password") : `${monthlyHours}h target`} · ${spaceLabel(space)}`;
+  const hints = editing
+    ? "Ctrl+S save · Esc close"
+    : space === "personal"
+      ? "p/w space · d journal · n new · e edit · l link · Shift+P password"
+      : "p/w space · t today · a attendance · m meetings · i/o clock · n new";
 
   return (
     <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
       <box flexDirection="row" height={1} flexShrink={0}>
-        <text fg={theme.fgStrong}>Notes</text>
+        <text fg={theme.fgStrong}>NOTES</text>
         <box width={2} />
-        <text fg={theme.dim}>{clip(directory, Math.max(18, width - 46))}</text>
+        <box backgroundColor={space === "personal" ? theme.surface : undefined} paddingLeft={1} paddingRight={1}>
+          <text fg={space === "personal" ? theme.accent : theme.muted} onMouseDown={() => setSpace("personal")}>
+            personal
+          </text>
+        </box>
+        <box backgroundColor={space === "work" ? theme.surface : undefined} paddingLeft={1} paddingRight={1}>
+          <text fg={space === "work" ? theme.accent : theme.muted} onMouseDown={() => setSpace("work")}>
+            work
+          </text>
+        </box>
         <box flexGrow={1} />
-        <text fg={theme.dim}>{notes.length} items</text>
+        <text fg={theme.dim}>{headerRight}</text>
       </box>
       <box flexDirection="row" height={1} flexShrink={0}>
-        <text fg={theme.dim}>
-          {editing
-            ? `editing ${editing.fileName}${dirty ? " · unsaved" : " · saved"}`
-            : "e edit · o open in its app · x $EDITOR · n new"}
-        </text>
+        <text fg={theme.dim}>{hints}</text>
         <box flexGrow={1} />
-        <text fg={theme.dim}>{editing ? "Ctrl+S save · Esc close" : "? keys"}</text>
+        <text fg={theme.dim}>{clip(directory, Math.max(16, Math.floor(width * 0.4)))}</text>
       </box>
 
       {creating ? (
@@ -345,86 +883,165 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenT
             cursorColor={theme.accent}
           />
         </box>
+      ) : promptMode ? (
+        <box flexDirection="row" height={1} flexShrink={0}>
+          <text fg={theme.accent}>{promptMode === "unlock" ? "Password " : "New password "}</text>
+          <text fg={theme.fgStrong}>{"●".repeat(passwordDraft.length)}</text>
+          <text fg={theme.accent}>▏</text>
+          <text fg={passwordError ? theme.danger : theme.dim}>
+            {passwordError ? `  ${passwordError}` : "  Enter to confirm · Esc cancels"}
+          </text>
+        </box>
       ) : (
         <box height={1} flexShrink={0} />
       )}
 
       <box flexDirection="row" flexGrow={1} minHeight={1}>
-        <box flexDirection="column" width={listWidth} flexShrink={0} paddingRight={2}>
-          {notes.length === 0 ? (
-            <text fg={theme.muted}>No notes yet. Press n to write one.</text>
-          ) : (
-            <scrollbox ref={listRef} flexGrow={1} scrollY>
-              {notes.map((note, index) => {
-                const isSelected = index === selected;
-                return (
-                  <box
-                    key={note.path}
-                    id={`note-${index}`}
-                    flexDirection="column"
-                    backgroundColor={isSelected ? theme.surface : undefined}
-                    paddingLeft={1}
-                    onMouseDown={() => {
-                      setSelected(index);
-                      if (editing) cancelEditing();
-                    }}
-                  >
-                    <text fg={isSelected ? theme.fgStrong : theme.fg}>
-                      {isSelected ? "▌ " : "  "}
-                      {clip(note.name, listWidth - 3)}
-                    </text>
-                    <text fg={theme.dim}>
-                      {"   "}
-                      {formatNoteDate(note.modifiedAt)}
-                      {note.format === "document" || note.format === "drawing" || note.format === "image"
-                        ? ` · ${noteFormatLabel(note.format)}`
-                        : ""}
-                    </text>
-                  </box>
-                );
-              })}
-            </scrollbox>
-          )}
+        <box flexDirection="column" width={railWidth} flexShrink={0} paddingRight={2}>
+          <scrollbox ref={listRef} flexGrow={1} scrollY>
+            {rail.map((group) => (
+              <box key={group.title ?? "pinned"} flexDirection="column">
+                {group.title ? <text fg={theme.dim}>{`  ${group.title.toUpperCase()}`}</text> : null}
+                {group.items.map((item) => {
+                  const isSelected = item.id === current?.id;
+                  return (
+                    <box
+                      key={item.id}
+                      id={item.id}
+                      flexDirection="row"
+                      height={1}
+                      backgroundColor={isSelected ? theme.surface : undefined}
+                      onMouseDown={() => {
+                        setSelected(flat.findIndex((candidate) => candidate.id === item.id));
+                        setEditing(null);
+                      }}
+                    >
+                      <text fg={isSelected ? theme.fgStrong : theme.fg}>
+                        {`${isSelected ? "▌ " : "  "}${clip(item.label, railWidth - 3)}`}
+                      </text>
+                      <box flexGrow={1} />
+                      <text fg={theme.dim}>{clip(item.meta, 10)}</text>
+                    </box>
+                  );
+                })}
+              </box>
+            ))}
+            {notes.length === 0 ? <text fg={theme.muted}> </text> : null}
+          </scrollbox>
         </box>
 
         <box flexGrow={1} flexDirection="column" minWidth={1} paddingLeft={2}>
-          {current ? (
+          {spaceLocked ? (
+            <box flexDirection="column" flexGrow={1} border borderStyle="single" borderColor={theme.border} paddingLeft={2} paddingRight={2} paddingTop={1}>
+              <text fg={theme.fgStrong}>Personal is locked</text>
+              <text fg={theme.muted}>Every note in this folder is encrypted on disk.</text>
+              <box height={1} />
+              <text fg={theme.dim}>Press Enter or Shift+P to type the password.</text>
+              <text fg={theme.dim}>The prompt takes the keyboard while it is open; Esc cancels it.</text>
+              <text fg={theme.dim}>w opens Work, which has no password.</text>
+              <box flexGrow={1} />
+              <text fg={theme.dim}>{clip(directory, Math.max(20, width - railWidth - 8))}</text>
+            </box>
+          ) : editing ? (
             <>
-              <text fg={theme.fgStrong}>{clip(current.fileName, Math.max(16, width - listWidth - 8))}</text>
-              <text fg={theme.dim}>{meta}</text>
+              <text fg={theme.fgStrong}>{clip(editing.title, Math.max(16, width - railWidth - 8))}</text>
+              <text fg={theme.dim}>{`${editing.path.endsWith(".md") ? "Markdown" : "Text"}${dirty ? " · unsaved" : " · saved"}`}</text>
+              <textarea
+                key={editing.path}
+                ref={editorRef}
+                flexGrow={1}
+                height={editorHeight}
+                initialValue={editing.text}
+                focused
+                wrapMode="word"
+                backgroundColor={theme.bg}
+                focusedBackgroundColor={theme.bg}
+                textColor={theme.fg}
+                focusedTextColor={theme.fg}
+                cursorColor={theme.accent}
+                onContentChange={() => setDirty(true)}
+              />
+            </>
+          ) : selection?.kind === "today" ? (
+            <TodayPanel
+              dateLabel={longDate(today)}
+              clockIn={todayRow?.clockIn ?? null}
+              clockOut={todayRow?.clockOut ?? null}
+              spent={todayRow?.spent ?? 0}
+              target={`${formatHours(totals.worked)} of ${monthlyHours}h this month · ${formatHours(Math.abs(totals.remaining))} ${totals.remaining >= 0 ? "left" : "over"}`}
+              meetings={meetingsOn(meetings, today)}
+              weekNoteExists={existsSync(weekNotePath(workDir, today))}
+            />
+          ) : selection?.kind === "attendance" ? (
+            <AttendancePanel
+              monthTitle={monthTitle(monthAnchor)}
+              rows={attendanceRows(attendanceEntries)}
+              totals={totals}
+              monthlyHours={monthlyHours}
+              width={width - railWidth}
+            />
+          ) : selection?.kind === "week" ? (
+            <WeekPanel
+              weekLabel={weekLabel(weekDate)}
+              range={weekRangeLabel(weekDate)}
+              rows={weekRows}
+              noteExists={weekNoteExists}
+            />
+          ) : selection?.kind === "quarter" ? (
+            <QuarterPanel label={quarterLabel(today)} weeks={quarterWeekRows} selected={quarterCursor} />
+          ) : selection?.kind === "meetings" ? (
+            <MeetingsPanel meetings={meetings} selected={meetingCursor} occurrences={weekOccurrences} />
+          ) : binaryNote ? (
+            <BinaryNote
+              note={binaryNote}
+              onOpen={() => openBinary(binaryNote)}
+              onEditor={() => openBinaryInEditor(binaryNote)}
+            />
+          ) : notePath ? (
+            <>
+              <box flexDirection="row" height={1} flexShrink={0}>
+                <text fg={theme.fgStrong}>
+                  {clip(selection?.kind === "note" ? selection.title : (selection?.kind === "journal" ? `Journal, ${longDate(today)}` : `${weekLabel(weekDate)} plan`), Math.max(16, width - railWidth - 8))}
+                </text>
+                <box flexGrow={1} />
+                <text fg={theme.dim}>{notePath ? clip(notePath.split("/").slice(-2).join("/"), 28) : ""}</text>
+              </box>
+              <text fg={theme.dim}>{meta || "Markdown"}</text>
               <box height={1} flexShrink={0} />
-              {editing && editing.path === current.path ? (
-                <textarea
-                  key={editing.path}
-                  ref={editorRef}
-                  flexGrow={1}
-                  height={editorHeight}
-                  initialValue={readNote(editing.path) ?? ""}
-                  focused
-                  wrapMode="word"
-                  backgroundColor={theme.bg}
-                  focusedBackgroundColor={theme.bg}
-                  textColor={theme.fg}
-                  focusedTextColor={theme.fg}
-                  cursorColor={theme.accent}
-                  onContentChange={() => setDirty(true)}
-                />
-              ) : isEditableNote(current.format) ? (
+              {noteText ? (
                 <scrollbox ref={previewRef} flexGrow={1} scrollY>
-                  {current.format === "markdown" ? (
-                    <markdown content={preview} syntaxStyle={syntaxStyle} fg={theme.fg} bg={theme.bg} />
+                  {formatForPath(notePath) === "markdown" ? (
+                    <markdown content={noteText} syntaxStyle={syntaxStyle} fg={theme.fg} bg={theme.bg} />
                   ) : (
                     <text fg={theme.fg} wrapMode="word">
-                      {preview}
+                      {noteText}
                     </text>
                   )}
+                  {imageSource ? (
+                    <box flexDirection="column" paddingTop={1} height={Math.max(6, Math.min(16, Math.floor(height * 0.35)))}>
+                      <image key={imageSource} source={imageSource} fit="fit" width="100%" flexGrow={1} minHeight={1} />
+                      <text fg={theme.dim}>{clip(imageSource, Math.max(20, width - railWidth - 6))}</text>
+                    </box>
+                  ) : null}
                 </scrollbox>
               ) : (
-                <BinaryNote note={current} onOpen={() => openExternalNote(current)} onEditor={() => openInEditor(current)} />
+                <box flexDirection="column">
+                  <text fg={theme.muted}>
+                    {entryKind === "journal" || entryKind === "week"
+                      ? "No entry yet. Press Enter to start one."
+                      : "This note is empty."}
+                  </text>
+                </box>
               )}
+              <box height={1} flexShrink={0} />
+              <box flexDirection="row" height={1} flexShrink={0}>
+                <text fg={theme.dim}>Enter edit · l open link · j k move</text>
+                <box flexGrow={1} />
+                {linkTarget ? <text fg={theme.accent}>{clip(linkTarget, 30)}</text> : null}
+              </box>
             </>
           ) : (
-            <text fg={theme.dim}>Notes live in {directory}.</text>
+            <text fg={theme.dim}>Nothing selected.</text>
           )}
         </box>
       </box>
@@ -438,7 +1055,9 @@ function BinaryNote({ note, onOpen, onEditor }: { note: NoteEntry; onOpen: () =>
       <text fg={theme.fgStrong}>
         {noteFormatLabel(note.format)} · {sizeLabel(note.size)}
       </text>
-      <text fg={theme.muted}>{formatNoteDate(note.modifiedAt)} at {formatNoteTime(note.modifiedAt)}</text>
+      <text fg={theme.muted}>
+        {formatNoteDate(note.modifiedAt)} at {formatNoteTime(note.modifiedAt)}
+      </text>
       <box height={1} />
       <text fg={theme.fg}>This format is not text, so Mimir will not edit its bytes.</text>
       <text fg={theme.muted}>

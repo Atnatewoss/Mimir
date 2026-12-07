@@ -55,7 +55,21 @@ deletes a key it does not understand.
     ]
   },
   "editor": { "command": "auto" },
-  "notes": { "directory": "auto" },
+  "notes": {
+    "directory": "auto",
+    "personal": { "directory": "auto" },
+    "work": {
+      "directory": "auto",
+      "monthlyHours": 160,
+      "meetings": [
+        { "title": "Team sync", "days": ["mon", "fri"],
+          "start": "07:00", "end": "08:00" },
+        { "title": "Daily standup",
+          "days": ["mon", "tue", "wed", "thu", "fri"],
+          "start": "13:30", "end": "13:45" }
+      ]
+    }
+  },
   "stickyNote": { "directory": "auto" },
   "timer": { "focusDuration": 25, "breakDuration": 5 },
   "ui": { "targetFps": 30, "theme": "dark", "hintsDismissed": false }
@@ -82,7 +96,11 @@ deletes a key it does not understand.
 | `browser.command` | External opener used by `o`. |
 | `browser.bookmarks` | Order is kept. `group` is free text; entries are grouped in the start screen in order of first appearance. |
 | `editor.command` | `auto` resolves `$VISUAL`, `$EDITOR`, then `nvim`, `vim`, `nano`. |
-| `notes.directory` | `auto` is `$XDG_DATA_HOME/mimir/notes`. A path may start with `~`. |
+| `notes.directory` | `auto` is `$XDG_DATA_HOME/mimir/notes`; the two spaces live below it. A path may start with `~`. |
+| `notes.personal.directory` | Folder for the Personal notebook. `auto` is `<notes.directory>/personal`. Its password option encrypts text at rest. |
+| `notes.work.directory` | Folder for the Work notebook. `auto` is `<notes.directory>/work`. |
+| `notes.work.monthlyHours` | Hours the month is expected to reach (1-400, default 160). The attendance panel subtracts the time worked from it. |
+| `notes.work.meetings` | Recurring meetings: `title`, three-letter `days`, and `start` / `end` as `HH:MM`. An empty list means none. |
 | `stickyNote.directory` | Where daily note files are written. `auto` uses the notes directory. A path may start with `~`. |
 | `timer.focusDuration` | Focus session length in minutes (1-120). Default is 25. |
 | `timer.breakDuration` | Break session length in minutes (1-60). Default is 5. |
