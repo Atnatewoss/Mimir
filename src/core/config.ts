@@ -68,9 +68,33 @@ export interface EditorConfig {
   command: string;
 }
 
-export interface NotesConfig {
-  /** "auto" uses $XDG_DATA_HOME/mimir/notes. */
+export interface NotesSpaceConfig {
+  /** "auto" is a folder under notes.directory; a path may start with ~. */
   directory: string;
+}
+
+export interface MeetingConfig {
+  title: string;
+  /** Three-letter weekday tokens, "mon" … "sun". */
+  days: string[];
+  /** "07:00". */
+  start: string;
+  /** "08:00". */
+  end: string;
+}
+
+export interface NotesWorkConfig extends NotesSpaceConfig {
+  /** Hours the month is expected to reach, for the remaining-time figure. */
+  monthlyHours: number;
+  /** Recurring meetings the work week is planned around. */
+  meetings: MeetingConfig[];
+}
+
+export interface NotesConfig {
+  /** "auto" uses $XDG_DATA_HOME/mimir/notes; the spaces live below it. */
+  directory: string;
+  personal: NotesSpaceConfig;
+  work: NotesWorkConfig;
 }
 
 export interface StickyNoteConfig {
@@ -186,6 +210,15 @@ export const DEFAULT_CONFIG: MimirConfig = {
   },
   notes: {
     directory: "auto",
+    personal: { directory: "auto" },
+    work: {
+      directory: "auto",
+      monthlyHours: 160,
+      meetings: [
+        { title: "Team sync", days: ["mon", "fri"], start: "07:00", end: "08:00" },
+        { title: "Daily standup", days: ["mon", "tue", "wed", "thu", "fri"], start: "13:30", end: "13:45" },
+      ],
+    },
   },
   stickyNote: {
     directory: "auto",
@@ -218,6 +251,39 @@ function bool(value: unknown, fallback: boolean): boolean {
 function num(value: unknown, fallback: number, min: number, max: number): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+const WEEKDAY_TOKENS = new Set(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
+
+/** "7:00" and "07:00" both normalize to "07:00"; anything else is rejected. */
+function clockSpec(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+/** An explicit empty list means no meetings; a missing list keeps the default. */
+function meetings(value: unknown, fallback: MeetingConfig[]): MeetingConfig[] {
+  if (!Array.isArray(value)) return fallback;
+  const list: MeetingConfig[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry)) continue;
+    const title = typeof entry.title === "string" ? entry.title.trim().slice(0, 60) : "";
+    const days = Array.isArray(entry.days)
+      ? entry.days
+          .filter((day): day is string => typeof day === "string")
+          .map((day) => day.trim().toLowerCase().slice(0, 3))
+          .filter((day) => WEEKDAY_TOKENS.has(day))
+      : [];
+    const start = clockSpec(entry.start);
+    const end = clockSpec(entry.end);
+    if (title && days.length > 0 && start && end) list.push({ title, days, start, end });
+  }
+  return list;
 }
 
 function bookmarks(value: unknown, fallback: BrowserBookmark[]): BrowserBookmark[] {
@@ -348,6 +414,28 @@ export function normalizeConfig(raw: unknown): MimirConfig {
     },
     notes: {
       directory: str(notes.directory, defaults.notes.directory),
+      personal: {
+        directory: str(
+          isRecord(notes.personal) ? notes.personal.directory : undefined,
+          defaults.notes.personal.directory,
+        ),
+      },
+      work: {
+        directory: str(
+          isRecord(notes.work) ? notes.work.directory : undefined,
+          defaults.notes.work.directory,
+        ),
+        monthlyHours: num(
+          isRecord(notes.work) ? notes.work.monthlyHours : undefined,
+          defaults.notes.work.monthlyHours,
+          1,
+          400,
+        ),
+        meetings: meetings(
+          isRecord(notes.work) ? notes.work.meetings : undefined,
+          defaults.notes.work.meetings,
+        ),
+      },
     },
     stickyNote: {
       directory: str(stickyNote.directory, defaults.stickyNote.directory),

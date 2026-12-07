@@ -1,12 +1,140 @@
 ---
 title: "Notes"
-description: "Use ordinary Markdown and text files in Mimir with in-place editing, previews, modification dates and desktop handoff."
+description: "Two notebooks: Personal with an optional password and encryption at rest, and Work with the day, week, quarter, attendance and meeting notes."
 ---
 
 # Notes
 
-Notes are ordinary files in one directory. Mimir never invents a database or a
-proprietary format - it lists files and opens them.
+Notes are two notebooks over ordinary folders: **Personal** and **Work**. Both
+are Markdown files on disk, so they still open in Obsidian, Neovim or any other
+editor, and both can point at a folder you choose. The difference is what the
+notes are for, and what protects them.
+
+| Space | Key | Folder | Password |
+| --- | --- | --- | --- |
+| Personal | `p` | `notes.personal.directory` | Optional, encrypts text at rest |
+| Work | `w` | `notes.work.directory` | None, by design |
+
+`p` and `w` switch spaces from anywhere in the section; the rail changes with
+the space, and the notes list under it always shows the loose files of the
+folder.
+
+## Personal
+
+The rail starts with `Journal`, then the notes in the folder.
+
+`d` (or `Enter` on the journal row) opens today's entry, creating
+`journal/YYYY-MM-DD.md` from a template with Morning, Work and Evening
+sections. It is one file per day, so the journal is a folder you can read from
+another app.
+
+### The password
+
+Press `Shift+P` on an empty Personal space to set a password. Mimir derives a
+key with scrypt, writes a small `.mimir-lock.json` holding the salt and a hash of
+the key, and encrypts every text file already in the folder with AES-256-GCM.
+Notes created afterwards are written encrypted too.
+
+The password itself is never stored. On the next launch the space shows a lock
+card: type the password in the prompt row and press `Enter`. A wrong password is
+rejected by the verifier, not by failing to decrypt a file. The key lives in
+memory for the session only, so quitting Mimir closes the notebook.
+
+Encrypted notes render, preview and edit inside Mimir. `o` and `x` are refused
+for them, because a desktop editor would show ciphertext. Setting a password is
+one way: Mimir does not remove one, and there is no password reset. Keep the
+password somewhere safe.
+
+Images and other binaries in a password space keep their bytes; they are listed
+and handled like any other file, and they are not encrypted. Do not rely on the
+password for a picture.
+
+## Work
+
+The rail is: `Today`, the current week, the quarter, `Attendance`, `Meetings`,
+then the notes in the folder.
+
+`Today` shows the clock-in and clock-out times, the time spent, the month's
+balance and the meetings of the day. `i` clocks in, `o` clocks out; both write
+the timesheet row with the current time.
+
+### Attendance
+
+`Attendance` is the month table. Each row is a day with the date written the
+long way: `Tuesday, December 8, 2026`. Times are `HH:MM`; spent time is
+calculated from them, and a shift that runs past midnight still counts as one
+day.
+
+Under the table, Mimir totals the month against `notes.work.monthlyHours`
+(default 160). It shows the time worked, the time left (or how far over the
+target), and a bar. `e` opens the file itself, `[` and `]` change the month.
+The file is `attendance/YYYY-MM.md`, a plain Markdown table, so a row can also
+be typed by hand.
+
+```markdown
+# Attendance, December 2026
+
+| Date | In | Out |
+| --- | --- | --- |
+| Tuesday, December 8, 2026 | 08:05 | 16:40 |
+```
+
+### Week and quarter
+
+The week row shows every day from Monday to Sunday with the time attended and
+the meetings that fall on that day. `[` and `]` move a week; `Enter` writes or
+opens that week's note, `weeks/YYYY-Www.md`.
+
+The quarter row lists every week of the current quarter with its attended time
+and whether its note exists. `j` / `k` move, `[` / `]` are not needed there,
+and `Enter` opens that week's note. That is the place the projects of a quarter
+are organised: one week note per week, in order, beside the hours.
+
+### Meetings
+
+The meeting schedule comes from `notes.work.meetings`. The defaults are the ones
+this workspace uses:
+
+```json
+[
+  { "title": "Team sync", "days": ["mon", "fri"], "start": "07:00", "end": "08:00" },
+  { "title": "Daily standup", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "13:30", "end": "13:45" }
+]
+```
+
+The panel lists the recurring meetings and the occurrences in the current week.
+`m` jumps to it, `[` / `]` choose a meeting, and `Enter` creates or opens that
+meeting's note for its next slot this week: `meetings/YYYY-MM-DD-<title>.md`.
+
+## Markdown, images and links
+
+Markdown notes render with headings, lists, tables, inline code and fenced code.
+The first image reference in a note is drawn in the terminal below the text:
+`![alt](screenshot.png)` resolves next to the note, and an `https` image URL is
+fetched by the terminal. `l` opens the note's first link (Markdown or a bare
+URL) in the Browser section.
+
+## Files
+
+| Key | Action |
+| --- | --- |
+| `p` / `w` | Personal / Work |
+| `d` | Today's journal (Personal) |
+| `t` / `a` / `m` | Today, Attendance, Meetings (Work) |
+| `j` / `k` | Move through the rail |
+| `g` / `Shift+G` | First / last row |
+| `Enter` / `e` | Open or edit the selected entry |
+| `n` | New note |
+| `i` / `o` | Clock in / clock out (Work timesheet) |
+| `[` / `]` | Previous / next month, week or meeting |
+| `l` | Open the note's link |
+| `Shift+P` | Set the Personal password |
+| `o` / `x` | Open in its app / open in `$EDITOR` (plain files) |
+| `Ctrl+S` / `Esc` | Save / leave the editor |
+| `r` | Refresh the clock, the list and the totals |
+
+Notes never auto-save: the header says `unsaved` until `Ctrl+S`, and `Esc`
+discards the buffer.
 
 ## Formats
 
@@ -18,52 +146,9 @@ proprietary format - it lists files and opens them.
 | Drawing | `.excalidraw` `.drawio` `.dio` `.fig` `.sketch` `.svg` | Desktop application |
 | Image | `.png` `.jpg` `.jpeg` `.webp` `.gif` `.heic` | Desktop application |
 
-The line between the two groups is text, not importance. A PDF cannot be edited
-as text without guessing at its bytes, so Mimir shows a card with the file's
-size and date and hands it to the application registered for that format. No
-shadow copy, no conversion, no silent corruption.
+A file that is not text is never rewritten: the preview shows its format, date
+and size and hands it to the application registered for it.
 
-The directory is `$XDG_DATA_HOME/mimir/notes` unless `notes.directory` says
-otherwise. Point it at an Obsidian vault or a synced folder and it lists what is
-there - see [Configuration](/docs/configuration).
-
-## Editing
-
-Press `e` (or `Enter`) on a Markdown or text note to open the in-place editor.
-It is a real multiline editor with cursor movement and selection; `Ctrl+S`
-writes the text you see, `Esc` leaves. Edits are never auto-saved: while the
-buffer differs from the file the header says `unsaved`, and leaving without
-saving discards the change.
-
-`x` is the escape hatch to your editor. It opens the file with
-`$VISUAL`/`$EDITOR` (or `nvim`, `vim`, `nano`) inside a Terminal pane, so the
-file ends up in the same session HUD as everything else. `o` opens it with the
-desktop's default application instead, which is what you want for a PDF or a
-drawing.
-
-`n` creates a note: type a title, press Enter, and `<date>-<title-slug>.md` is
-created with that title as its heading, ready to edit.
-
-## Dates
-
-Every list row and the preview header show the file's modification date as
-`Oct 20, 2026` - month written out, day, four-digit year - plus the time in the
-preview header. Sorting is by modification time, newest first, because a notes
-list is almost always a recent-work list.
-
-The date formatter lives in `src/services/notes/notes.ts` and is covered by a
-test, so the format does not drift between the list, the header and the empty
-states.
-
-## Preview
-
-The right pane shows the selected file:
-
-- text formats render as plain text with a scrollable body (no half-parsed
-  Markdown, no hidden syntax);
-- documents, drawings and images show a short card with format, date and size
-  and the two ways to open them;
-- `Shift+J` / `Shift+K` scroll the preview by a few lines.
-
-The list and the preview are two panes of the same section, so the Notes rail
-entry is all you need: no mode switch, no separate viewer.
+The default folders are `$XDG_DATA_HOME/mimir/notes/personal` and
+`.../notes/work`; see [Configuration](/docs/configuration) to point them
+anywhere, including a synced folder.

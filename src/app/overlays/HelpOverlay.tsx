@@ -134,12 +134,16 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
 
         <box height={1} />
         <text fg={theme.fgStrong}>Notes</text>
+        <HintRow keys="p · w" label="Personal · Work" />
+        <HintRow keys="d · t · a · m" label="journal · today · attendance · meetings (in their space)" />
         <HintRow keys="j k · g G" label="move · first / last" />
         <HintRow keys="Enter / e · n" label="edit in place · new note" />
+        <HintRow keys="i · o" label="clock in · clock out (Work timesheet)" />
+        <HintRow keys="[ ]" label="previous / next month, week or meeting" />
+        <HintRow keys="l · Shift+P" label="open the note's link · set the Personal password" />
         <HintRow keys="o · x" label="open in its app · open in $EDITOR" />
-        <HintRow keys="Shift+J / Shift+K" label="scroll the preview" />
         <HintRow keys="Ctrl+S · Esc" label="save · leave the editor" />
-        <HintRow keys="r" label="refresh the list" />
+        <HintRow keys="r" label="refresh the clock, the list and the totals" />
 
         <box height={1} />
         <text fg={theme.fgStrong}>Movies</text>
