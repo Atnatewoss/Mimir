@@ -16,6 +16,8 @@ export interface StickyNoteProps {
   viewportWidth: number;
   savedLabel: string | null;
   error: string | null;
+  /** Configured chord that minimizes the panel, printed in the footer. */
+  hideChord: string;
   onChange: (value: string) => void;
   onClose: () => void;
   onSave: () => void;
@@ -47,6 +49,7 @@ export function StickyNote({
   viewportWidth,
   savedLabel,
   error,
+  hideChord,
   onChange,
   onClose,
   onSave,
@@ -128,8 +131,9 @@ export function StickyNote({
           {error ? `save failed: ${error}` : savedLabel ? `saved ${savedLabel}` : "auto-saves"}
         </text>
         <box flexGrow={1} />
+        <text fg={theme.muted}>{`${hideChord} hide`}</text>
         <box onMouseDown={(event) => { event.stopPropagation(); onSave(); }}>
-          <text fg={theme.muted}>Ctrl+S</text>
+          <text fg={theme.muted}> · Ctrl+S save</text>
         </box>
       </box>
     </box>

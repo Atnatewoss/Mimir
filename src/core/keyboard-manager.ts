@@ -21,6 +21,8 @@ const KEY_ALIASES: Record<string, string> = {
   esc: "escape",
   enter: "return",
   space: "space",
+  // Some terminals report the space bar by its character, not by name.
+  " ": "space",
   tab: "tab",
   backspace: "backspace",
   delete: "delete",
@@ -109,6 +111,9 @@ export type GlobalAction =
   | "settings"
   | "stickyNote"
   | "focusTimer"
+  | "timerToggle"
+  | "timerSkip"
+  | "timerReset"
   | "tabSlot";
 
 export interface GlobalBinding {
@@ -134,6 +139,9 @@ export class Keymap {
     this.add(keyboard.settings, { action: "settings" });
     this.add(keyboard.stickyNote, { action: "stickyNote" });
     this.add(keyboard.focusTimer, { action: "focusTimer" });
+    this.add(keyboard.timerToggle, { action: "timerToggle" });
+    this.add(keyboard.timerSkip, { action: "timerSkip" });
+    this.add(keyboard.timerReset, { action: "timerReset" });
     keyboard.tabSlots.forEach((spec, index) => this.add(spec, { action: "tabSlot", slot: index }));
   }
 

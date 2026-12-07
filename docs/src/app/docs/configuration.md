@@ -42,6 +42,9 @@ deletes a key it does not understand.
     "settings": "ctrl+,",
     "stickyNote": "alt+k",
     "focusTimer": "alt+f",
+    "timerToggle": "alt+space",
+    "timerSkip": "alt+]",
+    "timerReset": "alt+r",
     "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4",
                  "alt+5", "alt+6"]
   },
@@ -72,6 +75,9 @@ deletes a key it does not understand.
 | `keyboard.settings` | Opens Settings, which has no permanent top-bar slot. |
 | `keyboard.stickyNote` | Opens and minimizes the floating daily note (`alt+k`). |
 | `keyboard.focusTimer` | Opens and minimizes the floating focus timer (`alt+f`). |
+| `keyboard.timerToggle` | Starts, pauses or resumes the timer session (`alt+space`). |
+| `keyboard.timerSkip` | Skips to the next session (`alt+]`). |
+| `keyboard.timerReset` | Resets to a fresh focus session (`alt+r`). |
 | `keyboard.tabSlots` | One chord per top-bar section (six). Extra slots are ignored. |
 | `browser.command` | External opener used by `o`. |
 | `browser.bookmarks` | Order is kept. `group` is free text; entries are grouped in the start screen in order of first appearance. |
@@ -126,9 +132,11 @@ focus length in minutes (default 25); `timer.breakDuration` sets the break
 length (default 5). Both are clamped at runtime: focus to 1-120 minutes, break
 to 1-60 minutes.
 
-Use the panel buttons to start, pause, resume, skip to the next session, or
-reset to a fresh focus session. When a session reaches zero the next one starts
-automatically: focus flows into break, and break flows back into focus.
+Use the panel buttons, or `Alt+Space` to start, pause and resume, `Alt+]` to
+skip to the next session, and `Alt+R` to reset to a fresh focus session. The
+chords work from any section and open the panel, and the panel prints them in
+its hint rows. When a session reaches zero the next one starts automatically:
+focus flows into break, and break flows back into focus.
 
 The `Focus` and `Break` rows adjust each duration in five minute steps. Changes
 apply to the current session and are saved back to the config file, so they

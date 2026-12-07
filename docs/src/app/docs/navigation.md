@@ -19,6 +19,10 @@ gets the full width.
 | `Alt+P` | Command palette (actions, vault, sections, identities, projects, layouts, themes, sessions) |
 | `Ctrl+,` | Settings |
 | `Alt+T` | Cycle themes |
+| `Alt+K` | Daily note: open or minimize |
+| `Alt+F` | Focus timer: open or minimize |
+| `Alt+Space` | Focus timer: start, pause, resume |
+| `Alt+]` / `Alt+R` | Focus timer: skip to the next session / reset |
 | `Alt+Q` | Quit |
 | `?` | This help |
 | `Esc` | Close an overlay or leave a field |
@@ -35,6 +39,25 @@ rows.
 Settings is global configuration, not a destination. It has no top-bar slot; it
 opens with `Ctrl+,` or from the palette and shows a quiet `⚙ settings` marker
 while it is open.
+
+## Daily note and focus timer
+
+Both are floating panels that sit over the current section, so they never take
+focus away from the work. Their chords are global: they work from every tab and
+are swallowed before they reach a shell.
+
+| Keys | Action |
+| --- | --- |
+| `Alt+K` | Open or minimize the daily note |
+| `Ctrl+S` | Write the daily note now (it also auto-saves) |
+| `Alt+F` | Open or minimize the focus timer |
+| `Alt+Space` | Start, pause or resume the session |
+| `Alt+]` | Skip to the next session |
+| `Alt+R` | Reset to a fresh focus session |
+
+Start, skip and reset open the panel if it was minimized, so the change is
+visible. The panel buttons do the same three things with the mouse, and the
+`Focus` / `Break` rows adjust the durations.
 
 ## Terminal
 

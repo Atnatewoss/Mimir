@@ -41,6 +41,12 @@ export interface KeyboardConfig {
   stickyNote: string;
   /** Opens and minimizes the floating focus timer. */
   focusTimer: string;
+  /** Starts, pauses or resumes the current focus/break session. */
+  timerToggle: string;
+  /** Skips to the next session (focus to break, break to focus). */
+  timerSkip: string;
+  /** Resets to a fresh, idle focus session. */
+  timerReset: string;
   tabSlots: string[];
 }
 
@@ -133,6 +139,9 @@ export const DEFAULT_CONFIG: MimirConfig = {
     settings: "ctrl+,",
     stickyNote: "alt+k",
     focusTimer: "alt+f",
+    timerToggle: "alt+space",
+    timerSkip: "alt+]",
+    timerReset: "alt+r",
     tabSlots: [
       "alt+1",
       "alt+2",
@@ -325,6 +334,9 @@ export function normalizeConfig(raw: unknown): MimirConfig {
       settings: str(keyboard.settings, defaults.keyboard.settings).toLowerCase(),
       stickyNote: str(keyboard.stickyNote, defaults.keyboard.stickyNote).toLowerCase(),
       focusTimer: str(keyboard.focusTimer, defaults.keyboard.focusTimer).toLowerCase(),
+      timerToggle: str(keyboard.timerToggle, defaults.keyboard.timerToggle).toLowerCase(),
+      timerSkip: str(keyboard.timerSkip, defaults.keyboard.timerSkip).toLowerCase(),
+      timerReset: str(keyboard.timerReset, defaults.keyboard.timerReset).toLowerCase(),
       tabSlots: slots.map((slot) => slot.toLowerCase()),
     },
     browser: {
