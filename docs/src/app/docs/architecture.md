@@ -80,14 +80,22 @@ and only when a close is requested. There is no idle polling.
 
 | File | Purpose | Mode |
 | --- | --- | --- |
-| `$XDG_CONFIG_HOME/mimir/config.json` | User configuration | 0644 |
+| `$XDG_CONFIG_HOME/mimir/config.json` | User configuration | 0600 |
 | `$XDG_CONFIG_HOME/mimir/themes/*.json` | Theme plugins | 0644 |
 | `$XDG_CONFIG_HOME/mimir/profiles.json` | Account metadata | 0600 |
+| `$XDG_CONFIG_HOME/mimir/repos.json` | Local project parent | 0600 |
+| `$XDG_CONFIG_HOME/mimir/weather.json` | Weather location | 0600 |
 | `$XDG_DATA_HOME/mimir/notes/` | Notes and documents | user default |
 | `$XDG_STATE_HOME/mimir/sessions.json` | Saved pane layout | user default |
 | `$XDG_STATE_HOME/mimir/layouts.json` | Named layouts | user default |
 | `$XDG_STATE_HOME/mimir/project.json` | Current project and recent projects | user default |
 | `$XDG_STATE_HOME/mimir/browser.json` | Tabs, history, cookies | 0600 |
+| `$XDG_STATE_HOME/mimir/screentime.json` | Seconds per section, 30 days | user default |
+| `$XDG_STATE_HOME/mimir/error.log` | Renderer and section failures | 0600 |
+
+Config and application state are written to a temporary file and renamed, so a
+crash mid-save leaves the previous file usable. A corrupt config is reported and
+kept for manual repair rather than overwritten with defaults.
 
 The config file is watched at the directory level (editors save by renaming), so
 an edit applies without a restart. Running shells keep their environment; new
@@ -104,7 +112,8 @@ Nothing polls in the background:
 - Containers lists containers and samples `docker stats` every four seconds
   while visible; logs follow the selection every three seconds.
 - Network samples once a second only while visible.
-- Weather is fetched while System is visible, cached for ten minutes.
+- Weather is fetched while System is visible and a location is set, cached for
+  ten minutes. With no location Mimir makes no request.
 - Browser starts its engine lazily and pumps page timers only while visible.
 
 ## Shutdown
@@ -112,6 +121,11 @@ Nothing polls in the background:
 Quitting, `SIGTERM`, `SIGINT`, `SIGHUP` - and renderer destruction on `SIGKILL`
 of the parent - closes every PTY process group, persists the layout, and
 restores the terminal. No shells are left behind.
+
+A section that throws is replaced by a small fallback inside its own layer, so
+the rest of the workspace stays usable; switching away and back retries it. An
+uncaught exception is written to `error.log` and then takes the normal shutdown
+path. A rejected promise is logged without stopping the app.
 
 ## Adding a section
 

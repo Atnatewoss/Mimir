@@ -55,7 +55,9 @@ Every bookmark shows the site's own icon. Mimir reads the home page's
 `<link rel="icon">` entries and prefers the raster ones: png, webp, jpeg, gif and
 the 180px `apple-touch-icon`, because the terminal image loader decodes only
 those formats. Google's favicon service is the fallback for sites that publish
-just an `.ico` or an SVG, put the icon on another host, or declare nothing.
+just an `.ico` or an SVG, put the icon on another host, or declare nothing. Set
+`browser.faviconFallback` to `false` to keep every hostname off that service; see
+[Network and privacy](/docs/privacy).
 
 Icons are files under `$XDG_CACHE_HOME/mimir/favicons`, one per host, so a host
 is downloaded once and the first frame after a restart can paint from the cache.
@@ -114,9 +116,11 @@ so a page can never swallow the keys that get you out.
 ## Session state
 
 Tabs, history and cookies live in
-`$XDG_STATE_HOME/mimir/browser.json` with mode `0600`. The engine starts on
-first use and stops when the section is closed; page timers only run while the
-section is visible, so a background tab does not burn CPU.
+`$XDG_STATE_HOME/mimir/browser.json` with mode `0600`. **Browser actions**
+(`m`) has **Clear browsing data**, which deletes the file, disposes the engine
+and starts a clean session without a restart. The engine starts on first use and
+stops when the section is closed; page timers only run while the section is
+visible, so a background tab does not burn CPU.
 
 Downloads, extensions, WebGL and video are out of scope by design. When a page
 needs them, `o` is one keystroke away.

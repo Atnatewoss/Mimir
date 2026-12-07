@@ -332,6 +332,18 @@ export default function HomePage() {
             <div className="install-list">
               <div className="install-item">
                 <div className="install-head">
+                  <span className="install-label">Release binary</span>
+                  <span className="install-note">Linux x64 · about 150 MB</span>
+                </div>
+                <pre className="code-block">
+                  <code>{`curl -LO ${repoUrl}/releases/latest/download/mimir-linux-x64
+curl -LO ${repoUrl}/releases/latest/download/mimir-linux-x64.sha256
+sha256sum -c mimir-linux-x64.sha256
+chmod +x mimir-linux-x64`}</code>
+                </pre>
+              </div>
+              <div className="install-item">
+                <div className="install-head">
                   <span className="install-label">From source</span>
                   <span className="install-note">Bun 1.4 or newer</span>
                 </div>
