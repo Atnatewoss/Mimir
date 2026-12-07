@@ -26,13 +26,7 @@
   },
   "nav": {
     "title": "Mimir",
-    "url": "/",
-    "links": [
-      {
-        "label": "Home",
-        "href": "/"
-      }
-    ]
+    "url": "/"
   },
   "ordering": [
     { "slug": "architecture" },

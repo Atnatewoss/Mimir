@@ -47,10 +47,11 @@ export default defineDocs({
       },
     },
   }),
+  // The wordmark at the top of the sidebar is already the way home, so the
+  // sidebar carries navigation only.
   nav: {
     title: brand,
     url: "/",
-    links: [{ label: "Home", href: "/" }],
   },
   // GitHub sits in the sidebar footer beside the theme switch, so the top of the
   // sidebar stays navigation only.

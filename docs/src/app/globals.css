@@ -781,47 +781,120 @@ input {
   }
 }
 
-/* Sidebar entries as a tree: one vertical rule through the list with a short
-   tick into each row, so the sections read as children of the docs root. */
+/* The sidebar shares the page background. The theme paints it as a card, which
+   reads as a separate panel; the tree below already separates it. */
+#nd-sidebar {
+  background: transparent;
+}
+
+/* The section list hangs under one parent label, and each row carries a solid
+   mark of its own. The marks are masks, so they take the row's colour and the
+   active and hover states come for free. */
+#nd-sidebar [role="presentation"] {
+  position: relative;
+  padding-top: 2.15rem;
+  /* One rule through the list instead of one per row, so it starts under the
+     parent label and ends at the last row. */
+  background-image: linear-gradient(var(--color-fd-border), var(--color-fd-border));
+  background-size: 1px calc(100% - 2.35rem);
+  background-position: 0.8rem 2.15rem;
+  background-repeat: no-repeat;
+}
+
+#nd-sidebar [role="presentation"]::before {
+  position: absolute;
+  top: 0.55rem;
+  inset-inline-start: 1.15rem;
+  color: var(--color-fd-muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  content: "Documentation";
+}
+
+#nd-sidebar [role="presentation"] > a[href="/docs"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M12 2.4 1.8 10.6h3.1V21.6h5.6v-5.9h3v5.9h5.6V10.6h3.1z'/%3E%3C/svg%3E");
+}
+#nd-sidebar [role="presentation"] > a[href="/docs/architecture"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z'/%3E%3C/svg%3E");
+}
+#nd-sidebar [role="presentation"] > a[href="/docs/navigation"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM10.4 6.8l6.8 5.2-6.8 5.2z'/%3E%3C/svg%3E");
+}
+#nd-sidebar [role="presentation"] > a[href="/docs/configuration"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M3 5.4h5.4v1.8H3zM12 5.4h9v1.8h-9zM9.4 3.6h2.6v5.4H9.4zM3 11.1h8.2v1.8H3zM15 11.1h6v1.8h-6zM12.2 9.3h2.6v5.4h-2.6zM3 16.8h4.4v1.8H3zM11 16.8h10v1.8H11zM8.4 15h2.6v5.4H8.4z'/%3E%3C/svg%3E");
+}
+#nd-sidebar [role="presentation"] > a[href="/docs/system"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M3 4h18v12H3zM10.4 17.4h3.2v1.8h3.4v1.8H7v-1.8h3.4z'/%3E%3C/svg%3E");
+}
+#nd-sidebar [role="presentation"] > a[href="/docs/containers"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M12 2l9 5v10l-9 5-9-5V7z'/%3E%3C/svg%3E");
+}
+#nd-sidebar [role="presentation"] > a[href="/docs/browser"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M3 3.5h18v17H3zM4.6 5.6h7v3.8h-7z'/%3E%3C/svg%3E");
+}
+#nd-sidebar [role="presentation"] > a[href="/docs/files"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M2.2 4.6h6.9l2.1 2.6h10.6v12.2H2.2z'/%3E%3C/svg%3E");
+}
+#nd-sidebar [role="presentation"] > a[href="/docs/notes"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M6 2.2h8.4L19.8 7v14.8H6zM8.4 10.4h8v1.7h-8zM8.4 13.6h8v1.7h-8z'/%3E%3C/svg%3E");
+}
+#nd-sidebar [role="presentation"] > a[href="/docs/movies"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M7.2 3.6 19.6 12 7.2 20.4z'/%3E%3C/svg%3E");
+}
+#nd-sidebar [role="presentation"] > a[href="/docs/project"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M6.6 2.6a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM6.6 15a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM17.4 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM5.2 9h3v6h-3zM8.2 17.6c6.2 0 6-6.2 9.2-6.2v-1.8c-4.6 0-5.4 4.4-9.2 4.4z'/%3E%3C/svg%3E");
+}
+#nd-sidebar [role="presentation"] > a[href="/docs/vault"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M4.2 10.2h15.6v10.6H4.2zM8.2 10.2V7.4a3.8 3.8 0 0 1 7.6 0v2.8h-2.3V7.4a1.5 1.5 0 0 0-3 0v2.8z'/%3E%3C/svg%3E");
+}
+#nd-sidebar [role="presentation"] > a[href="/docs/profile"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M12 2.6a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8zM3.4 21c0-4.1 3.8-6.6 8.6-6.6s8.6 2.5 8.6 6.6z'/%3E%3C/svg%3E");
+}
+#nd-sidebar [role="presentation"] > a[href="/docs/themes"] {
+  --mimir-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 4.4a7.6 7.6 0 0 1 0 15.2z'/%3E%3C/svg%3E");
+}
+
 #nd-sidebar [role="presentation"] > a {
   position: relative;
   border-radius: 0;
   /* The theme sets the indent inline, so the tree needs its own. */
-  padding-inline-start: 1.35rem !important;
+  padding-inline-start: 2.6rem !important;
 }
 
-#nd-sidebar [role="presentation"] > a::before,
+/* A short tick from the rule to the row, and the row's own mark after it. */
 #nd-sidebar [role="presentation"] > a::after {
   position: absolute;
+  inset-inline-start: 0.8rem;
+  top: calc(50% - 0.5px);
+  width: 0.35rem;
+  height: 1px;
   background: var(--color-fd-border);
   content: "";
 }
 
-#nd-sidebar [role="presentation"] > a::before {
-  inset-block: 0;
-  inset-inline-start: 0.45rem;
-  width: 1px;
-}
-
-/* The first and last rows carry half a rule, so the line starts and stops at
-   the row it serves rather than running past the list. */
-#nd-sidebar [role="presentation"] > a:first-child::before {
-  top: 50%;
-}
-
-#nd-sidebar [role="presentation"] > a:last-child::before {
-  bottom: 50%;
-}
-
-#nd-sidebar [role="presentation"] > a::after {
-  inset-inline-start: 0.45rem;
-  top: calc(50% - 0.5px);
-  width: 0.55rem;
-  height: 1px;
-}
-
 #nd-sidebar [role="presentation"] > a[data-active="true"]::after {
   background: var(--color-fd-primary);
+}
+
+#nd-sidebar [role="presentation"] > a::before {
+  position: absolute;
+  inset-inline-start: 1.3rem;
+  top: 50%;
+  width: 0.9rem;
+  height: 0.9rem;
+  background-color: currentColor;
+  opacity: 0.55;
+  transform: translateY(-50%);
+  -webkit-mask: var(--mimir-icon) center / contain no-repeat;
+  mask: var(--mimir-icon) center / contain no-repeat;
+  content: "";
+}
+
+#nd-sidebar [role="presentation"] > a:hover::before,
+#nd-sidebar [role="presentation"] > a[data-active="true"]::before {
+  opacity: 1;
 }
 
 /* GitHub sits with the theme switch at the bottom of the sidebar, not with the
