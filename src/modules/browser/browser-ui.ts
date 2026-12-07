@@ -63,6 +63,45 @@ export interface BookmarkGroup {
   entries: Array<{ bookmark: BrowserBookmark; index: number }>;
 }
 
+/** How many shortcuts the new tab shows before "All bookmarks". */
+export const SHORTCUT_LIMIT = 12;
+
+/**
+ * The new tab's curated selection: the pinned URLs first, in the order they
+ * were pinned, then one bookmark from each group so no folder is invisible,
+ * then the rest of the library in order until the grid is full.
+ */
+export function shortcutEntries(
+  bookmarks: readonly BrowserBookmark[],
+  pinned: readonly string[] = [],
+  limit = SHORTCUT_LIMIT,
+): Array<{ bookmark: BrowserBookmark; index: number }> {
+  const chosen: Array<{ bookmark: BrowserBookmark; index: number }> = [];
+  const seen = new Set<BrowserBookmark>();
+  const add = (entry: { bookmark: BrowserBookmark; index: number } | undefined) => {
+    if (!entry || seen.has(entry.bookmark) || chosen.length >= limit) return;
+    seen.add(entry.bookmark);
+    chosen.push(entry);
+  };
+
+  for (const url of pinned) {
+    const index = bookmarks.findIndex((bookmark) => bookmarkKey(bookmark.url) === bookmarkKey(url));
+    if (index >= 0) add({ bookmark: bookmarks[index]!, index });
+  }
+  for (const group of groupBookmarks(bookmarks)) add(group.entries[0]);
+  bookmarks.forEach((bookmark, index) => add({ bookmark, index }));
+  return chosen;
+}
+
+/** Shortcut columns for the available page width, so the grid fills the frame. */
+export function shortcutColumns(width: number): number {
+  if (width >= 96) return 6;
+  if (width >= 74) return 4;
+  if (width >= 52) return 3;
+  if (width >= 34) return 2;
+  return 1;
+}
+
 /**
  * Group by label in first-occurrence order. Entries keep their configured
  * order, so a label used again later joins its original group instead of
