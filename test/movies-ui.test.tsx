@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_CONFIG } from "../src/core/config";
 import { MoviesView } from "../src/modules/movies/MoviesView";
+import { moviesDependencies } from "../src/services/movies/luffy";
 
 /**
  * The shelf renders without artwork and without luffy: the network is stubbed
@@ -43,11 +44,15 @@ test("shows the cinema shelf, poster fallbacks and the stream action", async () 
   const originalFetch = globalThis.fetch;
   process.env.XDG_CACHE_HOME = cache;
   globalThis.fetch = (async () => new Response("missing", { status: 404 })) as unknown as typeof fetch;
+  // The action reads as ready or missing depending on the machine; assert
+  // whichever state the view reports instead of depending on installed tools.
+  const dependencies = moviesDependencies();
+  const action = dependencies.luffy && dependencies.mpv && dependencies.fzf ? "Find stream" : "Tools missing";
 
   const { setup, renderOnce, waitFor } = await renderCinema(120, 38);
   try {
     const frame = await waitFor(
-      (text) => text.includes("MIMIR CINEMA") && text.includes("Find stream") && text.includes("DP"),
+      (text) => text.includes("MIMIR CINEMA") && text.includes(action) && text.includes("DP"),
     );
     expect(frame).toContain("MIMIR CINEMA");
     expect(frame).toContain("stream night");
@@ -57,7 +62,7 @@ test("shows the cinema shelf, poster fallbacks and the stream action", async () 
     expect(frame).toContain("Dune: Part Two");
     expect(frame).toContain("2024 · Film");
     expect(frame).toContain("DP");
-    expect(frame).toContain("Find stream");
+    expect(frame).toContain(action);
     expect(frame).toContain("fzf");
 
     // The shelf owns the keyboard, so moving right updates the detail panel.
