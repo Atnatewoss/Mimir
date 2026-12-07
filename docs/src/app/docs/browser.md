@@ -10,6 +10,19 @@ The Browser section renders pages in the terminal through an in-process engine
 checking surface, not a replacement for a full desktop browser - `o` hands the
 current URL to Firefox when a page needs the real thing.
 
+## Browser chrome
+
+The section is laid out like a real browser: a compact tab strip, a navigation
+toolbar, a bookmark bar, the page, and a contextual key hint line at the
+bottom. The tab strip keeps the active tab visible, shows a site marker and a
+spinner while a tab loads. The toolbar carries back, forward, reload or stop,
+home, the address field, the bookmark star, reader view and the actions menu.
+The status line names the engine and the current mode.
+
+The address field labels what `Enter` will do: `url` for an address, `search`
+for a bare word (DuckDuckGo), and nothing while the field is empty. The security
+marker reflects the scheme (`⬢` https, `⬡` http, `◇` local, `○` new tab).
+
 ## Start screen
 
 New tabs open on grouped bookmarks:
@@ -25,17 +38,24 @@ New tabs open on grouped bookmarks:
 
 The list is scrollable, and `j`/`k` plus `Enter` work without touching the
 mouse. Bookmarks are configuration: edit `browser.bookmarks` (title, URL,
-group) and the start screen follows, keeping your order. Entries added to the
-defaults in a later release are merged into an unmodified default list, so an
-upgrade does not leave you with a stale 6-entry start screen.
+group) and the start screen follows, keeping your order. Entries that share a
+group label are shown under one heading even if another group appears between
+them in the file. Entries added to the defaults in a later release are merged
+into an unmodified default list, so an upgrade does not leave you with a stale
+6-entry start screen.
+
+The bookmark bar shows one folder per group. Clicking a folder opens its
+entries; `⋯` opens the entries that did not fit. Press `b` on any page to add it
+to the `Saved` group, or press `b` again to remove it.
 
 ## Keys
 
 | Keys | Action |
 | --- | --- |
 | `u` or `/` | Address bar |
+| `Ctrl+L` | Address bar while the page has focus |
 | `Enter` | Go / open the selected bookmark |
-| `j` / `k` | Move through bookmarks, or scroll the page |
+| `j` / `k` | Move through bookmarks, links or menu rows |
 | `Shift+J` / `Shift+K` | Scroll by a page |
 | `g` / `Shift+G` | Top / bottom |
 | `h` / `l` | Back / forward |
@@ -46,8 +66,10 @@ upgrade does not leave you with a stale 6-entry start screen.
 | `v` | Toggle reader view and interactive viewport |
 | `Shift+V` | Redraw the viewport |
 | `f` | Focus the page (then keys go to the site) |
-| `Esc` | Leave page focus, back to browser controls |
+| `Esc` | Stop loading, close a menu, or leave page focus |
 | `r` | Reload (or restart the engine after an error) |
+| `b` | Bookmark or unbookmark the current page |
+| `m` | Open the browser actions menu |
 | `o` | Open the current URL in Firefox |
 
 In reader view, pages are laid out as text with links; in the interactive

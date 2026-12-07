@@ -102,7 +102,7 @@ test("interactive viewport clicks, types, scrolls and refreshes", async () => {
     return findImage(setup.renderer.root);
   };
   const pageCell = (image: ImageRenderable, x: number, y: number) => {
-    const viewport = { width: 1280, height: 760 };
+    const viewport = { width: image.image?.width ?? 1280, height: image.image?.height ?? 760 };
     const fitted = image.getFittedSize(image.width, image.height);
     const offsetX = Math.floor((image.width - fitted.width) / 2);
     const offsetY = Math.floor((image.height - fitted.height) / 2);
@@ -113,7 +113,7 @@ test("interactive viewport clicks, types, scrolls and refreshes", async () => {
   };
 
   try {
-    await waitFor((frame) => frame.includes("Start a page"));
+    await waitFor((frame) => frame.includes("BOOKMARKS"));
     await mockInput.pressKey("u");
     await renderOnce();
     await Bun.sleep(100);
