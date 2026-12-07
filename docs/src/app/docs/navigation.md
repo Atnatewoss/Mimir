@@ -23,7 +23,7 @@ gets the full width.
 | `Alt+T` | Cycle themes |
 | `Alt+K` | Daily note: open or minimize |
 | `Alt+F` | Focus timer: open or minimize |
-| `Alt+Space` | Focus timer: start, pause, resume |
+| `Alt+0` | Focus timer: start, pause, resume |
 | `Alt+]` / `Alt+R` | Focus timer: skip to the next session / reset |
 | `Alt+Q` | Quit |
 | `?` | This help |
@@ -53,7 +53,7 @@ are swallowed before they reach a shell.
 | `Alt+K` | Open or minimize the daily note |
 | `Ctrl+S` | Write the daily note now (it also auto-saves) |
 | `Alt+F` | Open or minimize the focus timer |
-| `Alt+Space` | Start, pause or resume the session |
+| `Alt+0` | Start, pause or resume the session |
 | `Alt+]` | Skip to the next session |
 | `Alt+R` | Reset to a fresh focus session |
 

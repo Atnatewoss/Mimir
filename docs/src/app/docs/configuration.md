@@ -42,7 +42,7 @@ deletes a key it does not understand.
     "settings": "ctrl+,",
     "stickyNote": "alt+k",
     "focusTimer": "alt+f",
-    "timerToggle": "alt+space",
+    "timerToggle": "alt+0",
     "timerSkip": "alt+]",
     "timerReset": "alt+r",
     "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4",
@@ -89,7 +89,7 @@ deletes a key it does not understand.
 | `keyboard.settings` | Opens Settings, which has no permanent top-bar slot. |
 | `keyboard.stickyNote` | Opens and minimizes the floating daily note (`alt+k`). |
 | `keyboard.focusTimer` | Opens and minimizes the floating focus timer (`alt+f`). |
-| `keyboard.timerToggle` | Starts, pauses or resumes the timer session (`alt+space`). |
+| `keyboard.timerToggle` | Starts, pauses or resumes the timer session (`alt+0`). |
 | `keyboard.timerSkip` | Skips to the next session (`alt+]`). |
 | `keyboard.timerReset` | Resets to a fresh focus session (`alt+r`). |
 | `keyboard.tabSlots` | One chord per top-bar section (six). Extra slots are ignored. |
@@ -152,7 +152,7 @@ focus length in minutes (default 25); `timer.breakDuration` sets the break
 length (default 5). Both are clamped at runtime: focus to 1-120 minutes, break
 to 1-60 minutes.
 
-Use the panel buttons, or `Alt+Space` to start, pause and resume, `Alt+]` to
+Use the panel buttons, or `Alt+0` to start, pause and resume, `Alt+]` to
 skip to the next session, and `Alt+R` to reset to a fresh focus session. The
 chords work from any section and open the panel, and the panel prints them in
 its hint rows. When a session reaches zero the next one starts automatically:
