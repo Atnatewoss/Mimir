@@ -10,7 +10,6 @@ import type { ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { BrowserRequest, ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
-import type { BrowserBookmark } from "../../core/config";
 import { saveConfig } from "../../services/config/store";
 import { commandExists, openExternal } from "../../services/integrations/exec";
 import { targetKind } from "../../services/integrations/url";
@@ -23,18 +22,19 @@ import {
   siteMonogram,
   truncate,
   urlSecurity,
-  visibleTabWindow,
   type BookmarkGroup,
   type UrlSecurity,
 } from "./browser-ui";
 
 const VIEWPORT_REFRESH_MS = 600;
-const TAB_MIN_WIDTH = 7;
-const TAB_MAX_WIDTH = 30;
 const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const SCROLLBAR_OPTIONS = {
   showArrows: false,
   trackOptions: { foregroundColor: theme.borderActive, backgroundColor: theme.bg },
+};
+const RAIL_SCROLLBAR_OPTIONS = {
+  showArrows: false,
+  trackOptions: { foregroundColor: theme.borderActive, backgroundColor: theme.surfaceSoft },
 };
 const MENU_SCROLLBAR_OPTIONS = {
   showArrows: false,
@@ -105,17 +105,6 @@ function imagePoint(
   };
 }
 
-interface BookmarkEntry {
-  bookmark: BrowserBookmark;
-  index: number;
-}
-
-interface BookmarkPopupState {
-  title: string;
-  entries: BookmarkEntry[];
-  left: number;
-}
-
 interface ActionItem {
   label: string;
   hint: string;
@@ -152,8 +141,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const [bookmarkIndex, setBookmarkIndex] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuIndex, setMenuIndex] = useState(0);
-  const [bookmarkPopup, setBookmarkPopup] = useState<BookmarkPopupState | null>(null);
-  const [bookmarkPopupIndex, setBookmarkPopupIndex] = useState(0);
   const [spinnerFrame, setSpinnerFrame] = useState(0);
   const inputRef = useRef<InputRenderable | null>(null);
   const imageRef = useRef<ImageRenderable | null>(null);
@@ -180,7 +167,9 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const spinner = SPINNER[spinnerFrame % SPINNER.length] ?? "⠋";
   const loading = tab?.status === "loading";
   const bookmarked = tab ? findBookmark(bookmarks, tab.url) : undefined;
-  const showBookmarkBar = bookmarks.length > 0 && width >= 56 && !short;
+  // The rail holds tabs and bookmarks; the page keeps the rest of the width.
+  const sidebarWidth = Math.min(30, Math.max(18, Math.round(width * 0.24)));
+  const contentWidth = Math.max(20, width - sidebarWidth);
   const mode = snapshot.starting
     ? "starting"
     : snapshot.error && !snapshot.ready
@@ -203,7 +192,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
 
   const closePopups = useCallback(() => {
     setMenuOpen(false);
-    setBookmarkPopup(null);
   }, []);
 
   const openAddress = useCallback(() => {
@@ -225,7 +213,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     setAddressFocus(false);
     setPageFocused(false);
     setMenuOpen(false);
-    setBookmarkPopup(null);
     void browser.navigate(request.url);
     onRequestHandled?.();
   }, [active, browser, onRequestHandled, request?.id, setAddressFocus]);
@@ -276,7 +263,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   useEffect(() => {
     setPageFocused(false);
     setMenuOpen(false);
-    setBookmarkPopup(null);
   }, [tab?.id, snapshot.visual]);
 
   useEffect(() => {
@@ -315,10 +301,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       inset: 2,
     });
   }, [active, isBlank, bookmarkIndex]);
-
-  useEffect(() => {
-    if (!showBookmarkBar) setBookmarkPopup(null);
-  }, [showBookmarkBar]);
 
   const busy = active && (snapshot.starting || loading);
   useEffect(() => {
@@ -512,22 +494,9 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const openMenu = useCallback(() => {
     setAddressFocus(false);
     setPageFocused(false);
-    setBookmarkPopup(null);
     setMenuIndex(0);
     setMenuOpen(true);
   }, [setAddressFocus]);
-
-  const openBookmarkPopup = useCallback(
-    (title: string, entries: BookmarkEntry[], left: number) => {
-      if (entries.length === 0) return;
-      setAddressFocus(false);
-      setPageFocused(false);
-      setMenuOpen(false);
-      setBookmarkPopupIndex(0);
-      setBookmarkPopup({ title, entries, left });
-    },
-    [setAddressFocus],
-  );
 
   const clickPage = useCallback(
     (event: MouseEvent) => {
@@ -637,27 +606,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
         return;
       }
       if (name === "return") runAction(menuIndex);
-      return;
-    }
-
-    if (bookmarkPopup) {
-      key.stopPropagation();
-      if (name === "escape") {
-        setBookmarkPopup(null);
-        return;
-      }
-      if (name === "j" || name === "down") {
-        setBookmarkPopupIndex((index) => Math.min(bookmarkPopup.entries.length - 1, index + 1));
-        return;
-      }
-      if (name === "k" || name === "up") {
-        setBookmarkPopupIndex((index) => Math.max(0, index - 1));
-        return;
-      }
-      if (name === "return") {
-        const entry = bookmarkPopup.entries[Math.min(bookmarkPopupIndex, bookmarkPopup.entries.length - 1)];
-        if (entry) navigateTo(entry.bookmark.url);
-      }
       return;
     }
 
@@ -829,33 +777,11 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     : tab?.status === "ready"
       ? "No readable text on this page."
       : "";
-  const popupWidth = Math.min(46, Math.max(24, width - 4));
-  const popupLeft = bookmarkPopup
-    ? clamp(bookmarkPopup.left, 1, Math.max(1, width - popupWidth - 1))
-    : 1;
-  const popupHeight = Math.max(3, Math.min(11, height - 9)) + 3;
   const actionsHeight = Math.max(3, Math.min(9, height - 8)) + 3;
   const selectedAction = Math.min(menuIndex, Math.max(0, actions.length - 1));
-  const selectedPopup = bookmarkPopup
-    ? Math.min(bookmarkPopupIndex, Math.max(0, bookmarkPopup.entries.length - 1))
-    : 0;
 
   return (
     <box flexGrow={1} flexDirection="column" backgroundColor={theme.bg}>
-      <TabStrip
-        tabs={snapshot.tabs}
-        activeId={snapshot.activeId}
-        width={width}
-        spinner={spinner}
-        onActivate={activateTab}
-        onClose={closeTab}
-        onNewTab={newTab}
-        onCycle={cycleTab}
-      />
-      <box height={1} flexShrink={0}>
-        <text fg={theme.border}>{truncate("─".repeat(Math.max(0, width)), width)}</text>
-      </box>
-
       <Toolbar
         width={width}
         address={address}
@@ -878,101 +804,107 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
         onMenu={openMenu}
       />
 
-      {showBookmarkBar ? (
-        <BookmarkBar
+      <box flexGrow={1} minHeight={1} flexDirection="row">
+        <Sidebar
+          tabs={snapshot.tabs}
+          activeId={snapshot.activeId}
+          activeUrl={tab?.url ?? null}
+          spinner={spinner}
           groups={groups}
-          width={width}
-          compact={compact}
+          total={bookmarks.length}
+          width={sidebarWidth}
+          onActivate={activateTab}
+          onClose={closeTab}
+          onNewTab={newTab}
           onOpen={navigateTo}
-          onOpenGroup={(group, left) => openBookmarkPopup(group.label || "Bookmarks", group.entries, left)}
-          onOpenOverflow={(entries, left) => openBookmarkPopup("More bookmarks", entries, left)}
         />
-      ) : null}
+        <box width={1} flexShrink={0} backgroundColor={theme.border} />
 
-      <box flexGrow={1} minHeight={1} flexDirection="column">
-        {snapshot.starting ? (
-          <LoadingContent
-            title="Starting tinybrowser"
-            detail="The engine runs in-process; no external browser is launched."
-            spinner={spinner}
-            width={width}
-          />
-        ) : snapshot.error && !snapshot.ready ? (
-          <ErrorContent
-            title="Browser engine unavailable"
-            message={snapshot.error}
-            hint="Press r to try again. Pages stay in Mimir; no Firefox is launched."
-            width={width}
-          />
-        ) : isBlank ? (
-          <StartScreen
-            groups={groups}
-            total={bookmarks.length}
-            selected={bookmarkIndex}
-            width={width}
-            short={short}
-            scrollRef={bookmarksRef}
-            onSelect={selectBookmark}
-          />
-        ) : tab?.status === "loading" ? (
-          <LoadingContent
-            title="Loading"
-            detail="tinybrowser is fetching and laying out the document."
-            spinner={spinner}
-            width={width}
-            target={hostOf(tab.url)}
-          />
-        ) : tab?.status === "error" && !tab.text ? (
-          <ErrorContent
-            title="This page did not load"
-            message={tab.message ?? "The page did not finish loading."}
-            hint="r retry · u another address · o Firefox"
-            width={width}
-          />
-        ) : snapshot.visual ? (
-          <box flexGrow={1} minHeight={1}>
-            {tab?.preview ? (
-              <image
-                ref={imageRef}
-                source={tab.preview}
-                fit="fit"
-                flexGrow={1}
-                flexBasis={0}
-                width="100%"
-                minHeight={1}
-                onMouseDown={clickPage}
-                onMouseMove={hoverPage}
-                onMouseScroll={scrollPage}
-                onSizeChange={() => {
-                  if (active && snapshot.visual) syncViewport();
-                }}
-              />
-            ) : tab?.previewLoading ? (
-              <LoadingContent
-                title="Rendering viewport"
-                detail="tinybrowser is painting the page into the terminal."
-                spinner={spinner}
-                width={width}
-              />
-            ) : (
-              <ErrorContent
-                title="No rendered frame yet"
-                message={tab?.previewError ?? "The page is loaded but the viewport has not painted."}
-                hint="Shift+V render again · v reader view"
-                width={width}
-              />
-            )}
-          </box>
-        ) : (
-          <ReaderContent
-            tab={tab}
-            width={width}
-            pageText={pageText}
-            pageRef={pageRef}
-            linksRef={linksRef}
-            onFollow={followLink}
-          />
-        )}
+        <box flexGrow={1} minWidth={1} minHeight={1} flexDirection="column">
+          {snapshot.starting ? (
+            <LoadingContent
+              title="Starting tinybrowser"
+              detail="The engine runs in-process; no external browser is launched."
+              spinner={spinner}
+              width={contentWidth}
+            />
+          ) : snapshot.error && !snapshot.ready ? (
+            <ErrorContent
+              title="Browser engine unavailable"
+              message={snapshot.error}
+              hint="Press r to try again. Pages stay in Mimir; no Firefox is launched."
+              width={contentWidth}
+            />
+          ) : isBlank ? (
+            <StartScreen
+              groups={groups}
+              total={bookmarks.length}
+              selected={bookmarkIndex}
+              width={contentWidth}
+              short={short}
+              scrollRef={bookmarksRef}
+              onSelect={selectBookmark}
+            />
+          ) : tab?.status === "loading" ? (
+            <LoadingContent
+              title="Loading"
+              detail="tinybrowser is fetching and laying out the document."
+              spinner={spinner}
+              width={contentWidth}
+              target={hostOf(tab.url)}
+            />
+          ) : tab?.status === "error" && !tab.text ? (
+            <ErrorContent
+              title="This page did not load"
+              message={tab.message ?? "The page did not finish loading."}
+              hint="r retry · u another address · o Firefox"
+              width={contentWidth}
+            />
+          ) : snapshot.visual ? (
+            <box flexGrow={1} minHeight={1}>
+              {tab?.preview ? (
+                <image
+                  ref={imageRef}
+                  source={tab.preview}
+                  fit="fit"
+                  flexGrow={1}
+                  flexBasis={0}
+                  width="100%"
+                  minHeight={1}
+                  onMouseDown={clickPage}
+                  onMouseMove={hoverPage}
+                  onMouseScroll={scrollPage}
+                  onSizeChange={() => {
+                    if (active && snapshot.visual) syncViewport();
+                  }}
+                />
+              ) : tab?.previewLoading ? (
+                <LoadingContent
+                  title="Rendering viewport"
+                  detail="tinybrowser is painting the page into the terminal."
+                  spinner={spinner}
+                  width={contentWidth}
+                />
+              ) : (
+                <ErrorContent
+                  title="No rendered frame yet"
+                  message={tab?.previewError ?? "The page is loaded but the viewport has not painted."}
+                  hint="Shift+V render again · v reader view"
+                  width={contentWidth}
+                />
+              )}
+            </box>
+          ) : (
+            <ReaderContent
+              tab={tab}
+              width={contentWidth}
+              pageText={pageText}
+              pageRef={pageRef}
+              linksRef={linksRef}
+              onFollow={followLink}
+            />
+          )}
+        </box>
       </box>
 
       <StatusBar
@@ -981,7 +913,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
         addressFocused={addressFocused}
         pageFocused={pageFocused}
         menuOpen={menuOpen}
-        popupOpen={bookmarkPopup !== null}
         isBlank={isBlank}
         visual={snapshot.visual}
         mode={mode}
@@ -1012,159 +943,188 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
         />
       ) : null}
 
-      {bookmarkPopup ? (
-        <FloatingMenu
-          title={bookmarkPopup.title}
-          items={bookmarkPopup.entries.map((entry) => ({
-            label: entry.bookmark.title,
-            hint: hostOf(entry.bookmark.url),
-            run: () => navigateTo(entry.bookmark.url),
-          }))}
-          selected={selectedPopup}
-          left={popupLeft}
-          top={6}
-          width={popupWidth}
-          height={Math.min(popupHeight, 3 + bookmarkPopup.entries.length)}
-          idPrefix="browser-bookmark-popup"
-          onSelect={setBookmarkPopupIndex}
-          onActivate={(index) => {
-            const entry = bookmarkPopup.entries[index];
-            if (entry) navigateTo(entry.bookmark.url);
-          }}
-        />
-      ) : null}
     </box>
   );
 }
 
-function TabStrip({
+/**
+ * Vertical rail: tabs on top, bookmarks below. It replaces the horizontal tab
+ * strip and bookmark bar, so long tab titles stay readable and the page keeps
+ * the full height of the section.
+ */
+function Sidebar({
   tabs,
   activeId,
-  width,
+  activeUrl,
   spinner,
+  groups,
+  total,
+  width,
   onActivate,
   onClose,
   onNewTab,
-  onCycle,
+  onOpen,
 }: {
   tabs: readonly BrowserTabView[];
   activeId: string | null;
-  width: number;
+  activeUrl: string | null;
   spinner: string;
+  groups: readonly BookmarkGroup[];
+  total: number;
+  width: number;
   onActivate: (id: string) => void;
   onClose: (id: string) => void;
   onNewTab: () => void;
-  onCycle: (delta: number) => void;
+  onOpen: (url: string) => void;
 }) {
-  const activeIndex = Math.max(0, tabs.findIndex((tab) => tab.id === activeId));
-  const available = Math.max(TAB_MIN_WIDTH, width - 6);
-  const maxVisible = Math.max(1, Math.floor(available / TAB_MIN_WIDTH));
-  const window = visibleTabWindow(tabs, activeIndex, maxVisible);
-  const hiddenWidth = (window.hiddenBefore > 0 ? 3 : 0) + (window.hiddenAfter > 0 ? 3 : 0);
-  const perTab = Math.max(
-    TAB_MIN_WIDTH,
-    Math.min(TAB_MAX_WIDTH, Math.floor((available - hiddenWidth) / Math.max(1, window.items.length))),
-  );
+  const tabsRef = useRef<ScrollBoxRenderable | null>(null);
+  const titleWidth = Math.max(4, width - 6);
+  const tabIndex = tabs.findIndex((item) => item.id === activeId);
 
+  useEffect(() => {
+    if (tabIndex < 0) return;
+    tabsRef.current?.scrollChildIntoView(`browser-rail-tab-${activeId}`, { align: "nearest", inset: 1 });
+  }, [activeId, tabIndex, tabs.length]);
+
+  return (
+    <box
+      width={width}
+      flexShrink={0}
+      flexDirection="column"
+      backgroundColor={theme.surfaceSoft}
+      paddingLeft={1}
+      paddingRight={1}
+    >
+      <box height={1} flexShrink={0} flexDirection="row">
+        <text fg={theme.dim}>TABS</text>
+        <text fg={theme.dim}> {tabs.length}</text>
+        <box flexGrow={1} />
+        <box
+          onMouseDown={(event) => {
+            event.stopPropagation();
+            onNewTab();
+          }}
+        >
+          <text fg={theme.muted}>+</text>
+        </box>
+      </box>
+
+      <scrollbox
+        ref={tabsRef}
+        height={Math.min(8, Math.max(1, tabs.length))}
+        flexShrink={0}
+        scrollY
+        verticalScrollbarOptions={RAIL_SCROLLBAR_OPTIONS}
+      >
+        {tabs.map((item) => {
+          const active = item.id === activeId;
+          const loading = item.status === "loading";
+          const error = item.status === "error";
+          const badge = error ? "!" : siteMonogram(item.url);
+          return (
+            <box
+              key={item.id}
+              id={`browser-rail-tab-${item.id}`}
+              height={1}
+              flexShrink={0}
+              flexDirection="row"
+              backgroundColor={active ? theme.surface : undefined}
+              onMouseDown={(event) => {
+                event.stopPropagation();
+                onActivate(item.id);
+              }}
+            >
+              <text fg={active ? theme.accent : theme.dim}>{active ? "▎" : " "}</text>
+              <text
+                fg={loading ? theme.accent : error ? theme.danger : active ? theme.accent : theme.muted}
+              >
+                {loading ? spinner : badge}
+              </text>
+              <text fg={theme.dim}> </text>
+              <text fg={error ? theme.danger : active ? theme.fgStrong : theme.muted}>
+                {truncate(item.title || "New tab", titleWidth)}
+              </text>
+              <box flexGrow={1} />
+              {active && tabs.length > 1 ? (
+                <box
+                  onMouseDown={(event) => {
+                    event.stopPropagation();
+                    onClose(item.id);
+                  }}
+                >
+                  <text fg={theme.dim}>×</text>
+                </box>
+              ) : null}
+            </box>
+          );
+        })}
+      </scrollbox>
+
+      <text fg={theme.border}>{truncate("─".repeat(Math.max(0, width - 2)), width - 2)}</text>
+
+      <box height={1} flexShrink={0} flexDirection="row">
+        <text fg={theme.dim}>BOOKMARKS</text>
+        <text fg={theme.dim}> {total}</text>
+      </box>
+
+      <scrollbox flexGrow={1} minHeight={1} scrollY verticalScrollbarOptions={RAIL_SCROLLBAR_OPTIONS}>
+        {total === 0 ? (
+          <text fg={theme.dim}>Press b to save a page.</text>
+        ) : (
+          groups.map((group, groupIndex) => (
+            <box key={`${group.label}-${groupIndex}`} flexDirection="column" flexShrink={0}>
+              {group.label ? (
+                <text fg={theme.dim}>{truncate(group.label.toUpperCase(), Math.max(6, width - 2))}</text>
+              ) : null}
+              {group.entries.map((entry) => (
+                <SidebarBookmark
+                  key={`${entry.bookmark.url}-${entry.index}`}
+                  title={entry.bookmark.title || hostOf(entry.bookmark.url)}
+                  url={entry.bookmark.url}
+                  active={activeUrl !== null && activeUrl === entry.bookmark.url}
+                  width={width}
+                  onOpen={() => onOpen(entry.bookmark.url)}
+                />
+              ))}
+            </box>
+          ))
+        )}
+      </scrollbox>
+    </box>
+  );
+}
+
+function SidebarBookmark({
+  title,
+  url,
+  active,
+  width,
+  onOpen,
+}: {
+  title: string;
+  url: string;
+  active: boolean;
+  width: number;
+  onOpen: () => void;
+}) {
+  const [hover, setHover] = useState(false);
   return (
     <box
       height={1}
       flexShrink={0}
       flexDirection="row"
-      backgroundColor={theme.surfaceSoft}
-      paddingLeft={1}
-      overflow="hidden"
-    >
-      {window.hiddenBefore > 0 ? (
-        <TabCycle direction={-1} count={window.hiddenBefore} onPress={() => onCycle(-1)} />
-      ) : null}
-      {window.items.map(({ item }) => {
-        const active = item.id === activeId;
-        const loading = item.status === "loading";
-        const error = item.status === "error";
-        const showClose = active && tabs.length > 1 && perTab >= 12;
-        const closeReserve = perTab >= 12 && tabs.length > 1 ? 2 : 0;
-        const titleWidth = Math.max(0, perTab - 4 - closeReserve);
-        const badge = error ? "!" : siteMonogram(item.url);
-        return (
-          <box
-            key={item.id}
-            width={perTab}
-            height={1}
-            flexShrink={0}
-            flexDirection="row"
-            backgroundColor={active ? theme.surface : undefined}
-            onMouseDown={(event) => {
-              event.stopPropagation();
-              onActivate(item.id);
-            }}
-          >
-            <text fg={active ? theme.accent : theme.dim}>{active ? "▎" : " "}</text>
-            <text
-              fg={loading ? theme.accent : error ? theme.danger : active ? theme.accent : theme.muted}
-              bg={active ? theme.surfaceSoft : undefined}
-            >
-              {loading ? spinner : badge}
-            </text>
-            <text fg={theme.dim}> </text>
-            {titleWidth > 0 ? (
-              <text fg={error ? theme.danger : active ? theme.fgStrong : theme.muted}>
-                {truncate(item.title || "New tab", titleWidth)}
-              </text>
-            ) : null}
-            {showClose ? (
-              <box
-                width={2}
-                height={1}
-                flexShrink={0}
-                onMouseDown={(event) => {
-                  event.stopPropagation();
-                  onClose(item.id);
-                }}
-              >
-                <text fg={theme.dim}> ×</text>
-              </box>
-            ) : closeReserve > 0 ? (
-              <box width={closeReserve} height={1} flexShrink={0} />
-            ) : null}
-          </box>
-        );
-      })}
-      <box
-        width={3}
-        height={1}
-        flexShrink={0}
-        alignItems="center"
-        justifyContent="center"
-        onMouseDown={(event) => {
-          event.stopPropagation();
-          onNewTab();
-        }}
-      >
-        <text fg={theme.muted}>+</text>
-      </box>
-      {window.hiddenAfter > 0 ? (
-        <TabCycle direction={1} count={window.hiddenAfter} onPress={() => onCycle(1)} />
-      ) : null}
-      <box flexGrow={1} />
-    </box>
-  );
-}
-
-function TabCycle({ direction, count, onPress }: { direction: -1 | 1; count: number; onPress: () => void }) {
-  return (
-    <box
-      width={3}
-      height={1}
-      flexShrink={0}
-      alignItems="center"
-      justifyContent="center"
+      backgroundColor={hover ? theme.surface : undefined}
+      onMouseOver={() => setHover(true)}
+      onMouseOut={() => setHover(false)}
       onMouseDown={(event) => {
         event.stopPropagation();
-        onPress();
+        onOpen();
       }}
     >
-      <text fg={theme.dim}>{direction < 0 ? `‹${count}` : `${count}›`}</text>
+      <text fg={active ? theme.accent : theme.dim}>{active ? "▎" : " "}</text>
+      <text fg={theme.accent}>{siteMonogram(url)}</text>
+      <text fg={theme.dim}> </text>
+      <text fg={hover || active ? theme.fgStrong : theme.muted}>{truncate(title, Math.max(6, width - 5))}</text>
     </box>
   );
 }
@@ -1341,175 +1301,12 @@ function securityColorFor(security: UrlSecurity): string {
   return theme.dim;
 }
 
-type BarItem =
-  | { kind: "folder"; key: string; width: number; label: string; group: BookmarkGroup }
-  | { kind: "link"; key: string; width: number; label: string; entry: BookmarkEntry }
-  | { kind: "overflow"; key: string; width: number; entries: BookmarkEntry[] };
-
-function BookmarkBar({
-  groups,
-  width,
-  compact,
-  onOpen,
-  onOpenGroup,
-  onOpenOverflow,
-}: {
-  groups: readonly BookmarkGroup[];
-  width: number;
-  compact: boolean;
-  onOpen: (url: string) => void;
-  onOpenGroup: (group: BookmarkGroup, left: number) => void;
-  onOpenOverflow: (entries: BookmarkEntry[], left: number) => void;
-}) {
-  const limit = Math.max(6, width - 2);
-  const folders = groups.filter((group) => group.label.length > 0);
-  const loose = groups.find((group) => group.label.length === 0)?.entries ?? [];
-  const items: BarItem[] = [];
-  const hidden: BookmarkEntry[] = [];
-  let used = 2;
-  let overflowed = false;
-
-  folders.forEach((group, folderIndex) => {
-    if (overflowed) {
-      hidden.push(...group.entries);
-      return;
-    }
-    const label = truncate(group.label, compact ? 8 : 14);
-    const chipWidth = Array.from(label).length + String(group.entries.length).length + 5;
-    const advance = chipWidth + (items.length > 0 ? 1 : 0);
-    const remaining = folders.length - folderIndex - 1 + (loose.length > 0 ? 1 : 0);
-    const reserve = remaining > 0 ? 8 : 0;
-    if (used + advance + reserve <= limit) {
-      items.push({
-        kind: "folder",
-        key: `${group.label}-${group.entries[0]?.index ?? folderIndex}`,
-        width: chipWidth,
-        label,
-        group,
-      });
-      used += advance;
-    } else {
-      overflowed = true;
-      hidden.push(...group.entries);
-    }
-  });
-
-  if (overflowed) {
-    hidden.push(...loose);
-  } else {
-    for (const entry of loose) {
-      const label = truncate(entry.bookmark.title, compact ? 8 : 14);
-      const chipWidth = Array.from(label).length + 4;
-      const advance = chipWidth + (items.length > 0 ? 1 : 0);
-      const reserve = entry.index < loose.length - 1 ? 8 : 0;
-      if (used + advance + reserve <= limit) {
-        items.push({
-          kind: "link",
-          key: `${entry.bookmark.url}-${entry.index}`,
-          width: chipWidth,
-          label,
-          entry,
-        });
-        used += advance;
-      } else {
-        hidden.push(entry);
-      }
-    }
-  }
-
-  if (hidden.length > 0) {
-    const count = String(hidden.length);
-    items.push({ kind: "overflow", key: "overflow", width: count.length + 4, entries: hidden });
-  }
-
-  return (
-    <box
-      flexDirection="row"
-      height={1}
-      flexShrink={0}
-      backgroundColor={theme.surfaceSoft}
-      paddingLeft={1}
-      paddingRight={1}
-      overflow="hidden"
-    >
-      <text fg={theme.accent}>★</text>
-      <box width={1} />
-      {items.map((item, index) => (
-        <box key={item.key} flexDirection="row" flexShrink={0}>
-          {index > 0 ? <box width={1} /> : null}
-          {item.kind === "folder" ? (
-            <BarChip
-              width={item.width}
-              onPress={(event) => onOpenGroup(item.group, event.x - 2)}
-            >
-              <text>
-                <span fg={theme.accent}>▸</span>
-                <span fg={theme.muted}> {item.label}</span>
-                <span fg={theme.dim}> {item.group.entries.length}</span>
-              </text>
-            </BarChip>
-          ) : item.kind === "link" ? (
-            <BarChip width={item.width} onPress={() => onOpen(item.entry.bookmark.url)}>
-              <text>
-                <span fg={theme.accent}>{siteMonogram(item.entry.bookmark.url)}</span>
-                <span fg={theme.muted}> {item.label}</span>
-              </text>
-            </BarChip>
-          ) : (
-            <BarChip
-              width={item.width}
-              onPress={(event) => onOpenOverflow(item.entries, event.x - 2)}
-            >
-              <text>
-                <span fg={theme.accent}>⋯</span>
-                <span fg={theme.dim}> {item.entries.length}</span>
-              </text>
-            </BarChip>
-          )}
-        </box>
-      ))}
-      <box flexGrow={1} />
-    </box>
-  );
-}
-
-function BarChip({
-  width,
-  children,
-  onPress,
-}: {
-  width: number;
-  children: ReactNode;
-  onPress: (event: MouseEvent) => void;
-}) {
-  const [hover, setHover] = useState(false);
-  return (
-    <box
-      width={width}
-      height={1}
-      flexShrink={0}
-      paddingLeft={1}
-      paddingRight={1}
-      backgroundColor={hover ? theme.surface : undefined}
-      onMouseOver={() => setHover(true)}
-      onMouseOut={() => setHover(false)}
-      onMouseDown={(event) => {
-        event.stopPropagation();
-        onPress(event);
-      }}
-    >
-      {children}
-    </box>
-  );
-}
-
 function StatusBar({
   width,
   compact,
   addressFocused,
   pageFocused,
   menuOpen,
-  popupOpen,
   isBlank,
   visual,
   mode,
@@ -1524,7 +1321,6 @@ function StatusBar({
   addressFocused: boolean;
   pageFocused: boolean;
   menuOpen: boolean;
-  popupOpen: boolean;
   isBlank: boolean;
   visual: boolean;
   mode: string;
@@ -1535,7 +1331,7 @@ function StatusBar({
   httpStatus?: number;
 }) {
   let hints: Array<[string, string]>;
-  if (menuOpen || popupOpen) {
+  if (menuOpen) {
     hints = [
       ["j k", "move"],
       ["↵", "run"],
@@ -1741,11 +1537,11 @@ function StartScreen({
         <text fg={theme.dim}>tinybrowser</text>
       </box>
       {short ? null : (
-        <text fg={theme.muted}>Type an address above, or choose a bookmark.</text>
+        <text fg={theme.muted}>Type an address above, or pick a bookmark from the rail.</text>
       )}
       <box height={1} flexShrink={0} flexDirection="row">
-        <text fg={theme.dim}>BOOKMARKS</text>
-        <text fg={theme.dim}> · {total}</text>
+        <text fg={theme.dim}>START</text>
+        <text fg={theme.dim}> · {total} bookmarks</text>
       </box>
       <scrollbox ref={scrollRef} flexGrow={1} minHeight={1} scrollY verticalScrollbarOptions={SCROLLBAR_OPTIONS}>
         {total === 0 ? (

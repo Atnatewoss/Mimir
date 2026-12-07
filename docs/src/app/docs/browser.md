@@ -12,12 +12,18 @@ current URL to Firefox when a page needs the real thing.
 
 ## Browser chrome
 
-The section is laid out like a real browser: a compact tab strip, a navigation
-toolbar, a bookmark bar, the page, and a contextual key hint line at the
-bottom. The tab strip keeps the active tab visible, shows a site marker and a
-spinner while a tab loads. The toolbar carries back, forward, reload or stop,
-home, the address field, the bookmark star, reader view and the actions menu.
-The status line names the engine and the current mode.
+The section is laid out like a real browser: a navigation toolbar, a vertical
+rail on the left, the page, and a contextual key hint line at the bottom. The
+toolbar carries back, forward, reload or stop, home, the address field, the
+bookmark star, reader view and the actions menu. The status line names the
+engine and the current mode.
+
+The rail holds the tabs on top and the bookmarks below them. Each tab shows a
+site marker, its title and a spinner while it loads; the active tab carries the
+accent bar and a `×` to close it, and `+` opens a new one. The rail scrolls on
+its own, so many tabs never squeeze the titles. Bookmarks are listed by group
+under `BOOKMARKS`, with the current page marked in the accent colour; clicking
+one opens it.
 
 The address field labels what `Enter` will do: `url` for an address, `search`
 for a bare word (DuckDuckGo), and nothing while the field is empty. The security
@@ -44,9 +50,10 @@ them in the file. Entries added to the defaults in a later release are merged
 into an unmodified default list, so an upgrade does not leave you with a stale
 6-entry start screen.
 
-The bookmark bar shows one folder per group. Clicking a folder opens its
-entries; `⋯` opens the entries that did not fit. Press `b` on any page to add it
-to the `Saved` group, or press `b` again to remove it.
+The rail lists every bookmark, so a group with many entries simply scrolls
+instead of collapsing into a menu. Press `b` on any page to add it to the
+`Saved` group, or press `b` again to remove it. The start screen keeps the wider
+grid for browsing when the page area is empty.
 
 ## Keys
 
