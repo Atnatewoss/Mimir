@@ -103,7 +103,7 @@ export function AttendancePanel({ monthTitle, rows, totals, monthlyHours, width 
         <text fg={theme.dim}>{formatBalance(totals.remaining)}</text>
       </box>
       <box height={1} flexShrink={0} />
-      <text fg={theme.dim}>i clock in · o clock out · [ ] month · e edit the file</text>
+      <text fg={theme.dim}>i/o clock now · Shift+I/O a time · [ ] month · e edit the file</text>
     </box>
   );
 }
@@ -254,7 +254,7 @@ export function TodayPanel({ dateLabel, clockIn, clockOut, spent, target, meetin
       <text fg={theme.fgStrong}>This week</text>
       <text fg={theme.muted}>{weekNoteExists ? "The week note is written." : "No week note yet. Press w for the week."}</text>
       <box height={1} />
-      <text fg={theme.dim}>i clock in · o clock out · a attendance · m meetings</text>
+      <text fg={theme.dim}>i/o clock now · Shift+I/O a time · a attendance · m meetings</text>
     </box>
   );
 }

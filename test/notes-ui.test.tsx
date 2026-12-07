@@ -82,7 +82,7 @@ test("clocking in writes today's timesheet row and shows the month", async () =>
     await setup.mockInput.pressKey("w");
     await setup.mockInput.pressKey("a");
     const attendance = await waitFor((frame) => frame.includes("Attendance ·") && frame.includes("target"));
-    expect(attendance).toContain("clock in");
+    expect(attendance).toContain("clock now");
 
     await setup.mockInput.pressKey("i");
     const today = new Date();
@@ -90,6 +90,35 @@ test("clocking in writes today's timesheet row and shows the month", async () =>
     const text = readFileSync(attendancePath(workDir, today), "utf8");
     expect(text).toContain("| In | Out |");
     expect(text).toContain(today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }));
+  } finally {
+    await setup.dispose();
+  }
+}, 30_000);
+
+test("shift clock in takes a time you type", async () => {
+  const personal = mkdtempSync(join(tmpdir(), "mimir-notes-personal-"));
+  const workDir = mkdtempSync(join(tmpdir(), "mimir-notes-work-"));
+  const { setup, waitFor } = await renderNotes(configFor(personal, workDir));
+  try {
+    await waitFor((frame) => frame.includes("NOTES"));
+    await setup.mockInput.pressKey("w");
+    await setup.mockInput.pressKey("a");
+    await waitFor((frame) => frame.includes("Attendance ·"));
+
+    // Shift+I opens the prompt instead of writing the clock, so the start of a
+    // shift that has already begun can be typed in.
+    await setup.mockInput.pressKey("i", { shift: true });
+    const prompt = await waitFor((frame) => frame.includes("Clock in") && frame.includes("Enter for now"));
+    expect(prompt).not.toContain("Clock in at");
+
+    for (const name of ["7", ":", "4", "5"]) {
+      await setup.mockInput.pressKey(name);
+    }
+    await setup.mockInput.pressEnter();
+    const path = attendancePath(workDir, new Date());
+    await waitFor(() => existsSync(path));
+    await waitFor((frame) => !frame.includes("Clock in "));
+    expect(readFileSync(path, "utf8")).toContain("| 07:45 |");
   } finally {
     await setup.dispose();
   }

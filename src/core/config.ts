@@ -163,7 +163,9 @@ export const DEFAULT_CONFIG: MimirConfig = {
     settings: "ctrl+,",
     stickyNote: "alt+k",
     focusTimer: "alt+f",
-    timerToggle: "alt+space",
+    // Alt+Space is the desktop's window menu, so the chord never reaches the
+    // terminal. Alt+0 is the digit slot the six tabs leave free.
+    timerToggle: "alt+0",
     timerSkip: "alt+]",
     timerReset: "alt+r",
     tabSlots: [
@@ -340,6 +342,14 @@ function migrateNewSession(chord: string): string {
   return chord === "ctrl+n" ? DEFAULT_CONFIG.keyboard.newSession : chord;
 }
 
+/**
+ * Alt+Space opens the window menu on most desktops and is never delivered to
+ * the terminal, so a config still carrying it moves to the new default.
+ */
+function migrateTimerToggle(chord: string): string {
+  return chord === "alt+space" ? DEFAULT_CONFIG.keyboard.timerToggle : chord;
+}
+
 /** Upgrade an untouched old default list without disturbing a curated one. */
 function migrateDefaultBookmarks(list: BrowserBookmark[]): BrowserBookmark[] {
   const urls = new Set(list.map((bookmark) => bookmark.url.replace(/\/$/, "")));
@@ -400,7 +410,7 @@ export function normalizeConfig(raw: unknown): MimirConfig {
       settings: str(keyboard.settings, defaults.keyboard.settings).toLowerCase(),
       stickyNote: str(keyboard.stickyNote, defaults.keyboard.stickyNote).toLowerCase(),
       focusTimer: str(keyboard.focusTimer, defaults.keyboard.focusTimer).toLowerCase(),
-      timerToggle: str(keyboard.timerToggle, defaults.keyboard.timerToggle).toLowerCase(),
+      timerToggle: migrateTimerToggle(str(keyboard.timerToggle, defaults.keyboard.timerToggle).toLowerCase()),
       timerSkip: str(keyboard.timerSkip, defaults.keyboard.timerSkip).toLowerCase(),
       timerReset: str(keyboard.timerReset, defaults.keyboard.timerReset).toLowerCase(),
       tabSlots: slots.map((slot) => slot.toLowerCase()),

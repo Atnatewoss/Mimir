@@ -35,10 +35,9 @@ describe("chords", () => {
 
   test("resolves the focus timer chords", () => {
     const keymap = new Keymap(DEFAULT_CONFIG.keyboard);
-    // Alt+Space covers start, pause and resume; " " is how some terminals
-    // report the space bar.
-    expect(keymap.resolve(key("space", { meta: true }))?.action).toBe("timerToggle");
-    expect(keymap.resolve(key(" ", { meta: true }))?.action).toBe("timerToggle");
+    // Alt+Space belongs to the window manager, so the toggle is Alt+0.
+    expect(keymap.resolve(key("0", { meta: true }))?.action).toBe("timerToggle");
+    expect(keymap.resolve(key("space", { meta: true }))).toBeNull();
     expect(keymap.resolve(key("]", { meta: true }))?.action).toBe("timerSkip");
     expect(keymap.resolve(key("r", { meta: true }))?.action).toBe("timerReset");
     expect(keymap.resolve(key("f", { meta: true }))?.action).toBe("focusTimer");
@@ -55,6 +54,18 @@ describe("chords", () => {
     const keymap = new Keymap(DEFAULT_CONFIG.keyboard);
     expect(keymap.resolve(key("n", { ctrl: true }))).toBeNull();
     expect(keymap.resolve(key("n", { meta: true }))?.action).toBe("newSession");
+  });
+});
+
+describe("config migration", () => {
+  test("moves the old Alt+Space timer toggle to the new chord", () => {
+    const migrated = normalizeConfig({ keyboard: { timerToggle: "alt+space" } });
+    expect(migrated.keyboard.timerToggle).toBe(DEFAULT_CONFIG.keyboard.timerToggle);
+  });
+
+  test("keeps a chord the user picked themselves", () => {
+    const kept = normalizeConfig({ keyboard: { timerToggle: "alt+g" } });
+    expect(kept.keyboard.timerToggle).toBe("alt+g");
   });
 });
 

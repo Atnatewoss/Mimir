@@ -50,6 +50,7 @@ import {
   clockTime,
   formatHours,
   longDate,
+  normalizeClock,
   meetingTime,
   meetingsOn,
   monthTitle,
@@ -185,6 +186,14 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
   const [promptMode, setPromptMode] = useState<"unlock" | "set" | null>(null);
   const [passwordDraft, setPasswordDraft] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  // Manual clock entry, for a shift that started before Mimir opened or a time
+  // that needs correcting after the fact.
+  const [clockPrompt, setClockPrompt] = useState<"in" | "out" | null>(null);
+  const [clockDraft, setClockDraft] = useState("");
+  const [clockError, setClockError] = useState<string | null>(null);
+  // The draft is buffered in a ref as well: key repeat beats the render loop,
+  // so a closure over the state would drop the characters typed between frames.
+  const clockDraftRef = useRef("");
   const [monthAnchor, setMonthAnchor] = useState(() => startOfMonth(new Date()));
   const [quarterCursor, setQuarterCursor] = useState(0);
   const [meetingCursor, setMeetingCursor] = useState(0);
@@ -216,6 +225,10 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
     setEditing(null);
     setCreating(false);
     setDraft("");
+    setClockPrompt(null);
+    clockDraftRef.current = "";
+    setClockDraft("");
+    setClockError(null);
     setSelected(0);
     setWeekOffset(0);
   }, [space]);
@@ -420,20 +433,31 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
     [promptMode, personalDir, onNotice, refresh],
   );
 
-  const clockNow = useCallback(
-    (which: "in" | "out") => {
+  const clockAt = useCallback(
+    (which: "in" | "out", value: string) => {
+      const time = normalizeClock(value);
+      if (!time) {
+        setClockError("Type a time as HH:MM, such as 08:05");
+        return false;
+      }
       const path = attendancePath(workDir, today);
       const existing = readText(path, null) ?? "";
       const entries = parseAttendance(existing);
-      const next = setAttendanceDay(entries, today, which === "in" ? { clockIn: clockTime(new Date()) } : { clockOut: clockTime(new Date()) });
+      const next = setAttendanceDay(entries, today, which === "in" ? { clockIn: time } : { clockOut: time });
       if (!writeText(path, buildAttendance(today, next), null)) {
         onNotice("Could not write the attendance file");
-        return;
+        return false;
       }
       refresh();
-      onNotice(which === "in" ? `Clocked in at ${clockTime(new Date())}` : `Clocked out at ${clockTime(new Date())}`);
+      onNotice(which === "in" ? `Clocked in at ${time}` : `Clocked out at ${time}`);
+      return true;
     },
     [workDir, today, onNotice, refresh],
+  );
+
+  const clockNow = useCallback(
+    (which: "in" | "out") => clockAt(which, clockTime(new Date())),
+    [clockAt],
   );
 
   // --- editing -------------------------------------------------------------
@@ -492,6 +516,49 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
       const typed = key.sequence ?? "";
       if (!key.ctrl && !key.meta && !key.option && typed.length === 1 && typed >= " " && typed !== "\u007f") {
         setPasswordDraft((value) => value + typed);
+      }
+      return;
+    }
+
+    // The clock prompt takes the keyboard the same way the password one does:
+    // a focused input would swallow Escape and the space switch.
+    if (clockPrompt) {
+      key.stopPropagation();
+      const resetDraft = () => {
+        clockDraftRef.current = "";
+        setClockDraft("");
+        setClockError(null);
+      };
+      if (name === "escape") {
+        setClockPrompt(null);
+        resetDraft();
+        return;
+      }
+      if (name === "return" || name === "enter") {
+        // An empty prompt keeps the current time, which is what the plain key
+        // would have written.
+        const value = clockDraftRef.current || clockTime(new Date());
+        if (clockAt(clockPrompt, value)) {
+          setClockPrompt(null);
+          resetDraft();
+        }
+        return;
+      }
+      if (name === "backspace" || name === "delete") {
+        const next = clockDraftRef.current.slice(0, -1);
+        clockDraftRef.current = next;
+        setClockDraft(next);
+        setClockError(null);
+        return;
+      }
+      // Take the digits and the separators from whatever the terminal sends,
+      // so a pasted time lands the same way as a typed one.
+      const typed = (key.sequence ?? "").replace(/[^0-9:.]/g, "");
+      if (!key.ctrl && !key.meta && !key.option && typed) {
+        const next = (clockDraftRef.current + typed).slice(0, 5);
+        clockDraftRef.current = next;
+        setClockDraft(next);
+        setClockError(null);
       }
       return;
     }
@@ -654,14 +721,20 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
     }
 
     const onTimesheet = space === "work" && (selection?.kind === "attendance" || selection?.kind === "today");
-    if (name === "i" && onTimesheet) {
+    if ((name === "i" || name === "o") && onTimesheet) {
       key.stopPropagation();
-      clockNow("in");
-      return;
-    }
-    if (name === "o" && onTimesheet) {
-      key.stopPropagation();
-      clockNow("out");
+      const which = name === "i" ? "in" : "out";
+      // The plain key still writes the current time. Shift opens the same row
+      // as a prompt filled with it, so correcting a time or back-dating the
+      // start of a shift costs one key more rather than a file edit.
+      if (key.shift) {
+        setClockPrompt(which);
+        clockDraftRef.current = "";
+        setClockDraft("");
+        setClockError(null);
+      } else {
+        clockNow(which);
+      }
       return;
     }
 
@@ -842,7 +915,7 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
     ? "Ctrl+S save · Esc close"
     : space === "personal"
       ? "p/w space · d journal · n new · e edit · l link · Shift+P password"
-      : "p/w space · t today · a attendance · m meetings · i/o clock · n new";
+      : "p/w space · t today · a attendance · i/o clock · Shift+I/O time · n new";
 
   return (
     <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
@@ -890,6 +963,17 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
           <text fg={theme.accent}>▏</text>
           <text fg={passwordError ? theme.danger : theme.dim}>
             {passwordError ? `  ${passwordError}` : "  Enter to confirm · Esc cancels"}
+          </text>
+        </box>
+      ) : clockPrompt ? (
+        <box flexDirection="row" height={1} flexShrink={0}>
+          <text fg={theme.accent}>{clockPrompt === "in" ? "Clock in " : "Clock out "}</text>
+          <text fg={clockDraft ? theme.fgStrong : theme.dim}>
+            {clockDraft || clockTime(new Date())}
+          </text>
+          <text fg={theme.accent}>▏</text>
+          <text fg={clockError ? theme.danger : theme.dim}>
+            {clockError ? `  ${clockError}` : "  HH:MM, or Enter for now · Esc cancels"}
           </text>
         </box>
       ) : (

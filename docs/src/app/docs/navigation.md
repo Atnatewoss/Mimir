@@ -23,7 +23,7 @@ gets the full width.
 | `Alt+T` | Cycle themes |
 | `Alt+K` | Daily note: open or minimize |
 | `Alt+F` | Focus timer: open or minimize |
-| `Alt+Space` | Focus timer: start, pause, resume |
+| `Alt+0` | Focus timer: start, pause, resume |
 | `Alt+]` / `Alt+R` | Focus timer: skip to the next session / reset |
 | `Alt+Q` | Quit |
 | `?` | This help |
@@ -53,7 +53,7 @@ are swallowed before they reach a shell.
 | `Alt+K` | Open or minimize the daily note |
 | `Ctrl+S` | Write the daily note now (it also auto-saves) |
 | `Alt+F` | Open or minimize the focus timer |
-| `Alt+Space` | Start, pause or resume the session |
+| `Alt+0` | Start, pause or resume the session |
 | `Alt+]` | Skip to the next session |
 | `Alt+R` | Reset to a fresh focus session |
 
@@ -155,7 +155,7 @@ views. The full workflow is in [Notes](/docs/notes).
 | `j` / `k` / `g` / `Shift+G` | Move, first, last |
 | `e` / `Enter` | Edit the selected entry in place |
 | `n` | New note |
-| `i` / `o` | Clock in / clock out (Work timesheet) |
+| `i` / `o`, `Shift+I` / `Shift+O` | Clock in or out now, or at a time you type (Work timesheet) |
 | `[` / `]` | Previous / next month, week or meeting |
 | `l` | Open the note's first link in Browser |
 | `Shift+P` | Set the Personal password |

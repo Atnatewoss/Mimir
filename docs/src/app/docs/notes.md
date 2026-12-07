@@ -57,8 +57,13 @@ The rail is: `Today`, the current week, the quarter, `Attendance`, `Meetings`,
 then the notes in the folder.
 
 `Today` shows the clock-in and clock-out times, the time spent, the month's
-balance and the meetings of the day. `i` clocks in, `o` clocks out; both write
-the timesheet row with the current time.
+balance and the meetings of the day. `i` clocks in, `o` clocks out; both write the
+timesheet row with the current time.
+
+`Shift+I` and `Shift+O` open the same two entries as a prompt filled with the
+current time, so a shift that started before Mimir was open, or a time that needs
+correcting, is typed in. The prompt takes `HH:MM`, or the shorter `8:5`, and
+`Enter` writes it; `Esc` cancels without touching the file.
 
 ### Attendance
 
@@ -127,7 +132,7 @@ URL) in the Browser section.
 | `g` / `Shift+G` | First / last row |
 | `Enter` / `e` | Open or edit the selected entry |
 | `n` | New note |
-| `i` / `o` | Clock in / clock out (Work timesheet) |
+| `i` / `o`, `Shift+I` / `Shift+O` | Clock in or out now, or at a time you type (Work timesheet) |
 | `[` / `]` | Previous / next month, week or meeting |
 | `l` | Open the note's link |
 | `Shift+P` | Set the Personal password |
