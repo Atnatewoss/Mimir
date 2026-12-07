@@ -158,24 +158,33 @@ describe("browser workspace", () => {
     try {
       await browser.ensureStarted();
       expect(browser.getSnapshot().tabs).toHaveLength(1);
+      // Reader is the default; a new site only pays for raster frames after
+      // the user opts in.
+      expect(browser.getSnapshot().visual).toBe(false);
 
       expect(await browser.navigate("example.com")).toBe(true);
       const first = browser.getSnapshot().tabs[0]!;
       expect(first.title).toBe("Page https://example.com");
       expect(first.accessibilityNodes).toBe(12);
+      expect(browser.getSnapshot().visual).toBe(false);
+
+      expect(browser.toggleVisual()).toBe(true);
+      expect(browser.getSnapshot().visual).toBe(true);
 
       expect(await browser.newTab()).toBe(true);
       expect(await browser.navigate("https://news.example/")).toBe(true);
       const second = browser.getSnapshot().tabs.find((tab) => tab.active)!;
       expect(second.title).toBe("Page https://news.example/");
+      // Opting in is per host, so the new site stays in reader view.
+      expect(browser.getSnapshot().visual).toBe(false);
 
       await browser.activateTab(first.id);
       expect(browser.getSnapshot().tabs.find((tab) => tab.active)?.title).toBe("Page https://example.com");
       expect(browser.getSnapshot().tabs).toHaveLength(2);
+      expect(browser.getSnapshot().visual).toBe(true);
       expect(backend.pages).toHaveLength(2);
       expect(backend.pages[0]!.disposed).toBe(false);
 
-      expect(browser.getSnapshot().visual).toBe(true);
       browser.click(40, 30);
       browser.wheel(20, 10, 0, 120);
       browser.sendKey({ key: "a" });
@@ -189,6 +198,10 @@ describe("browser workspace", () => {
       browser.setViewport({ width: 900, height: 400 });
       expect(backend.pages[0]!.viewport).toEqual({ width: 900, height: 400 });
 
+      browser.setViewport({ width: 4000, height: 3000 });
+      expect(backend.pages[0]!.viewport).toEqual({ width: 1600, height: 1000 });
+
+      await Bun.sleep(10);
       browser.refreshPreview();
       await Bun.sleep(10);
       const previewed = browser.getSnapshot().tabs.find((tab) => tab.active)!;

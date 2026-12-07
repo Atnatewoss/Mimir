@@ -1384,7 +1384,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const activeSession = snapshot.sessions.find((session) => session.active);
   const tabLabel = labelForTab(activeTab).toLowerCase();
   const moduleLabel: Record<string, string> = {
-    browser: "tinybrowser · interactive viewport",
+    browser: "tinybrowser · reader first",
     files: "device files · media preview",
     notes: "markdown and documents",
     system: "/proc · /sys · machine health",

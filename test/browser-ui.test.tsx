@@ -59,12 +59,6 @@ function findImage(node: unknown): ImageRenderable | null {
   return null;
 }
 
-function hash(bytes: Uint8Array): string {
-  let value = 2166136261;
-  for (const byte of bytes) value = Math.imul(value ^ byte, 16777619);
-  return String(value >>> 0);
-}
-
 test("the new tab shows shortcuts, widens to the library and pins", async () => {
   const state = mkdtempSync(join(tmpdir(), "mimir-browser-newtab-"));
   const configHome = mkdtempSync(join(tmpdir(), "mimir-browser-config-"));
@@ -104,6 +98,9 @@ test("the new tab shows shortcuts, widens to the library and pins", async () => 
     const start = await waitFor((frame) => frame.includes("Mimir Browser") && frame.includes("Your bookmarks"));
     expect(start).toContain("Search the web, or type an address");
     expect(start).toContain("view all 22");
+    // The sidebar is tabs only; the bookmark library lives on the new tab.
+    expect(start).toContain("TABS");
+    expect(start).not.toContain("BOOKMARKS");
     // The curated grid stops at twelve of the twenty-two bookmarks.
     expect(start).toContain("Your bookmarks 12");
 
@@ -118,13 +115,6 @@ test("the new tab shows shortcuts, widens to the library and pins", async () => 
     const saved = JSON.parse(readFileSync(join(configHome, "mimir", "config.json"), "utf8"));
     expect(saved.browser.shortcuts).toEqual(["https://chatgpt.com"]);
     expect(saved.browser.bookmarks.length).toBe(DEFAULT_CONFIG.browser.bookmarks.length);
-
-    // Tab moves the cursor into the library, where Enter folds a folder.
-    await mockInput.pressKey("s");
-    await waitFor((frame) => frame.includes("open or fold"));
-    await mockInput.pressKey("return");
-    const folded = await waitFor((frame) => frame.includes("▸ AI"));
-    expect(folded).toContain("▸ AI");
   } finally {
     await setup.dispose();
     if (previousState === undefined) delete process.env.XDG_STATE_HOME;
@@ -139,12 +129,13 @@ test("interactive viewport clicks, types, scrolls and refreshes", async () => {
   const previousStateHome = process.env.XDG_STATE_HOME;
   process.env.XDG_STATE_HOME = state;
   const config = { ...DEFAULT_CONFIG, ui: { ...DEFAULT_CONFIG.ui, hintsDismissed: true } };
+  const notices: string[] = [];
   const setup = await testRender(
     <BrowserView
       active
       config={config}
       workspace={null as never}
-      onNotice={() => {}}
+      onNotice={(message) => notices.push(message)}
       onHelp={() => {}}
       onOpenTerminal={() => {}}
     />,
@@ -182,25 +173,34 @@ test("interactive viewport clicks, types, scrolls and refreshes", async () => {
   };
 
   try {
-    const chrome = await waitFor((frame) => frame.includes("BOOKMARKS") && frame.includes("TABS"));
-    // Tabs and bookmarks share the vertical rail; there is no horizontal strip.
+    const chrome = await waitFor((frame) => frame.includes("TABS") && frame.includes("Your bookmarks"));
+    // The vertical rail is tabs only; there is no bookmark rail any more.
     expect(chrome).toMatch(/TABS \d+/);
-    expect(chrome).toMatch(/BOOKMARKS \d+/);
+    expect(chrome).not.toContain("BOOKMARKS");
     await mockInput.pressKey("u");
     await renderOnce();
     await Bun.sleep(100);
     await mockInput.typeText(`http://127.0.0.1:${server.port}/`);
     await mockInput.pressEnter();
     await waitFor((frame) => frame.includes(`127.0.0.1:${server.port}`) && frame.includes("form"));
+    // Reader is the default. Opt this site into the raster viewport.
+    await mockInput.pressKey("v");
     const image = await waitForImage();
     expect(image).not.toBeNull();
+    // The first capture sets the viewport to the image's aspect; let that
+    // recapture settle before mapping clicks through it.
+    await Bun.sleep(800);
+    await renderOnce();
 
-    const button = pageCell(image!, 60, 40);
+    const button = pageCell(findImage(setup.renderer.root) ?? image!, 60, 40);
     await mockMouse.click(button.x, button.y);
     const clicked = await waitFor((frame) => frame.includes("clicked"));
     expect(clicked).toContain("clicked");
+    await Bun.sleep(250);
+    await renderOnce();
 
-    const input = pageCell(image!, 60, 105);
+    const inputImage = findImage(setup.renderer.root) ?? image!;
+    const input = pageCell(inputImage, 60, 105);
     await mockMouse.click(input.x, input.y);
     await mockInput.typeText("Ada");
     const typed = await waitFor((frame) => frame.includes("typed:Ada"));
@@ -210,15 +210,15 @@ test("interactive viewport clicks, types, scrolls and refreshes", async () => {
     const scrolled = await waitFor((frame) => frame.includes("scroll:"));
     expect(scrolled).toContain("scroll:");
 
-    const before = hash((image!.source as Uint8Array) ?? new Uint8Array());
-    let after = before;
-    for (let i = 0; i < 40 && after === before; i += 1) {
-      await Bun.sleep(150);
+    await Bun.sleep(250);
+    await renderOnce();
+    // No idle polling: Shift+V is the explicit redraw, and it must be accepted.
+    await mockInput.pressKey("v", { shift: true });
+    for (let i = 0; i < 20 && !notices.includes("Refreshing viewport"); i += 1) {
+      await Bun.sleep(50);
       await renderOnce();
-      const refreshed = findImage(setup.renderer.root);
-      after = hash((refreshed?.source as Uint8Array) ?? new Uint8Array());
     }
-    expect(after).not.toBe(before);
+    expect(notices).toContain("Refreshing viewport");
 
     const next = pageCell(image!, 60, 355);
     await mockMouse.click(next.x, next.y);

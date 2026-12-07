@@ -43,7 +43,7 @@ with its own in-process engine, and Firefox is always opt-in.
 | System · Containers | Docker control room: state, CPU/memory, logs, start/stop/pause/restart/remove, exec; `l` opens lazydocker for resources |
 | System · Network | Interfaces, addresses, route, DNS, live throughput |
 | Files | Real filesystem with inline image and MP4/H.264 previews |
-| Browser | In-process engine, grouped bookmarks, reader and interactive views |
+| Browser | In-process engine, reader-first pages, an opt-in interactive viewport and grouped bookmarks |
 | Notes | Markdown, text, documents, drawings and images |
 | Movies | luffy search, fzf picker, mpv playback |
 | Identities | Local account and AI-model inventory, metadata only (palette only) |

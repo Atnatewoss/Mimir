@@ -132,7 +132,7 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
         <HintRow keys="t w · [ ] · 1…9" label="new / close tab · switch tabs" />
         <HintRow keys="v · Shift+V" label="reader view · refresh viewport" />
         <HintRow keys="←→↑↓ · ↵" label="shortcuts on the new tab · open one" />
-        <HintRow keys="Shift+P · a · s" label="pin a shortcut · all bookmarks · the rail" />
+        <HintRow keys="Shift+P · a" label="pin a shortcut · all bookmarks" />
 
         <box height={1} />
         <text fg={theme.fgStrong}>Notes</text>
