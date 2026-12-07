@@ -127,3 +127,15 @@ commands you actually ran, not the ones you meant to run.
 Include the Mimir version, terminal (and whether it supports the kitty keyboard
 protocol), distro, the exact keys you pressed, and what happened instead.
 `mimir --check-config` output helps for key-related issues.
+
+## Releasing
+
+1. Bump `version` in `package.json` and update the changelog entry if there is one.
+2. Tag `vX.Y.Z` and push the tag. The release workflow runs typecheck, tests and
+   the build, then publishes `mimir-linux-x64` with a SHA-256 checksum.
+3. Download the published binary and smoke-test it outside the repo:
+   `--version`, `--check-config`, open a shell, open the Browser and navigate one
+   page. The Browser loads embedded WASM that a source run does not exercise the
+   same way.
+4. Call out the binary size (about 150 MB) and any new network behavior in the
+   release notes.

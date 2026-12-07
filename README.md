@@ -74,7 +74,8 @@ Deeper notes live on the docs site at
 [project](https://mimir.atnatewos.dev/docs/project) ·
 [vault](https://mimir.atnatewos.dev/docs/vault) ·
 [identities](https://mimir.atnatewos.dev/docs/profile) ·
-[themes](https://mimir.atnatewos.dev/docs/themes).
+[themes](https://mimir.atnatewos.dev/docs/themes) ·
+[network and privacy](https://mimir.atnatewos.dev/docs/privacy).
 
 ## Requirements
 
@@ -87,6 +88,21 @@ Deeper notes live on the docs site at
   inspection; the Bitwarden CLI (`bw`) for Vault; Thunderbird or Ollama for
   Identities detections. Missing tools are reported where they are used, never
   faked.
+
+## Install
+
+Tagged releases publish a standalone Linux x64 binary and a SHA-256 checksum:
+
+```sh
+curl -LO https://github.com/Atnatewoss/Mimir/releases/latest/download/mimir-linux-x64
+curl -LO https://github.com/Atnatewoss/Mimir/releases/latest/download/mimir-linux-x64.sha256
+sha256sum -c mimir-linux-x64.sha256
+chmod +x mimir-linux-x64
+./mimir-linux-x64
+```
+
+The compiled binary is about 150 MB because Bun embeds the runtime and the
+Browser WASM modules. Building from source is below.
 
 ## Run
 
@@ -103,6 +119,7 @@ mimir                  # restore the last layout
 mimir --fresh          # start with one clean shell
 mimir --layout api     # start from a layout saved in the palette
 mimir --check-config   # validate chords and print the config path
+mimir --version        # print the version
 mimir project mimir    # select a project; new shells start there
 mimir project          # print the current project
 mimir --help
