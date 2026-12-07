@@ -31,11 +31,6 @@
       {
         "label": "Home",
         "href": "/"
-      },
-      {
-        "label": "GitHub",
-        "href": "https://github.com/Atnatewoss/Mimir",
-        "external": true
       }
     ]
   },

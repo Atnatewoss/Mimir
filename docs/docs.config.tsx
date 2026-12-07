@@ -10,6 +10,7 @@ import { darksharp } from "@farming-labs/theme/darksharp";
 // the language-agnostic manifest: it is the fallback for frameworkless / non
 // JS-TS setups and the source the docs cloud reads.
 const siteUrl = "https://mimir.atnatewos.dev";
+const repoUrl = "https://github.com/Atnatewoss/Mimir";
 
 const brand = (
   <span className="mimir-nav-brand">
@@ -49,10 +50,16 @@ export default defineDocs({
   nav: {
     title: brand,
     url: "/",
-    links: [
-      { label: "Home", href: "/" },
-      { label: "GitHub", href: "https://github.com/Atnatewoss/Mimir", external: true },
-    ],
+    links: [{ label: "Home", href: "/" }],
+  },
+  // GitHub sits in the sidebar footer beside the theme switch, so the top of the
+  // sidebar stays navigation only.
+  sidebar: {
+    footer: (
+      <a className="mimir-sidebar-github" href={repoUrl} target="_blank" rel="noreferrer noopener">
+        GitHub
+      </a>
+    ),
   },
   ordering: [
     { slug: "architecture" },
