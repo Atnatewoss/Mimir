@@ -155,7 +155,7 @@ views. The full workflow is in [Notes](/docs/notes).
 | `j` / `k` / `g` / `Shift+G` | Move, first, last |
 | `e` / `Enter` | Edit the selected entry in place |
 | `n` | New note |
-| `i` / `o` | Clock in / clock out (Work timesheet) |
+| `i` / `o`, `Shift+I` / `Shift+O` | Clock in or out now, or at a time you type (Work timesheet) |
 | `[` / `]` | Previous / next month, week or meeting |
 | `l` | Open the note's first link in Browser |
 | `Shift+P` | Set the Personal password |

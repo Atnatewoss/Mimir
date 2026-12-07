@@ -138,7 +138,8 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
         <HintRow keys="d · t · a · m" label="journal · today · attendance · meetings (in their space)" />
         <HintRow keys="j k · g G" label="move · first / last" />
         <HintRow keys="Enter / e · n" label="edit in place · new note" />
-        <HintRow keys="i · o" label="clock in · clock out (Work timesheet)" />
+        <HintRow keys="i · o" label="clock in · clock out now (Work timesheet)" />
+        <HintRow keys="Shift+I · Shift+O" label="clock in or out at a time you type" />
         <HintRow keys="[ ]" label="previous / next month, week or meeting" />
         <HintRow keys="l · Shift+P" label="open the note's link · set the Personal password" />
         <HintRow keys="o · x" label="open in its app · open in $EDITOR" />
