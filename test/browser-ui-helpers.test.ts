@@ -4,6 +4,8 @@ import {
   findBookmark,
   groupBookmarks,
   hostOf,
+  shortcutColumns,
+  shortcutEntries,
   siteMonogram,
   urlSecurity,
 } from "../src/modules/browser/browser-ui";
@@ -61,5 +63,40 @@ describe("browser interface helpers", () => {
     expect(targetKind("github.com")).toBe("url");
     expect(targetKind("https://example.com/a")).toBe("url");
     expect(targetKind("how do loops work")).toBe("search");
+  });
+});
+
+describe("new tab shortcuts", () => {
+  const bookmarks = [
+    { title: "ChatGPT", url: "https://chatgpt.com", group: "AI" },
+    { title: "Claude", url: "https://claude.ai", group: "AI" },
+    { title: "Docs", url: "https://docs.google.com", group: "Docs" },
+    { title: "GitHub", url: "https://github.com", group: "Work" },
+    { title: "Lobsters", url: "https://lobste.rs", group: "Read" },
+  ];
+
+  test("takes one bookmark from each group before filling the grid", () => {
+    const entries = shortcutEntries(bookmarks);
+    expect(entries.map((entry) => entry.bookmark.title)).toEqual(["ChatGPT", "Docs", "GitHub", "Lobsters", "Claude"]);
+  });
+
+  test("puts pinned URLs first and never repeats a bookmark", () => {
+    const entries = shortcutEntries(bookmarks, ["https://github.com", "https://chatgpt.com/"]);
+    expect(entries.slice(0, 2).map((entry) => entry.bookmark.title)).toEqual(["GitHub", "ChatGPT"]);
+    expect(new Set(entries.map((entry) => entry.bookmark.url)).size).toBe(entries.length);
+  });
+
+  test("stops at the limit and ignores a pin that matches nothing", () => {
+    const entries = shortcutEntries(bookmarks, ["https://example.com/"], 2);
+    expect(entries).toHaveLength(2);
+    expect(entries[0]?.bookmark.title).toBe("ChatGPT");
+  });
+
+  test("widens the grid as the page grows", () => {
+    expect(shortcutColumns(30)).toBe(1);
+    expect(shortcutColumns(40)).toBe(2);
+    expect(shortcutColumns(60)).toBe(3);
+    expect(shortcutColumns(80)).toBe(4);
+    expect(shortcutColumns(120)).toBe(6);
   });
 });

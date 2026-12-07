@@ -18,6 +18,11 @@ import { DEFAULT_CONFIG, type MimirConfig } from "../src/core/config";
 import { theme } from "../src/app/theme";
 import { TerminalWorkspace } from "../src/modules/terminal/terminal-manager";
 
+// Browser tabs, history and cookies persist under XDG_STATE_HOME. The shots are
+// of a fresh new tab, so the run gets its own state directory instead of
+// inheriting whatever the machine was last browsing.
+process.env.XDG_STATE_HOME = join(tmpdir(), "mimir-docs-state");
+
 // Narrow enough that the text stays readable when the image is scaled into the
 // docs column, wide enough that every section keeps its two-pane layout.
 const WIDTH = 110;
@@ -78,7 +83,13 @@ const SHOTS: Shot[] = [
     settleMs: 600,
   },
   { name: "files", keys: [{ type: "key", name: "3", modifiers: { meta: true } }], settleMs: 500 },
-  { name: "browser", keys: [{ type: "key", name: "4", modifiers: { meta: true } }], settleMs: 900 },
+  {
+    name: "browser",
+    keys: [{ type: "key", name: "4", modifiers: { meta: true } }],
+    // Icons come from the network the first time and from the cache after, so
+    // give the grid a moment to paint them.
+    settleMs: 3000,
+  },
   {
     name: "notes",
     keys: [

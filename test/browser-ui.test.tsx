@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { ImageRenderable } from "@opentui/core";
 import { testRender } from "@opentui/react/test-utils";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BrowserView } from "../src/modules/browser/BrowserView";
@@ -64,6 +64,75 @@ function hash(bytes: Uint8Array): string {
   for (const byte of bytes) value = Math.imul(value ^ byte, 16777619);
   return String(value >>> 0);
 }
+
+test("the new tab shows shortcuts, widens to the library and pins", async () => {
+  const state = mkdtempSync(join(tmpdir(), "mimir-browser-newtab-"));
+  const configHome = mkdtempSync(join(tmpdir(), "mimir-browser-config-"));
+  const previousState = process.env.XDG_STATE_HOME;
+  const previousConfig = process.env.XDG_CONFIG_HOME;
+  process.env.XDG_STATE_HOME = state;
+  process.env.XDG_CONFIG_HOME = configHome;
+  const config = {
+    ...DEFAULT_CONFIG,
+    ui: { ...DEFAULT_CONFIG.ui, hintsDismissed: true },
+    browser: { ...DEFAULT_CONFIG.browser, shortcuts: [] },
+  };
+  const setup = await testRender(
+    <BrowserView
+      active
+      config={config}
+      workspace={null as never}
+      onNotice={() => {}}
+      onHelp={() => {}}
+      onOpenTerminal={() => {}}
+    />,
+    { width: 120, height: 34 },
+  );
+  const { mockInput, renderOnce, captureCharFrame } = setup;
+  const waitFor = async (predicate: (frame: string) => boolean, tries = 120): Promise<string> => {
+    let frame = "";
+    for (let i = 0; i < tries; i += 1) {
+      await renderOnce();
+      frame = captureCharFrame();
+      if (predicate(frame)) return frame;
+      await Bun.sleep(50);
+    }
+    return frame;
+  };
+
+  try {
+    const start = await waitFor((frame) => frame.includes("Mimir Browser") && frame.includes("Your bookmarks"));
+    expect(start).toContain("Search the web, or type an address");
+    expect(start).toContain("view all 22");
+    // The curated grid stops at twelve of the twenty-two bookmarks.
+    expect(start).toContain("Your bookmarks 12");
+
+    await mockInput.pressKey("a");
+    const all = await waitFor((frame) => frame.includes("All bookmarks"));
+    expect(all).toContain("All bookmarks 22");
+    await mockInput.pressKey("a");
+    await waitFor((frame) => frame.includes("Your bookmarks"));
+
+    // Shift+P pins the selected shortcut by URL, not by copying the record.
+    await mockInput.pressKey("p", { shift: true });
+    const saved = JSON.parse(readFileSync(join(configHome, "mimir", "config.json"), "utf8"));
+    expect(saved.browser.shortcuts).toEqual(["https://chatgpt.com"]);
+    expect(saved.browser.bookmarks.length).toBe(DEFAULT_CONFIG.browser.bookmarks.length);
+
+    // Tab moves the cursor into the library, where Enter folds a folder.
+    await mockInput.pressKey("s");
+    await waitFor((frame) => frame.includes("open or fold"));
+    await mockInput.pressKey("return");
+    const folded = await waitFor((frame) => frame.includes("▸ AI"));
+    expect(folded).toContain("▸ AI");
+  } finally {
+    await setup.dispose();
+    if (previousState === undefined) delete process.env.XDG_STATE_HOME;
+    else process.env.XDG_STATE_HOME = previousState;
+    if (previousConfig === undefined) delete process.env.XDG_CONFIG_HOME;
+    else process.env.XDG_CONFIG_HOME = previousConfig;
+  }
+}, 30_000);
 
 test("interactive viewport clicks, types, scrolls and refreshes", async () => {
   const state = mkdtempSync(join(tmpdir(), "mimir-browser-ui-"));

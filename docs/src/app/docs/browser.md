@@ -24,38 +24,59 @@ The rail holds the tabs on top and the bookmarks below them. Each tab shows a
 site marker, its title and a spinner while it loads; the active tab carries the
 accent bar and a `×` to close it, and `+` opens a new one. The rail scrolls on
 its own, so many tabs never squeeze the titles. Bookmarks are listed by group
-under `BOOKMARKS`, with the current page marked in the accent colour; clicking
-one opens it.
+under `BOOKMARKS`, each group with its count and each entry with its favicon;
+clicking one opens it and clicking a heading folds the group.
 
 The address field labels what `Enter` will do: `url` for an address, `search`
 for a bare word (DuckDuckGo), and nothing while the field is empty. The security
 marker reflects the scheme (`⬢` https, `⬡` http, `◇` local, `○` new tab).
 
-## Start screen
+## New tab
 
-New tabs open on grouped bookmarks:
+A new tab is a home page, not a dump of every bookmark: the Mimir mark, a search
+field, and a grid of shortcuts. The field is the address bar, so clicking it (or
+pressing `u`) puts the cursor there; a bare word searches DuckDuckGo and anything
+else is treated as an address.
 
-| Group | Entries |
-| --- | --- |
-| AI | ChatGPT, Claude, Grok, DeepSeek, Z.ai (GLM) |
-| Docs | Google Docs, Google Calendar, Google Drive, Gmail |
-| Reference | MDN, DevDocs, Wikipedia, cheat.sh |
-| Work | GitHub |
-| Read | Hacker News, Lobsters, w3m, Browsh |
-| Social | X, Reddit, Discord, YouTube |
+The grid holds twelve shortcuts. The order is the URLs pinned with `Shift+P`,
+then one bookmark from each group so no folder is invisible, then the rest of the
+library in order. `a` widens the grid to all bookmarks and `a` again returns to
+the shortcuts. Shortcuts are references into `browser.bookmarks`, never copies,
+so pinning and unpinning never duplicates a bookmark record.
 
-The list is scrollable, and `j`/`k` plus `Enter` work without touching the
-mouse. Bookmarks are configuration: edit `browser.bookmarks` (title, URL,
-group) and the start screen follows, keeping your order. Entries that share a
-group label are shown under one heading even if another group appears between
-them in the file. Entries added to the defaults in a later release are merged
-into an unmodified default list, so an upgrade does not leave you with a stale
-6-entry start screen.
+Arrows or `h`/`j`/`k`/`l` move through the grid, `Enter` opens the selected
+shortcut, and a click opens the one under the pointer. The grid shows `Your
+bookmarks 12` with the library total beside it, and the footer repeats the keys
+for the current mode.
 
-The rail lists every bookmark, so a group with many entries simply scrolls
-instead of collapsing into a menu. Press `b` on any page to add it to the
-`Saved` group, or press `b` again to remove it. The start screen keeps the wider
-grid for browsing when the page area is empty.
+### Icons
+
+Every bookmark shows the site's own icon. Mimir reads the home page's
+`<link rel="icon">` entries and prefers the raster ones: png, webp, jpeg, gif and
+the 180px `apple-touch-icon`, because the terminal image loader decodes only
+those formats. Google's favicon service is the fallback for sites that publish
+just an `.ico` or an SVG, put the icon on another host, or declare nothing.
+
+Icons are files under `$XDG_CACHE_HOME/mimir/favicons`, one per host, so a host
+is downloaded once and the first frame after a restart can paint from the cache.
+Only the first 96 KB of a home page is read for its icon links, a host that
+fails is remembered for six hours instead of being retried on every render, and
+a bookmark with no drawable icon shows a neutral dot rather than an invented
+letter.
+
+### The bookmark rail
+
+The rail keeps the full library. Groups are headings with their count, and they
+fold: click one, or press `s` to put the cursor in the rail and use `Enter` (or
+`h` and `l`) on a heading. Every bookmark row shows its favicon and its title,
+truncated at the rail width, with no domain text beside it.
+
+`b` on any page adds it to the `Saved` group or removes it again. Moving a
+bookmark between groups, renaming it or changing its URL is configuration: edit
+`browser.bookmarks` (title, URL, group) and the rail, the grid and the new tab
+follow, keeping your order. Entries that share a group label stay under one
+heading even if another group appears between them in the file, and entries added
+to the defaults in a later release are merged into an unmodified default list.
 
 ## Keys
 
@@ -63,11 +84,15 @@ grid for browsing when the page area is empty.
 | --- | --- |
 | `u` or `/` | Address bar |
 | `Ctrl+L` | Address bar while the page has focus |
-| `Enter` | Go / open the selected bookmark |
-| `j` / `k` | Move through bookmarks, links or menu rows |
+| `Enter` | Go / open the selected shortcut |
+| `←` `→` `↑` `↓` | Move through the shortcut grid |
+| `j` / `k` | Move through shortcuts, links or menu rows |
+| `a` | Show all bookmarks on the new tab, or only the shortcuts |
+| `Shift+P` | Pin or unpin the selected shortcut |
+| `s` | Put the cursor in the bookmark rail (again to leave it) |
 | `Shift+J` / `Shift+K` | Scroll by a page |
 | `g` / `Shift+G` | Top / bottom |
-| `h` / `l` | Back / forward |
+| `h` / `l` | Back / forward, or move along the shortcuts |
 | `t` | New tab |
 | `w` or `x` | Close tab |
 | `[` / `]` | Previous / next tab |

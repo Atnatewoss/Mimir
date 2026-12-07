@@ -61,6 +61,12 @@ export interface BrowserConfig {
   /** Command for the explicit "open in Firefox" action; pages stay in Mimir otherwise. */
   command: string;
   bookmarks: BrowserBookmark[];
+  /**
+   * URLs pinned to the new tab, in order. These are references into
+   * `bookmarks`, not a second copy of them; the grid fills the rest of its
+   * slots from the library. Empty means the default selection.
+   */
+  shortcuts: string[];
 }
 
 export interface EditorConfig {
@@ -182,6 +188,7 @@ export const DEFAULT_CONFIG: MimirConfig = {
   },
   browser: {
     command: "xdg-open",
+    shortcuts: [],
     bookmarks: [
       { title: "ChatGPT", url: "https://chatgpt.com", group: "AI" },
       { title: "Claude", url: "https://claude.ai", group: "AI" },
@@ -417,6 +424,10 @@ export function normalizeConfig(raw: unknown): MimirConfig {
     },
     browser: {
       command: str(browser.command, defaults.browser.command),
+      shortcuts: strList(browser.shortcuts, defaults.browser.shortcuts)
+        .filter((url) => /^https?:\/\//i.test(url.trim()))
+        .map((url) => url.trim())
+        .slice(0, 24),
       bookmarks: migrateDefaultBookmarks(bookmarks(browser.bookmarks, defaults.browser.bookmarks)),
     },
     editor: {
