@@ -408,6 +408,14 @@ export class BrowserWorkspace {
     return this.runNavigation(session, (signal) => session.handle.reload(signal), { clear: true });
   }
 
+  /** Abort the page fetch or load. runNavigation settles the final status. */
+  stop(): boolean {
+    const session = this.activeSession();
+    if (!session || session.status !== "loading") return false;
+    session.controller?.abort();
+    return true;
+  }
+
   // --- interactive viewport ------------------------------------------------
 
   setViewport(viewport: BrowserViewport): void {
