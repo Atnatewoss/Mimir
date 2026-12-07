@@ -10,6 +10,8 @@ are Markdown files on disk, so they still open in Obsidian, Neovim or any other
 editor, and both can point at a folder you choose. The difference is what the
 notes are for, and what protects them.
 
+![Notes: the Personal notebook with the note open beside it](/shots/notes.svg)
+
 | Space | Key | Folder | Password |
 | --- | --- | --- | --- |
 | Personal | `p` | `notes.personal.directory` | Optional, encrypts text at rest |

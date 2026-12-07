@@ -10,6 +10,8 @@ The Browser section renders pages in the terminal through an in-process engine
 checking surface, not a replacement for a full desktop browser - `o` hands the
 current URL to Firefox when a page needs the real thing.
 
+![The browser: toolbar, bookmark rail and the page](/shots/browser.svg)
+
 ## Browser chrome
 
 The section is laid out like a real browser: a navigation toolbar, a vertical

@@ -8,6 +8,8 @@ description: "Browse the real Linux filesystem in Mimir with inline image and MP
 Files starts in your home directory and browses the real filesystem. Nothing is
 copied or indexed; the list is the directory.
 
+![Files: the folder list with a preview pane](/shots/files.svg)
+
 | Keys | Action |
 | --- | --- |
 | `j` / `k` | Select |

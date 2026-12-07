@@ -9,6 +9,8 @@ Movies is a launcher around the real luffy flow, not a catalogue or a player.
 The section presents it as Mimir Cinema: a poster shelf for discovery, a detail
 panel for the selected title, and the same search underneath.
 
+![Mimir Cinema: the poster shelf and the selected title](/shots/movies.svg)
+
 1. Search a title, or browse the Modern, Classics and Television shelves.
 2. For a series, choose a season and an episode or range.
 3. `Enter` runs luffy in the Movies section's own terminal. The picker does not

@@ -11,6 +11,8 @@ rail in the app - Overview, Processes, Containers and Network - so those four
 share a place without becoming top-level destinations, and every other section
 gets the full width.
 
+![The top bar: one row of sections, with the current one marked](/shots/terminal.svg)
+
 | Keys | Action |
 | --- | --- |
 | `Alt+1` … `Alt+6` | Go to a top tab (`Alt+1` is Terminal) |

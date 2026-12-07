@@ -1,0 +1,294 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="516" viewBox="0 0 880 516" role="img">
+<rect width="880" height="516" fill="#0e1014"/>
+<rect x="0" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect x="8" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="0" width="8" height="17" fill="rgb(32 36 44)"/>
+<rect x="24" y="0" width="48" height="17" fill="rgb(14 16 20)"/>
+<rect x="72" y="0" width="24" height="17" fill="rgb(14 16 20)"/>
+<rect x="96" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect x="104" y="0" width="72" height="17" fill="rgb(14 16 20)"/>
+<rect x="176" y="0" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="192" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect x="200" y="0" width="56" height="17" fill="rgb(14 16 20)"/>
+<rect x="256" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect x="264" y="0" width="8" height="17" fill="rgb(22 26 33)"/>
+<rect x="272" y="0" width="8" height="17" fill="rgb(22 26 33)"/>
+<rect x="280" y="0" width="48" height="17" fill="rgb(22 26 33)"/>
+<rect x="328" y="0" width="8" height="17" fill="rgb(22 26 33)"/>
+<rect x="336" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect x="344" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect x="352" y="0" width="64" height="17" fill="rgb(14 16 20)"/>
+<rect x="416" y="0" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="432" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect x="440" y="0" width="48" height="17" fill="rgb(14 16 20)"/>
+<rect x="488" y="0" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="504" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect x="512" y="0" width="56" height="17" fill="rgb(14 16 20)"/>
+<rect x="568" y="0" width="264" height="17" fill="rgb(14 16 20)"/>
+<rect x="832" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect x="840" y="0" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="856" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect x="864" y="0" width="16" height="17" fill="rgb(14 16 20)"/>
+<text x="8" y="14" fill="rgb(13 13 13)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">▗</text>
+<text x="16" y="14" fill="rgb(14 14 14)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">▄</text>
+<text x="24" y="14" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> mimir</text>
+<text x="96" y="14" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">1</text>
+<text x="104" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="72" lengthAdjust="spacingAndGlyphs"> Terminal</text>
+<text x="192" y="14" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">2</text>
+<text x="200" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs"> System</text>
+<text x="272" y="14" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">3</text>
+<text x="280" y="14" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> Files</text>
+<text x="344" y="14" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">4</text>
+<text x="352" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs"> Browser</text>
+<text x="432" y="14" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">5</text>
+<text x="440" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> Notes</text>
+<text x="504" y="14" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">6</text>
+<text x="512" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs"> Movies</text>
+<text x="832" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">n</text>
+<text x="856" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">t</text>
+<rect x="0" y="17" width="880" height="17" fill="rgb(14 16 20)"/>
+<text x="0" y="31" fill="rgb(35 40 51)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="880" lengthAdjust="spacingAndGlyphs">──────────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<rect x="0" y="34" width="880" height="17" fill="rgb(14 16 20)"/>
+<rect x="0" y="51" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="51" width="40" height="17" fill="rgb(14 16 20)"/>
+<rect x="56" y="51" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="72" y="51" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect x="80" y="51" width="720" height="17" fill="rgb(14 16 20)"/>
+<rect x="800" y="51" width="64" height="17" fill="rgb(14 16 20)"/>
+<rect x="864" y="51" width="16" height="17" fill="rgb(14 16 20)"/>
+<text x="16" y="65" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="40" lengthAdjust="spacingAndGlyphs">Files</text>
+<text x="72" y="65" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">~</text>
+<text x="800" y="65" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs">24 items</text>
+<rect x="0" y="68" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="68" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="68" width="144" height="17" fill="rgb(14 16 20)"/>
+<rect x="176" y="68" width="616" height="17" fill="rgb(14 16 20)"/>
+<rect x="792" y="68" width="72" height="17" fill="rgb(14 16 20)"/>
+<rect x="864" y="68" width="16" height="17" fill="rgb(14 16 20)"/>
+<text x="16" y="82" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">› </text>
+<text x="32" y="82" fill="rgb(102 102 102)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="144" lengthAdjust="spacingAndGlyphs">Filter this folder</text>
+<text x="792" y="82" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="72" lengthAdjust="spacingAndGlyphs"> / filter</text>
+<rect x="0" y="85" width="880" height="17" fill="rgb(14 16 20)"/>
+<rect x="0" y="102" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="102" width="32" height="17" fill="rgb(22 26 33)"/>
+<rect x="48" y="102" width="104" height="17" fill="rgb(22 26 33)"/>
+<rect x="152" y="102" width="160" height="17" fill="rgb(22 26 33)"/>
+<rect x="312" y="102" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="102" width="24" height="17" fill="rgb(14 16 20)"/>
+<rect x="344" y="102" width="96" height="17" fill="rgb(14 16 20)"/>
+<rect x="440" y="102" width="440" height="17" fill="rgb(14 16 20)"/>
+<text x="16" y="116" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="32" lengthAdjust="spacingAndGlyphs">▌ ▸ </text>
+<text x="48" y="116" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="104" lengthAdjust="spacingAndGlyphs">Applications/</text>
+<text x="312" y="116" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<text x="344" y="116" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="96" lengthAdjust="spacingAndGlyphs">Applications</text>
+<rect x="0" y="119" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="119" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="119" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="119" width="64" height="17" fill="rgb(14 16 20)"/>
+<rect x="112" y="119" width="200" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="119" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="119" width="24" height="17" fill="rgb(14 16 20)"/>
+<rect x="344" y="119" width="48" height="17" fill="rgb(14 16 20)"/>
+<rect x="392" y="119" width="488" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="133" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▸ </text>
+<text x="48" y="133" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs">Desktop/</text>
+<text x="312" y="133" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<text x="344" y="133" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs">Folder</text>
+<rect x="0" y="136" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="136" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="136" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="136" width="80" height="17" fill="rgb(14 16 20)"/>
+<rect x="128" y="136" width="184" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="136" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="136" width="24" height="17" fill="rgb(14 16 20)"/>
+<rect x="344" y="136" width="112" height="17" fill="rgb(14 16 20)"/>
+<rect x="456" y="136" width="424" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="150" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▸ </text>
+<text x="48" y="150" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="80" lengthAdjust="spacingAndGlyphs">Documents/</text>
+<text x="312" y="150" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<text x="344" y="150" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="112" lengthAdjust="spacingAndGlyphs">~/Applications</text>
+<rect x="0" y="153" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="153" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="153" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="153" width="80" height="17" fill="rgb(14 16 20)"/>
+<rect x="128" y="153" width="184" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="153" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="153" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="167" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▸ </text>
+<text x="48" y="167" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="80" lengthAdjust="spacingAndGlyphs">Downloads/</text>
+<text x="312" y="167" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<rect x="0" y="170" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="170" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="170" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="170" width="56" height="17" fill="rgb(14 16 20)"/>
+<rect x="104" y="170" width="208" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="170" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="170" width="24" height="17" fill="rgb(14 16 20)"/>
+<rect x="344" y="170" width="232" height="17" fill="rgb(14 16 20)"/>
+<rect x="576" y="170" width="304" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="184" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▸ </text>
+<text x="48" y="184" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs">github/</text>
+<text x="312" y="184" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<text x="344" y="184" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="232" lengthAdjust="spacingAndGlyphs">Enter or l opens this folder.</text>
+<rect x="0" y="187" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="187" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="187" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="187" width="128" height="17" fill="rgb(14 16 20)"/>
+<rect x="176" y="187" width="136" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="187" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="187" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="201" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▸ </text>
+<text x="48" y="201" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="128" lengthAdjust="spacingAndGlyphs">github-for-icog/</text>
+<text x="312" y="201" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<rect x="0" y="204" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="204" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="204" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="204" width="24" height="17" fill="rgb(14 16 20)"/>
+<rect x="72" y="204" width="240" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="204" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="204" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="218" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▸ </text>
+<text x="48" y="218" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="24" lengthAdjust="spacingAndGlyphs">go/</text>
+<text x="312" y="218" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<rect x="0" y="221" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="221" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="221" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="221" width="48" height="17" fill="rgb(14 16 20)"/>
+<rect x="96" y="221" width="216" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="221" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="221" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="235" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▸ </text>
+<text x="48" y="235" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs">Music/</text>
+<text x="312" y="235" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<rect x="0" y="238" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="238" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="238" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="238" width="120" height="17" fill="rgb(14 16 20)"/>
+<rect x="168" y="238" width="144" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="238" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="238" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="252" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▸ </text>
+<text x="48" y="252" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="120" lengthAdjust="spacingAndGlyphs">obsidian-vault/</text>
+<text x="312" y="252" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<rect x="0" y="255" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="255" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="255" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="255" width="72" height="17" fill="rgb(14 16 20)"/>
+<rect x="120" y="255" width="192" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="255" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="255" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="269" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▸ </text>
+<text x="48" y="269" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="72" lengthAdjust="spacingAndGlyphs">Pictures/</text>
+<text x="312" y="269" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<rect x="0" y="272" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="272" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="272" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="272" width="56" height="17" fill="rgb(14 16 20)"/>
+<rect x="104" y="272" width="208" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="272" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="272" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="286" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▸ </text>
+<text x="48" y="286" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs">Public/</text>
+<text x="312" y="286" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<rect x="0" y="289" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="289" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="289" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="289" width="56" height="17" fill="rgb(14 16 20)"/>
+<rect x="104" y="289" width="208" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="289" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="289" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="303" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▸ </text>
+<text x="48" y="303" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs">Videos/</text>
+<text x="312" y="303" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<rect x="0" y="306" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="306" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="306" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="306" width="184" height="17" fill="rgb(14 16 20)"/>
+<rect x="232" y="306" width="80" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="306" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="306" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="320" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▶ </text>
+<text x="48" y="320" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="184" lengthAdjust="spacingAndGlyphs">2026-11-11 13-12-15.mp4</text>
+<text x="312" y="320" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<rect x="0" y="323" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="323" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="323" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="323" width="184" height="17" fill="rgb(14 16 20)"/>
+<rect x="232" y="323" width="80" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="323" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="323" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="337" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▶ </text>
+<text x="48" y="337" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="184" lengthAdjust="spacingAndGlyphs">2026-11-11 14-00-41.mp4</text>
+<text x="312" y="337" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<rect x="0" y="340" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="340" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="340" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="340" width="184" height="17" fill="rgb(14 16 20)"/>
+<rect x="232" y="340" width="80" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="340" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="340" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="354" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▶ </text>
+<text x="48" y="354" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="184" lengthAdjust="spacingAndGlyphs">2026-11-16 20-21-58.mp4</text>
+<text x="312" y="354" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<rect x="0" y="357" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="357" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="357" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="357" width="184" height="17" fill="rgb(14 16 20)"/>
+<rect x="232" y="357" width="80" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="357" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="357" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="371" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▶ </text>
+<text x="48" y="371" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="184" lengthAdjust="spacingAndGlyphs">2026-11-24 13-35-26.mp4</text>
+<text x="312" y="371" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<rect x="0" y="374" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="374" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="374" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="374" width="184" height="17" fill="rgb(14 16 20)"/>
+<rect x="232" y="374" width="80" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="374" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="374" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="388" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▶ </text>
+<text x="48" y="388" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="184" lengthAdjust="spacingAndGlyphs">2026-12-01 23-47-44.mp4</text>
+<text x="312" y="388" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">▀</text>
+<rect x="0" y="391" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="391" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="391" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="391" width="184" height="17" fill="rgb(14 16 20)"/>
+<rect x="232" y="391" width="80" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="391" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="391" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="405" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▶ </text>
+<text x="48" y="405" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="184" lengthAdjust="spacingAndGlyphs">2026-12-04 20-11-15.mp4</text>
+<rect x="0" y="408" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="408" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="408" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="408" width="128" height="17" fill="rgb(14 16 20)"/>
+<rect x="176" y="408" width="136" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="408" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="408" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="422" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">≡ </text>
+<text x="48" y="422" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="128" lengthAdjust="spacingAndGlyphs">delta-install.sh</text>
+<rect x="0" y="425" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="425" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="32" y="425" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="48" y="425" width="120" height="17" fill="rgb(14 16 20)"/>
+<rect x="168" y="425" width="144" height="17" fill="rgb(14 16 20)"/>
+<rect x="312" y="425" width="8" height="17" fill="rgb(37 37 39)"/>
+<rect x="320" y="425" width="560" height="17" fill="rgb(14 16 20)"/>
+<text x="32" y="439" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">▣ </text>
+<text x="48" y="439" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="120" lengthAdjust="spacingAndGlyphs">engineering.zip</text>
+<rect x="0" y="442" width="880" height="17" fill="rgb(14 16 20)"/>
+<rect x="0" y="459" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="16" y="459" width="608" height="17" fill="rgb(14 16 20)"/>
+<rect x="624" y="459" width="256" height="17" fill="rgb(14 16 20)"/>
+<text x="16" y="473" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="608" lengthAdjust="spacingAndGlyphs">j k move · enter open · h parent · o external · . hidden · r reload · ? keys</text>
+<rect x="0" y="476" width="880" height="17" fill="rgb(14 16 20)"/>
+<text x="0" y="490" fill="rgb(35 40 51)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="880" lengthAdjust="spacingAndGlyphs">──────────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<rect x="0" y="493" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect x="8" y="493" width="352" height="17" fill="rgb(14 16 20)"/>
+<rect x="360" y="493" width="224" height="17" fill="rgb(14 16 20)"/>
+<rect x="584" y="493" width="288" height="17" fill="rgb(14 16 20)"/>
+<rect x="872" y="493" width="8" height="17" fill="rgb(14 16 20)"/>
+<text x="8" y="507" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="352" lengthAdjust="spacingAndGlyphs">? shortcuts   Ctrl+Tab sections   Alt+Q quit</text>
+<text x="584" y="507" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="288" lengthAdjust="spacingAndGlyphs">files · device files · media preview</text>
+</svg>

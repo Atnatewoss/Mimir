@@ -12,6 +12,8 @@ Mimir is a TUI workspace, not a terminal emulator. Shells and Neovim run in real
 PTYs, mpv plays video in its own window, and documents open in their own
 applications. The browser is the exception, with its own in-process engine.
 
+![Mimir on the Terminal section, with the top bar and the session tabs](/shots/terminal.svg)
+
 ## Install
 
 Linux, Bun 1.4 or newer, and a shell.

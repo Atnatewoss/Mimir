@@ -117,6 +117,8 @@ unsaved. Invalid JSON is never written - the parser's error is shown and the
 buffer stays dirty. Warnings (a chord that needs the kitty protocol, a missing
 shell) are shown above the buffer and do not block saving.
 
+![Settings: the config file with its parser warnings above it](/shots/settings.svg)
+
 ## Validation rules
 
 - Chords must parse (`modifier+key`, one key).
