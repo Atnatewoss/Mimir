@@ -102,6 +102,17 @@ export function SystemView({ active, onHelp, onNotice, onOpenSection }: ModulePr
   const loadWeather = useCallback(
     async (force = false, target = location) => {
       const key = target.trim();
+      // An empty location means no network request: resolving the caller's
+      // position from their IP address is opt-in via `l`.
+      if (!key) {
+        weatherAbort.current?.abort();
+        weatherRequestId.current += 1;
+        weatherCache.current = null;
+        setWeather(null);
+        setWeatherError(null);
+        setWeatherLoading(false);
+        return;
+      }
       const cached = weatherCache.current;
       if (!force && cached?.key === key && Date.now() - cached.at < WEATHER_CACHE_MS) {
         setWeather(cached.report);
@@ -511,7 +522,7 @@ function WeatherPanel({
           </>
         ) : (
           <text fg={theme.dim}>
-            {location ? `No weather for ${location} yet.` : "Weather is not loaded yet."} Press r to retry.
+            {location ? `No weather for ${location} yet. Press r to retry.` : "Set a location with l to load weather."}
           </text>
         )}
       </box>
