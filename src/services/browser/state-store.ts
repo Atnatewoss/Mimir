@@ -1,6 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseStorageState, parseTabState, type StorageState, type TabState } from "@tinybrowser/wasm";
+import { oneLine } from "../../core/text";
 import { stateDirectory } from "../state/session-store";
 
 /**
@@ -41,7 +42,7 @@ export function loadBrowserState(path = browserStatePath()): SavedBrowserState |
       const candidate = entry as Record<string, unknown>;
       if (typeof candidate.title !== "string") continue;
       try {
-        tabs.push({ title: candidate.title.slice(0, 120), state: parseTabState(candidate.state) });
+        tabs.push({ title: oneLine(candidate.title, 120), state: parseTabState(candidate.state) });
       } catch {
         // One stale tab must not discard the rest of the session.
       }
@@ -72,7 +73,7 @@ export function saveBrowserState(state: SavedBrowserState, path = browserStatePa
   mkdirSync(dirname(path), { recursive: true });
   const temporary = `${path}.tmp`;
   const tabs = state.tabs.slice(0, MAX_TABS).map((tab) => ({
-    title: tab.title.slice(0, 120),
+    title: oneLine(tab.title, 120),
     state: tab.state,
   }));
   const payload = {
@@ -84,4 +85,9 @@ export function saveBrowserState(state: SavedBrowserState, path = browserStatePa
   // Browser state can contain cookies; keep it private to the user.
   writeFileSync(temporary, `${JSON.stringify(payload, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
   renameSync(temporary, path);
+}
+
+/** Forget saved tabs and cookies. A missing file is already clear. */
+export function clearBrowserState(path = browserStatePath()): void {
+  rmSync(path, { force: true });
 }

@@ -29,7 +29,7 @@ class FaviconStore {
   getSnapshot = (): ReadonlyMap<string, FaviconEntry> => this.snapshot;
 
   /** Start resolving every host that has no entry yet. */
-  ensure(hosts: readonly string[]): void {
+  ensure(hosts: readonly string[], fallback = true): void {
     // Tests render the real view with the real default bookmark list. Reading
     // the user's cache or the network there would make the suite depend on the
     // machine, so the icons stay unloaded and the neutral marker is drawn.
@@ -51,7 +51,7 @@ class FaviconStore {
       this.entries.set(host, { state: "loading", path: null });
       this.pending.add(host);
       changed = true;
-      void resolveFavicon(host)
+      void resolveFavicon(host, { fallback })
         .then((path) => this.set(host, path ? { state: "ready", path } : { state: "failed", path: null }))
         .catch(() => this.set(host, { state: "failed", path: null }))
         .finally(() => this.pending.delete(host));
@@ -75,13 +75,16 @@ const NETWORK_DISABLED = process.env.NODE_ENV === "test";
 export const favicons = new FaviconStore();
 
 /** Subscribe a view to the store and make sure the hosts are being resolved. */
-export function useFavicons(hosts: readonly string[]): ReadonlyMap<string, FaviconEntry> {
+export function useFavicons(
+  hosts: readonly string[],
+  fallback = true,
+): ReadonlyMap<string, FaviconEntry> {
   const snapshot = useSyncExternalStore(favicons.subscribe, favicons.getSnapshot, favicons.getSnapshot);
   // Resolution starts after the commit; starting it during render would update
   // this component from inside its own render.
   const key = hosts.join("\u0000");
   useEffect(() => {
-    favicons.ensure(hosts);
-  }, [key]);
+    favicons.ensure(hosts, fallback);
+  }, [key, fallback]);
   return snapshot;
 }

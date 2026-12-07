@@ -4,6 +4,7 @@ import { createNodeTransport, createNodeWasi } from "@tinybrowser/wasm/node";
 import coreWasm from "@tinybrowser/wasm/core.wasm";
 import core2Wasm from "@tinybrowser/wasm/core2.wasm";
 import core3Wasm from "@tinybrowser/wasm/core3.wasm";
+import { oneLine, stripControl } from "../../core/text";
 import type {
   BrowserContext,
   BrowserTab,
@@ -160,7 +161,7 @@ const LINK_SCRIPT = `(() => {
 })()`;
 
 function cleanText(raw: string): string {
-  return raw
+  return stripControl(raw)
     .replace(/\r\n?/g, "\n")
     .replace(/\u00a0/g, " ")
     .replace(/\t/g, "  ")
@@ -201,7 +202,7 @@ function readLinks(tab: BrowserTab): BrowserLink[] {
       const candidate = entry as { text?: unknown; url?: unknown };
       if (typeof candidate.url !== "string" || typeof candidate.text !== "string") continue;
       if (!/^https?:/i.test(candidate.url)) continue;
-      links.push({ index: links.length, text: candidate.text, url: candidate.url });
+      links.push({ index: links.length, text: oneLine(candidate.text, 180) || candidate.url, url: candidate.url });
       if (links.length >= MAX_LINKS) break;
     }
     return links;
@@ -226,8 +227,8 @@ function readPage(tab: BrowserTab, result: NavigationResult | null): BrowserPage
   const { text, truncated } = limitText(rawText);
   const response = tab.lastResponse();
   return {
-    url,
-    title: tab.title().trim() || fallbackTitle(url),
+    url: oneLine(url, 2048),
+    title: oneLine(tab.title(), 200) || fallbackTitle(url),
     text,
     links: readLinks(tab),
     canGoBack: tab.canGoBack(),

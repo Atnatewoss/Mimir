@@ -11,6 +11,7 @@ import type {
 } from "../../services/browser/backend";
 import { createTinyBrowserBackend } from "../../services/browser/backend";
 import {
+  clearBrowserState,
   loadBrowserState,
   saveBrowserState,
   type SavedBrowserState,
@@ -783,6 +784,38 @@ export class BrowserWorkspace {
     } catch {
       // Persistence is best effort; the live pages stay usable.
     }
+  }
+
+  /**
+   * Drop saved tabs, cookies and the live engine, then start a clean backend.
+   * The pages in this process are disposed before the state file is removed so
+   * a late persist cannot write the old session back.
+   */
+  async clearData(): Promise<void> {
+    if (this.disposed) return;
+    if (this.startPromise) {
+      try {
+        await this.startPromise;
+      } catch {
+        // The failed start already set the visible error; clearing retries it.
+      }
+    }
+    if (this.disposed) return;
+    for (const session of this.sessions.values()) {
+      this.clearInteraction(session);
+      session.controller?.abort();
+      session.handle.dispose();
+    }
+    this.sessions.clear();
+    this.order = [];
+    this.activeId = null;
+    this.backend?.dispose();
+    this.backend = null;
+    this.error = null;
+    this.starting = false;
+    clearBrowserState();
+    this.emit();
+    await this.ensureStarted();
   }
 
   dispose(): void {

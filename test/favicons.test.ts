@@ -76,6 +76,20 @@ describe("favicon cache", () => {
     expect(cachedFavicon("noicon.example", directory)).toBe(path);
   });
 
+  test("does not ask the icon service when the fallback is disabled", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mimir-favicons-"));
+    const calls: string[] = [];
+    const fetchImpl = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      calls.push(url);
+      return responding('<link rel="icon" href="/favicon.ico">', "text/html");
+    }) as unknown as typeof fetch;
+
+    const path = await resolveFavicon("noicon.example", { directory, fetchImpl, fallback: false });
+    expect(path).toBeNull();
+    expect(calls.some((url) => url.includes("google.com"))).toBe(false);
+  });
+
   test("remembers a failure instead of asking again", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mimir-favicons-"));
     let calls = 0;

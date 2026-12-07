@@ -67,6 +67,11 @@ export interface BrowserConfig {
    * slots from the library. Empty means the default selection.
    */
   shortcuts: string[];
+  /**
+   * Ask Google's favicon service when a site publishes no icon Mimir can draw.
+   * Turning this off keeps bookmark hostnames on the machine.
+   */
+  faviconFallback: boolean;
 }
 
 export interface EditorConfig {
@@ -189,6 +194,7 @@ export const DEFAULT_CONFIG: MimirConfig = {
   browser: {
     command: "xdg-open",
     shortcuts: [],
+    faviconFallback: true,
     bookmarks: [
       { title: "ChatGPT", url: "https://chatgpt.com", group: "AI" },
       { title: "Claude", url: "https://claude.ai", group: "AI" },
@@ -429,6 +435,7 @@ export function normalizeConfig(raw: unknown): MimirConfig {
         .map((url) => url.trim())
         .slice(0, 24),
       bookmarks: migrateDefaultBookmarks(bookmarks(browser.bookmarks, defaults.browser.bookmarks)),
+      faviconFallback: bool(browser.faviconFallback, defaults.browser.faviconFallback),
     },
     editor: {
       command: str(editor.command, defaults.editor.command),
