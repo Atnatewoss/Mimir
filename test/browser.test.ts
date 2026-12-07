@@ -7,8 +7,8 @@ import type {
   StorageState,
   TabState,
 } from "../src/services/browser/backend";
-import { loadBrowserState, saveBrowserState, type SavedBrowserState } from "../src/services/browser/state-store";
-import { mkdtempSync, statSync } from "node:fs";
+import { clearBrowserState, loadBrowserState, saveBrowserState, type SavedBrowserState } from "../src/services/browser/state-store";
+import { existsSync, mkdtempSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -308,6 +308,22 @@ describe("browser state store", () => {
   test("ignores malformed state", () => {
     const path = join(mkdtempSync(join(tmpdir(), "mimir-browser-store-")), "browser.json");
     saveBrowserState({ version: 1, activeIndex: 0, tabs: [] }, path);
+    expect(loadBrowserState(path)).toBeNull();
+  });
+
+  test("clears tabs and cookies from disk", () => {
+    const path = join(mkdtempSync(join(tmpdir(), "mimir-browser-store-")), "browser.json");
+    saveBrowserState(
+      {
+        version: 1,
+        activeIndex: 0,
+        tabs: [{ title: "Saved", state: tabState("https://saved.example/") }],
+      },
+      path,
+    );
+    expect(existsSync(path)).toBe(true);
+    clearBrowserState(path);
+    expect(existsSync(path)).toBe(false);
     expect(loadBrowserState(path)).toBeNull();
   });
 });

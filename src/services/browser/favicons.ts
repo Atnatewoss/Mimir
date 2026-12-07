@@ -32,6 +32,8 @@ export interface FaviconOptions {
   directory?: string;
   now?: () => number;
   timeoutMs?: number;
+  /** Ask Google's service when the site publishes no usable icon. */
+  fallback?: boolean;
 }
 
 interface CachedIcon {
@@ -242,13 +244,16 @@ export async function resolveFavicon(host: string, options: FaviconOptions = {})
   const now = options.now ?? Date.now;
   const timeoutMs = options.timeoutMs ?? 4000;
   const fetchImpl = options.fetchImpl ?? fetch;
+  const fallback = options.fallback ?? true;
   const cached = cachedFavicon(host, directory);
   if (cached) return cached;
   if (failedRecently(host, directory, now())) return null;
 
   const icon =
     (await fetchDeclaredIcon(host, fetchImpl, timeoutMs)) ??
-    (await fetchRaster(`${FALLBACK_ROOT}?domain=${encodeURIComponent(host)}&sz=64`, fetchImpl, timeoutMs));
+    (fallback
+      ? await fetchRaster(`${FALLBACK_ROOT}?domain=${encodeURIComponent(host)}&sz=64`, fetchImpl, timeoutMs)
+      : null);
 
   if (!icon) {
     rememberFailure(host, directory, now());

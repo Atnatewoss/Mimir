@@ -17,6 +17,7 @@ import type { ScreenTimeRecord, ScreenTimeDay } from "../../services/screentime/
 import { ConfigView } from "../../modules/config/ConfigView";
 import type { TabId } from "../../types/tab";
 import type { BrowserRequest } from "../modules/types";
+import { SectionBoundary } from "../ErrorBoundary";
 
 export interface ScreenTimeCallbacks {
   getToday: () => ScreenTimeRecord;
@@ -204,7 +205,7 @@ export function Workspace(props: WorkspaceProps) {
 function Layer({ visible, children }: { visible: boolean; children: ReactNode }) {
   return (
     <box position="absolute" left={0} top={0} width="100%" height="100%" flexDirection="column" visible={visible}>
-      {children}
+      <SectionBoundary resetKey={visible}>{children}</SectionBoundary>
     </box>
   );
 }

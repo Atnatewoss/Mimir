@@ -50,6 +50,8 @@ deletes a key it does not understand.
   },
   "browser": {
     "command": "xdg-open",
+    "shortcuts": [],
+    "faviconFallback": true,
     "bookmarks": [
       { "title": "ChatGPT", "url": "https://chatgpt.com", "group": "AI" }
     ]
@@ -95,6 +97,8 @@ deletes a key it does not understand.
 | `keyboard.tabSlots` | One chord per top-bar section (six). Extra slots are ignored. |
 | `browser.command` | External opener used by `o`. |
 | `browser.bookmarks` | Order is kept. `group` is free text; entries are grouped in the start screen in order of first appearance. |
+| `browser.shortcuts` | Bookmark URLs pinned to the new tab, in order. They refer to entries in `bookmarks`. |
+| `browser.faviconFallback` | When `true`, a site with no drawable icon is looked up through Google's favicon service. Set `false` to keep bookmark hostnames local. |
 | `editor.command` | `auto` resolves `$VISUAL`, `$EDITOR`, then `nvim`, `vim`, `nano`. |
 | `notes.directory` | `auto` is `$XDG_DATA_HOME/mimir/notes`; the two spaces live below it. A path may start with `~`. |
 | `notes.personal.directory` | Folder for the Personal notebook. `auto` is `<notes.directory>/personal`. Its password option encrypts text at rest. |

@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { oneLine, stripControl } from "../../core/text";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -76,7 +77,9 @@ export function parseSummary(value: unknown): SummaryFields | null {
   if (entry.type === "disambiguation") return null;
 
   const synopsis =
-    typeof entry.extract === "string" && entry.extract.trim().length > 0 ? entry.extract.trim() : null;
+    typeof entry.extract === "string" && entry.extract.trim().length > 0
+      ? stripControl(entry.extract).trim()
+      : null;
 
   const thumbnail = entry.thumbnail;
   const original = entry.originalimage;
@@ -88,7 +91,7 @@ export function parseSummary(value: unknown): SummaryFields | null {
       /^https:\/\//.test((image as Record<string, unknown>).source as string),
   );
 
-  const title = typeof entry.title === "string" ? entry.title : null;
+  const title = typeof entry.title === "string" ? oneLine(entry.title, 200) : null;
   if (!synopsis && !candidate) return null;
   return { posterUrl: candidate?.source ?? null, synopsis, source: title };
 }

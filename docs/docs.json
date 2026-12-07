@@ -41,7 +41,8 @@
     { "slug": "project" },
     { "slug": "vault" },
     { "slug": "profile" },
-    { "slug": "themes" }
+    { "slug": "themes" },
+    { "slug": "privacy" }
   ],
   "search": {
     "provider": "simple",

@@ -1,0 +1,33 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.x"
+      - run: bun install --frozen-lockfile
+      - run: bunx tsc --noEmit
+      - run: bun test
+      - run: bun run build
+      - name: Name the binary and write a checksum
+        run: |
+          cp dist/mimir dist/mimir-linux-x64
+          cd dist
+          sha256sum mimir-linux-x64 > mimir-linux-x64.sha256
+          cat mimir-linux-x64.sha256
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/mimir-linux-x64
+            dist/mimir-linux-x64.sha256
+          generate_release_notes: true

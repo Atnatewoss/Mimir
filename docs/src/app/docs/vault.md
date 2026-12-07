@@ -79,10 +79,10 @@ before it opens, so a paste cannot fall through into a shell or an editor.
 - **Secrets are read one at a time.** A copy runs `bw get <field> --raw`, writes
   the value to the clipboard and forgets it. The value is never rendered and
   never kept in state.
-- **The clipboard is the boundary.** Whatever you copy lives in the clipboard
-  (and possibly a clipboard manager) until it is replaced. Mimir does not clear
-  it; on a remote shell the copy may use OSC 52 and end up in the terminal's
-  clipboard.
+- **The clipboard is the boundary.** A copied field is cleared after 30
+  seconds, and locking the vault clears it immediately. A clipboard manager may
+  still have captured the value, and on a remote shell the copy may use OSC 52
+  and end up in the terminal's clipboard.
 - **Sessions have an owner.** A key Mimir unlocked is Mimir's and `l` may lock
   it. A `BW_SESSION` inherited from the shell is the user's: Mimir only reads
   with it, never locks or rotates it, and reports an invalid one instead of

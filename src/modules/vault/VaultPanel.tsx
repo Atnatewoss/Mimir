@@ -3,7 +3,7 @@ import { useKeyboard, usePaste, useRenderer, useTerminalDimensions } from "@open
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OverlayFrame } from "../../app/overlays/OverlayFrame";
 import { theme } from "../../app/theme";
-import { copyText } from "../../services/clipboard/clipboard";
+import { clearSecretClipboard, copySecret } from "../../services/clipboard/clipboard";
 import {
   forgetVaultSession,
   inheritedSessionPresent,
@@ -215,6 +215,8 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
       onNotice("BW_SESSION belongs to this shell; Mimir will not lock it");
       return;
     }
+    // A password copied a moment ago should not outlive the session.
+    clearSecretClipboard(renderer);
     setItems([]);
     clearPassword();
     setQuery("");
@@ -261,7 +263,7 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
       const id = request.current;
       try {
         const value = await readVaultField(item.id, field);
-        const result = await copyText(renderer, value);
+        const result = await copySecret(renderer, value);
         onNotice(
           result === "failed"
             ? `Copy failed · ${field} for ${clip(item.name, 24)}`
@@ -512,7 +514,7 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
               ? "type to filter · ↑↓ move · Enter copy password · Esc back"
               : "j/k move · Enter password · u user · t otp · / filter · r reload · l lock"}
           </text>
-          <text fg={theme.dim}>Secrets are copied to the clipboard, never shown or saved.</text>
+          <text fg={theme.dim}>Secrets are copied to the clipboard, then cleared after 30 seconds.</text>
         </>
       ) : null}
 

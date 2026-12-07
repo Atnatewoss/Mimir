@@ -177,7 +177,7 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const shortcutList = useMemo(() => shortcutEntries(bookmarks, pinned), [bookmarks, pinned]);
   const gridEntries = showAll ? orderedBookmarks : shortcutList;
   const hosts = useMemo(() => bookmarks.map((bookmark) => hostOf(bookmark.url)), [bookmarks]);
-  const icons = useFavicons(hosts);
+  const icons = useFavicons(hosts, config.browser.faviconFallback);
   const pinnedSet = useMemo(() => new Set(pinned), [pinned]);
   const railRows = useMemo(() => {
     const rows: RailRow[] = [];
@@ -573,6 +573,20 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     setMenuOpen(true);
   }, [setAddressFocus]);
 
+  const clearData = useCallback(() => {
+    void browser
+      .clearData()
+      .then(() => {
+        setPinned([...(config.browser.shortcuts ?? [])]);
+        setShowAll(false);
+        onNotice("Browser data cleared");
+      })
+      .catch((error) => {
+        const message = error instanceof Error ? error.message : String(error);
+        onNotice(`Could not clear browser data: ${message}`);
+      });
+  }, [browser, config.browser.shortcuts, onNotice]);
+
   const clickPage = useCallback(
     (event: MouseEvent) => {
       const point = imagePoint(event, imageRef.current, snapshot.viewport);
@@ -641,6 +655,7 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     { label: "Reload", hint: "r", disabled: isBlank, run: reloadPage },
     { label: "New tab", hint: "t", disabled: false, run: newTab },
     { label: "Close tab", hint: "w", disabled: !tab, run: () => closeTab() },
+    { label: "Clear browsing data", hint: "cookies · tabs", disabled: false, run: clearData },
     { label: "Keyboard shortcuts", hint: "?", disabled: false, run: onHelp },
   ];
 

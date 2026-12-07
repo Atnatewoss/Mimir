@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { DEFAULT_CONFIG, normalizeConfig, type MimirConfig } from "../../core/config";
@@ -17,7 +17,11 @@ export function configPath(): string {
 
 export function saveConfig(config: MimirConfig, path = configPath()): void {
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`, "utf8");
+  // Same temp-and-rename as every other store: a crash mid-write must not
+  // truncate the user's config.
+  const temporary = `${path}.tmp`;
+  writeFileSync(temporary, `${JSON.stringify(config, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+  renameSync(temporary, path);
 }
 
 export function loadConfig(path = configPath()): LoadedConfig {

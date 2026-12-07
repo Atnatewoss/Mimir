@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { TextareaRenderable } from "@opentui/core";
 import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
@@ -80,9 +80,12 @@ export function ConfigView({ active, config, onNotice }: ConfigViewProps) {
     const found = configIssues(normalized);
     setIssues(found);
     try {
-      // Write the user's own text: extra keys and formatting stay theirs.
+      // Write the user's own text: extra keys and formatting stay theirs. Use a
+      // temp file so a crash mid-save cannot truncate the config.
       mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, raw.endsWith("\n") ? raw : `${raw}\n`, "utf8");
+      const temporary = `${path}.tmp`;
+      writeFileSync(temporary, raw.endsWith("\n") ? raw : `${raw}\n`, { encoding: "utf8", mode: 0o600 });
+      renameSync(temporary, path);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause);
       setError(`Could not write ${path}: ${message}`);

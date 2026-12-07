@@ -1,6 +1,10 @@
+import { oneLine } from "../../core/text";
+
 /**
- * Weather from wttr.in. The free endpoint needs no key; an empty query asks
- * wttr.in to resolve the caller's approximate location from its IP address.
+ * Weather from wttr.in. The free endpoint needs no key. An empty query asks
+ * wttr.in to resolve the caller's approximate location from its IP address;
+ * the System view passes a location the user set, so no request is made
+ * without one.
  */
 
 export interface WeatherForecastDay {
@@ -38,7 +42,7 @@ function first(value: unknown): unknown {
 }
 
 function str(value: unknown, fallback = ""): string {
-  return typeof value === "string" ? value.trim() : fallback;
+  return typeof value === "string" ? oneLine(value) : fallback;
 }
 
 function num(value: unknown, fallback = 0): number {

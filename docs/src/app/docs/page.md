@@ -26,12 +26,16 @@ bun run build
 ./dist/mimir
 ```
 
+Tagged releases also publish a standalone `mimir-linux-x64` binary and a
+SHA-256 checksum, so Bun is only needed to build from source.
+
 Useful first commands:
 
 ```sh
 ./dist/mimir --fresh          # one clean shell
 ./dist/mimir --layout api     # start from a saved layout
 ./dist/mimir --check-config   # validate chords and print the config path
+./dist/mimir --version        # print the version
 ./dist/mimir project mimir    # select a project
 ```
 
@@ -52,3 +56,4 @@ The full notes are in the sidebar:
 - [Vault](/docs/vault)
 - [Identities](/docs/profile)
 - [Themes](/docs/themes)
+- [Network and privacy](/docs/privacy)

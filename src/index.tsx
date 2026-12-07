@@ -14,7 +14,9 @@ import { resolveProjectPath } from "./services/project/project";
 import { currentProjectPath, setCurrentProject } from "./services/project/store";
 import { loadRepoSettings } from "./services/repos/store";
 import { loadLayouts } from "./services/state/layout-store";
+import { logError } from "./services/state/error-log";
 import { loadWorkspaceState, saveWorkspaceState, statePath } from "./services/state/session-store";
+import packageJson from "../package.json";
 
 /**
  * Application entry point.
@@ -34,15 +36,21 @@ applyTheme(loaded.config.ui.theme);
 const layoutFlagIndex = args.indexOf("--layout");
 const layoutName = layoutFlagIndex >= 0 ? args[layoutFlagIndex + 1] : undefined;
 
+if (args.includes("--version") || args.includes("-v")) {
+  console.log(`mimir ${packageJson.version}`);
+  process.exit(0);
+}
+
 if (args.includes("--help") || args.includes("-h")) {
   console.log(`mimir - a keyboard-first terminal workspace
 
-usage: mimir [--fresh] [--layout <name>] [--check-config] [--help]
+usage: mimir [--fresh] [--layout <name>] [--check-config] [--version] [--help]
        mimir project [<name|path>] [--clear]
 
   --fresh           start a new workspace instead of restoring the last layout
   --layout <name>   start from a named layout saved from the palette
   --check-config    validate the config file and exit
+  --version         print the version and exit
   --help            show this text
 
   project           print the current project
@@ -132,21 +140,28 @@ function persistNow(): void {
 }
 workspace.subscribe(scheduleSave);
 
-const renderer = await createCliRenderer({
-  // Ctrl+C belongs to the shell, not to Mimir. Quit is a deliberate shortcut.
-  exitOnCtrlC: false,
-  exitSignals: [],
-  targetFps: loaded.config.ui.targetFps,
-  backgroundColor: theme.bg,
-  useMouse: true,
-  autoFocus: true,
-  // Where supported, this disambiguates shifted chords such as Ctrl+Shift+C.
-  useKittyKeyboard: { disambiguate: true, alternateKeys: true },
-  onDestroy: () => {
-    persistNow();
-    workspace.dispose();
-  },
-});
+let renderer: Awaited<ReturnType<typeof createCliRenderer>>;
+try {
+  renderer = await createCliRenderer({
+    // Ctrl+C belongs to the shell, not to Mimir. Quit is a deliberate shortcut.
+    exitOnCtrlC: false,
+    exitSignals: [],
+    targetFps: loaded.config.ui.targetFps,
+    backgroundColor: theme.bg,
+    useMouse: true,
+    autoFocus: true,
+    // Where supported, this disambiguates shifted chords such as Ctrl+Shift+C.
+    useKittyKeyboard: { disambiguate: true, alternateKeys: true },
+    onDestroy: () => {
+      persistNow();
+      workspace.dispose();
+    },
+  });
+} catch (error) {
+  logError("renderer", error);
+  console.error("mimir: could not start the terminal renderer", error);
+  process.exit(1);
+}
 
 const root = createRoot(renderer);
 let closing = false;
@@ -154,6 +169,8 @@ let closing = false;
 async function shutdown(code = 0): Promise<void> {
   if (closing) return;
   closing = true;
+  // Never leave the process alive because a renderer promise did not settle.
+  setTimeout(() => process.exit(code), 2000).unref?.();
   try {
     persistNow();
   } catch {
@@ -181,6 +198,17 @@ async function shutdown(code = 0): Promise<void> {
 process.on("SIGTERM", () => void shutdown(0));
 process.on("SIGINT", () => void shutdown(0));
 process.on("SIGHUP", () => void shutdown(0));
+
+// A rejected promise outside a handler should be visible later, not fatal: most
+// come from probes or background fetches. An exception has already broken the
+// render loop, so restore the terminal and exit with the failure logged.
+process.on("unhandledRejection", (reason) => {
+  logError("unhandledRejection", reason);
+});
+process.on("uncaughtException", (error) => {
+  logError("uncaughtException", error);
+  void shutdown(1);
+});
 
 /**
  * Holds the live config so edits to the file take effect without a restart.

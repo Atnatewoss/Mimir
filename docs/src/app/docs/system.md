@@ -64,9 +64,11 @@ scrolls horizontally.
 ## Weather location
 
 Press `l`, type a place (`Kolobo, Ethiopia`, a city name, a postcode), and press
-Enter. The location is stored in your config; weather is cached for ten minutes
-and only refreshed while System is visible. If `wttr.in` is unreachable the
-panel says so and the rest of the section keeps working.
+Enter. With no location saved, Mimir makes no weather request and shows a
+one-line hint instead of resolving your position from the network. The location
+is stored under `$XDG_CONFIG_HOME/mimir/weather.json`; weather is cached for ten
+minutes and only refreshed while System is visible. If `wttr.in` is unreachable
+the panel says so and the rest of the section keeps working.
 
 ## Processes
 
