@@ -47,9 +47,17 @@ class FakePage implements BrowserPageHandle {
   wheelAt: { x: number; y: number; deltaX: number; deltaY: number } | null = null;
   keySent = "";
   textSent = "";
+  hold = false;
   constructor(readonly backend: FakeBackend) {}
 
-  async goto(url: string): Promise<BrowserPage> {
+  async goto(url: string, signal?: AbortSignal): Promise<BrowserPage> {
+    if (this.hold) {
+      return new Promise((_, reject) => {
+        const abort = () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+        if (signal?.aborted) abort();
+        else signal?.addEventListener("abort", abort, { once: true });
+      });
+    }
     this.state = tabState(url);
     return pageFor(url);
   }
@@ -194,6 +202,30 @@ describe("browser workspace", () => {
       browser.dispose();
     }
     expect(backend.disposed).toBe(true);
+  });
+
+  test("stops a loading navigation and keeps the tab", async () => {
+    const backend = new FakeBackend();
+    const browser = new BrowserWorkspace({
+      createBackend: async () => backend,
+      loadState: () => null,
+      saveState: () => {},
+    });
+
+    try {
+      await browser.ensureStarted();
+      backend.pages[0]!.hold = true;
+      const navigation = browser.navigate("https://slow.example");
+      await Bun.sleep(0);
+      expect(browser.getSnapshot().tabs[0]?.status).toBe("loading");
+      expect(browser.stop()).toBe(true);
+      expect(await navigation).toBe(false);
+      const tab = browser.getSnapshot().tabs[0]!;
+      expect(tab.status).toBe("blank");
+      expect(tab.message).toBe("Navigation cancelled");
+    } finally {
+      browser.dispose();
+    }
   });
 
   test("restores saved tabs and shares the stored cookie jar", async () => {
