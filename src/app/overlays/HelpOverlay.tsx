@@ -133,8 +133,8 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
         <box height={1} />
         <text fg={theme.fgStrong}>Movies</text>
         <HintRow keys="/ · s" label="search · series on / off" />
-        <HintRow keys="Tab · j k" label="collection · move through results" />
-        <HintRow keys="Enter" label="play in mpv" />
+        <HintRow keys="Tab · j k h l" label="collection · move through posters" />
+        <HintRow keys="Enter" label="find a stream, then mpv plays" />
         <HintRow keys="Ctrl+Alt+X" label="stop the player and picker" />
         <HintRow keys="Esc" label="leave a search field" />
 
