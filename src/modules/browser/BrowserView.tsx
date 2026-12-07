@@ -147,6 +147,9 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const [pinned, setPinned] = useState<string[]>(() => [...(config.browser.shortcuts ?? [])]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuIndex, setMenuIndex] = useState(0);
+  // The reader keeps the page column clean, so a link target is only named
+  // while the reader is stepping through the page's links.
+  const [linkCursor, setLinkCursor] = useState(false);
   const [spinnerFrame, setSpinnerFrame] = useState(0);
   const inputRef = useRef<InputRenderable | null>(null);
   const imageRef = useRef<ImageRenderable | null>(null);
@@ -157,7 +160,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   // bookmark from the blank start screen).
   const addressFocusedRef = useRef(false);
   const pageRef = useRef<ScrollBoxRenderable | null>(null);
-  const linksRef = useRef<ScrollBoxRenderable | null>(null);
   const bookmarksRef = useRef<ScrollBoxRenderable | null>(null);
   const bookmarks = config.browser.bookmarks;
   const groups = useMemo(() => groupBookmarks(bookmarks), [bookmarks]);
@@ -270,6 +272,7 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   useEffect(() => {
     setPageFocused(false);
     setMenuOpen(false);
+    setLinkCursor(false);
   }, [tab?.id, snapshot.visual]);
 
   useEffect(() => {
@@ -291,15 +294,8 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
 
   useEffect(() => {
     pageRef.current?.scrollTo(0);
+    setLinkCursor(false);
   }, [tab?.id, tab?.url, tab?.status]);
-
-  useEffect(() => {
-    if (!tab) return;
-    linksRef.current?.scrollChildIntoView(`browser-link-${tab.id}-${tab.selectedLink}`, {
-      align: "nearest",
-      inset: 1,
-    });
-  }, [tab?.id, tab?.selectedLink]);
 
   useEffect(() => {
     if (!active || !isBlank) return;
@@ -508,16 +504,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     [config, onNotice, pinned],
   );
 
-  const followLink = useCallback(
-    (index: number) => {
-      browser.selectLinkIndex(index);
-      void browser.followSelected();
-      closePopups();
-      setPageFocused(false);
-    },
-    [browser, closePopups],
-  );
-
   const openMenu = useCallback(() => {
     setAddressFocus(false);
     setPageFocused(false);
@@ -683,6 +669,11 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       stopLoading();
       return;
     }
+    if (name === "escape" && linkCursor) {
+      key.stopPropagation();
+      setLinkCursor(false);
+      return;
+    }
     if (name === "?") {
       key.stopPropagation();
       onHelp();
@@ -830,11 +821,13 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     if (name === "j" || name === "down") {
       key.stopPropagation();
       browser.selectLink(1);
+      setLinkCursor(true);
       return;
     }
     if (name === "k" || name === "up") {
       key.stopPropagation();
       browser.selectLink(-1);
+      setLinkCursor(true);
       return;
     }
     if (name === "return") {
@@ -972,14 +965,7 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
               )}
             </box>
           ) : (
-            <ReaderContent
-              tab={tab}
-              width={contentWidth}
-              pageText={pageText}
-              pageRef={pageRef}
-              linksRef={linksRef}
-              onFollow={followLink}
-            />
+            <ReaderContent tab={tab} width={contentWidth} pageText={pageText} pageRef={pageRef} />
           )}
         </box>
       </box>
@@ -995,8 +981,7 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
         mode={mode}
         modeColor={modeColor}
         tabCount={snapshot.tabs.length}
-        link={link}
-        links={tab?.links.length ?? 0}
+        link={linkCursor ? link : undefined}
         httpStatus={tab?.httpStatus}
       />
 
@@ -1336,7 +1321,6 @@ function StatusBar({
   modeColor,
   tabCount,
   link,
-  links,
   httpStatus,
 }: {
   width: number;
@@ -1350,7 +1334,6 @@ function StatusBar({
   modeColor: string;
   tabCount: number;
   link?: { url: string };
-  links: number;
   httpStatus?: number;
 }) {
   let hints: Array<[string, string]>;
@@ -1426,10 +1409,7 @@ function StatusBar({
               <span> · </span>
               <span fg={modeColor}>{mode}</span>
               {showDetail && !isBlank ? (
-                <>
-                  <span> · {tabCount} tab{tabCount === 1 ? "" : "s"}</span>
-                  <span> · {links} links</span>
-                </>
+                <span> · {tabCount} tab{tabCount === 1 ? "" : "s"}</span>
               ) : null}
               {showDetail && httpStatus ? <span> · HTTP {httpStatus}</span> : null}
             </span>
@@ -1763,33 +1743,24 @@ function ReaderContent({
   width,
   pageText,
   pageRef,
-  linksRef,
-  onFollow,
 }: {
   tab: BrowserTabView | null;
   width: number;
   pageText: string;
   pageRef: React.RefObject<ScrollBoxRenderable | null>;
-  linksRef: React.RefObject<ScrollBoxRenderable | null>;
-  onFollow: (index: number) => void;
 }) {
-  const railWidth = width >= 120 ? 34 : 28;
-  const showRail = width >= 86;
-  const readingWidth = Math.max(
-    30,
-    Math.min(100, width - (showRail ? railWidth + 9 : 6)),
-  );
-  const linkTitleWidth = Math.max(8, railWidth - 7);
+  // One measured column. The page's links are already in the text, so a
+  // second list on the right would only repeat truncated titles and steal
+  // width from the thing being read.
+  const readingWidth = Math.max(30, Math.min(100, width - 6));
 
   return (
     <box flexGrow={1} flexDirection="column" minHeight={1}>
       <box height={1} flexShrink={0} flexDirection="row" paddingLeft={2} paddingRight={2}>
         <text fg={theme.accent}>▤</text>
         <text fg={theme.fgStrong}> Reader</text>
-        <text fg={theme.dim}> · {truncate(hostOf(tab?.url ?? ""), Math.max(12, width - 32))}</text>
+        <text fg={theme.dim}> · {truncate(hostOf(tab?.url ?? ""), Math.max(12, width - 24))}</text>
         {tab?.textTruncated ? <text fg={theme.dim}> · truncated</text> : null}
-        <box flexGrow={1} />
-        <text fg={theme.dim}>{tab?.links.length ?? 0} links</text>
       </box>
       <box flexGrow={1} minHeight={1} flexDirection="row" justifyContent="center">
         <box width={readingWidth} flexShrink={0} paddingLeft={2} paddingRight={2}>
@@ -1799,46 +1770,6 @@ function ReaderContent({
             </text>
           </scrollbox>
         </box>
-        {showRail ? (
-          <>
-            <box width={1} flexShrink={0}>
-              <text fg={theme.border}>│</text>
-            </box>
-            <box width={railWidth} flexShrink={0} flexDirection="column" paddingRight={2}>
-              <box height={1} flexShrink={0}>
-                <text fg={theme.muted}>Links · {tab?.links.length ?? 0}</text>
-              </box>
-              {tab && tab.links.length > 0 ? (
-                <scrollbox ref={linksRef} flexGrow={1} minHeight={1} scrollY verticalScrollbarOptions={SCROLLBAR_OPTIONS}>
-                  {tab.links.map((item) => {
-                    const active = item.index === tab.selectedLink;
-                    return (
-                      <box
-                        key={`${item.index}-${item.url}`}
-                        id={`browser-link-${tab.id}-${item.index}`}
-                        height={1}
-                        flexShrink={0}
-                        backgroundColor={active ? theme.surface : undefined}
-                        onMouseDown={(event) => {
-                          event.stopPropagation();
-                          onFollow(item.index);
-                        }}
-                      >
-                        <text fg={active ? theme.fgStrong : theme.muted}>
-                          <span fg={active ? theme.accent : theme.dim}>{active ? "▌ " : "  "}</span>
-                          <span fg={theme.dim}>{item.index + 1}. </span>
-                          {truncate(item.text, linkTitleWidth)}
-                        </text>
-                      </box>
-                    );
-                  })}
-                </scrollbox>
-              ) : (
-                <text fg={theme.dim}>No links on this page.</text>
-              )}
-            </box>
-          </>
-        ) : null}
       </box>
     </box>
   );
