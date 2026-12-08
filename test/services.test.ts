@@ -10,6 +10,7 @@ import {
   formatNoteDate,
   isEditableNote,
   listNotes,
+  noteAge,
   notePreview,
   readNote,
   saveNote,
@@ -97,6 +98,32 @@ describe("notes", () => {
     expect(isEditableNote("markdown")).toBe(true);
     expect(isEditableNote("text")).toBe(true);
     expect(isEditableNote("document")).toBe(false);
+  });
+
+  test("shows the contents of an existing folder, subfolders included", () => {
+    const directory = temporaryDirectory("mimir-notes-tree-");
+    mkdirSync(join(directory, "projects"), { recursive: true });
+    mkdirSync(join(directory, "journal"), { recursive: true });
+    writeFileSync(join(directory, "root.md"), "# Root\n\nA loose note.\n");
+    writeFileSync(join(directory, "projects", "alpha.md"), "# Alpha\n\nShipping the reader.\n");
+    writeFileSync(join(directory, "journal", "2026-01-01.md"), "# Journal\n\nA private day.\n");
+
+    const listed = listNotes(directory, { skip: ["journal"] });
+    const alpha = listed.find((note) => note.fileName === "alpha.md")!;
+    // The folder is part of the entry, and the list carries a snippet so a note
+    // is identifiable without opening it.
+    expect(alpha.folder).toBe("projects");
+    expect(alpha.snippet).toBe("Shipping the reader.");
+    expect(listed.find((note) => note.fileName === "root.md")?.folder).toBe("");
+    expect(listed.map((note) => note.fileName)).not.toContain("2026-01-01.md");
+  });
+
+  test("reads a note age the way a list does", () => {
+    const now = new Date(2026, 11, 8, 12).getTime();
+    expect(noteAge(now - 30_000, now)).toBe("now");
+    expect(noteAge(now - 12 * 60_000, now)).toBe("12m");
+    expect(noteAge(now - 3 * 60 * 60_000, now)).toBe("3h");
+    expect(noteAge(now - 30 * 60 * 60_000, now)).toBe("yesterday");
   });
 
   test("shows dates as Oct 20, 2026 and saves edits", () => {

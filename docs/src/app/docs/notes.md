@@ -18,8 +18,28 @@ notes are for, and what protects them.
 | Work | `w` | `notes.work.directory` | None, by design |
 
 `p` and `w` switch spaces from anywhere in the section; the rail changes with
-the space, and the notes list under it always shows the loose files of the
-folder.
+the space. Under the fixed rows the rail lists the folder's notes, one group
+per folder, newest first: the title, the first line of prose beside it, and how
+long ago it changed (`now`, `12m`, `3h`, `yesterday`, `Mar 4`). A file sitting
+in the root is listed before the subfolders, and an empty folder still shows its
+heading, so the rail always says which folder is being read.
+
+The right-hand pane is the note: a breadcrumb with the folder, the title, a
+quiet line with the format and the date, and the text in one measured column
+instead of stretching across a wide terminal.
+
+## Choosing a folder
+
+Both notebooks read a folder you already keep notes in, and its subfolders come
+with it. `f` opens a folder browser at the current notebook folder: `j` / `k`
+move, `Enter` opens the highlighted folder, `h` or `Backspace` goes up a level,
+`c` adopts the folder being browsed, and `Esc` leaves the list as it was.
+
+Adopting a folder writes it to `notes.personal.directory` or
+`notes.work.directory`, so the next launch opens the same place. Three levels
+of subfolders are read, hidden folders are ignored, and the notebook's own
+folders are not repeated in the list: `journal` in Personal, `weeks`,
+`meetings` and `attendance` in Work.
 
 ## Personal
 
@@ -132,6 +152,7 @@ URL) in the Browser section.
 | `g` / `Shift+G` | First / last row |
 | `Enter` / `e` | Open or edit the selected entry |
 | `n` | New note |
+| `f` | Choose the folder the notebook reads |
 | `i` / `o`, `Shift+I` / `Shift+O` | Clock in or out now, or at a time you type (Work timesheet) |
 | `[` / `]` | Previous / next month, week or meeting |
 | `l` | Open the note's link |
@@ -140,8 +161,14 @@ URL) in the Browser section.
 | `Ctrl+S` / `Esc` | Save / leave the editor |
 | `r` | Refresh the clock, the list and the totals |
 
-Notes never auto-save: the header says `unsaved` until `Ctrl+S`, and `Esc`
-discards the buffer.
+The note itself is written by `Ctrl+S`; until then the header says `unsaved`.
+The buffer is also written beside the note as `.<name>.draft` while you type,
+and again when the section is left or Mimir closes. Reopening a note whose draft
+is newer than the file restores it, the header says `draft restored`, and an
+unopened note with a waiting draft says `unsaved draft` under its title. `Ctrl+S`
+writes the note and removes the draft; `Esc` discards both. The draft is hidden,
+so it never appears in the list, and in a password space it is encrypted like
+the note.
 
 ## Formats
 
@@ -157,5 +184,6 @@ A file that is not text is never rewritten: the preview shows its format, date
 and size and hands it to the application registered for it.
 
 The default folders are `$XDG_DATA_HOME/mimir/notes/personal` and
-`.../notes/work`; see [Configuration](/docs/configuration) to point them
-anywhere, including a synced folder.
+`.../notes/work`; `f` picks another one, or see
+[Configuration](/docs/configuration) to set it in the config, including a
+synced folder.

@@ -5,6 +5,7 @@ import coreWasm from "@tinybrowser/wasm/core.wasm";
 import core2Wasm from "@tinybrowser/wasm/core2.wasm";
 import core3Wasm from "@tinybrowser/wasm/core3.wasm";
 import { oneLine, stripControl } from "../../core/text";
+import { logError } from "../state/error-log";
 import type {
   BrowserContext,
   BrowserTab,
@@ -240,6 +241,24 @@ function readPage(tab: BrowserTab, result: NavigationResult | null): BrowserPage
   };
 }
 
+/**
+ * The guest writes its logs and its panics to WASI stdout and stderr. While a
+ * section is open the terminal belongs to the interface, so forwarding them
+ * paints engine text over the frame and interleaves it with the page. They are
+ * dropped here; a trapped instance is reported through the call that throws.
+ */
+function discardEngineOutput(): void {}
+
+/**
+ * A trapped WebAssembly instance cannot be entered again, so every later call
+ * fails with the same error. Callers use this to tell a dead engine apart from
+ * a page that only failed to load.
+ */
+export function engineFailure(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /cannot enter component instance|wasm trap/i.test(message);
+}
+
 function navigationOptions(signal?: AbortSignal) {
   return {
     waitUntil: "domcontentloaded" as const,
@@ -394,8 +413,13 @@ export async function createTinyBrowserBackend(
   const browser = await createTinyBrowser({
     instantiate,
     module: loadCoreModule,
-    wasi: createNodeWasi(),
+    wasi: createNodeWasi({ onStdout: discardEngineOutput, onStderr: discardEngineOutput }),
     transport: createNodeTransport(),
+    // The transport settles a fetch by calling back into the guest, which can
+    // fail after the instance is gone or trapped. That is a handled failure of
+    // one page, not a reason to print a stack over the interface, so it goes to
+    // the crash log where the section's own error path can point at it.
+    onError: (error) => logError("browser", error),
   });
   try {
     const context = browser.createContext({
