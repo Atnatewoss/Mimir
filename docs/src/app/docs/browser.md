@@ -105,7 +105,9 @@ list.
 | `o` | Open the current URL in Firefox |
 
 Reader view is the default. Pages are laid out as text with links, which is
-cheap and readable. `v` opts the current site into the interactive viewport for
+cheap and readable. The text keeps one measured column, with no second list of
+links beside it; `j` and `k` step through the page's links and the status line
+names the target URL until the page changes or `Esc` clears it. `v` opts the current site into the interactive viewport for
 the rest of the session: the page is drawn as an image and receives clicks,
 typing and wheel events at character-cell resolution. The choice is per host, so
 following a link to another site returns to reader view. `Shift+V` redraws on

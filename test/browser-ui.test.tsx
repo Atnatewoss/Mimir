@@ -182,7 +182,16 @@ test("interactive viewport clicks, types, scrolls and refreshes", async () => {
     await Bun.sleep(100);
     await mockInput.typeText(`http://127.0.0.1:${server.port}/`);
     await mockInput.pressEnter();
-    await waitFor((frame) => frame.includes(`127.0.0.1:${server.port}`) && frame.includes("form"));
+    const reader = await waitFor((frame) => frame.includes(`127.0.0.1:${server.port}`) && frame.includes("form"));
+    // The reader is one text column; it does not repeat the page's links in a
+    // second list, and the status line stays on the engine mode until the
+    // reader starts stepping through links.
+    expect(reader).toContain("Reader");
+    expect(reader).not.toContain("Links ·");
+    expect(reader).toContain("tinybrowser · reader");
+    await mockInput.pressKey("j");
+    const target = await waitFor((frame) => frame.includes(`127.0.0.1:${server.port}/next`));
+    expect(target).toContain("j k links");
     // Reader is the default. Opt this site into the raster viewport.
     await mockInput.pressKey("v");
     const image = await waitForImage();
