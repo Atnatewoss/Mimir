@@ -423,7 +423,8 @@ export async function createTinyBrowserBackend(
   });
   try {
     const context = browser.createContext({
-      userAgent: options.userAgent ?? "Mimir/0.1 tinybrowser",
+      // 0.0.19 moved the agent string under `identity`.
+      identity: { userAgent: options.userAgent ?? "Mimir/0.1 tinybrowser" },
       ...(options.storageState ? { storageState: options.storageState } : {}),
     });
     return new TinyBrowserBackend(context);
