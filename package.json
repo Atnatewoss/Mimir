@@ -26,7 +26,7 @@
   "dependencies": {
     "@opentui/core": "^0.9.13",
     "@opentui/react": "^0.9.13",
-    "@tinybrowser/wasm": "^0.0.17",
+    "@tinybrowser/wasm": "^0.0.19",
     "react": "^19.3.1"
   },
   "devDependencies": {
