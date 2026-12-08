@@ -58,7 +58,10 @@ export interface BrowserBookmark {
 }
 
 export interface BrowserConfig {
-  /** Command for the explicit "open in Firefox" action; pages stay in Mimir otherwise. */
+  /**
+   * Launcher for the explicit "open in a browser" action. `$BROWSER` wins when
+   * it is installed; pages stay in Mimir otherwise.
+   */
   command: string;
   bookmarks: BrowserBookmark[];
   /**

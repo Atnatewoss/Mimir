@@ -42,11 +42,6 @@ class FakePage implements BrowserPageHandle {
   state = tabState("about:blank");
   restored = 0;
   disposed = false;
-  viewport: { width: number; height: number } | null = null;
-  clickAt: { x: number; y: number; button: number } | null = null;
-  wheelAt: { x: number; y: number; deltaX: number; deltaY: number } | null = null;
-  keySent = "";
-  textSent = "";
   hold = false;
   trap = false;
   constructor(readonly backend: FakeBackend) {}
@@ -91,36 +86,6 @@ class FakePage implements BrowserPageHandle {
     return this.state;
   }
 
-  setViewport(viewport: { width: number; height: number }): void {
-    this.viewport = viewport;
-  }
-
-  click(x: number, y: number, options: { button?: number } = {}): void {
-    this.clickAt = { x, y, button: options.button ?? 0 };
-  }
-
-  move(_x: number, _y: number): void {}
-
-  wheel(x: number, y: number, deltaX: number, deltaY: number): void {
-    this.wheelAt = { x, y, deltaX, deltaY };
-  }
-
-  key(input: { key: string }): void {
-    this.keySent += input.key;
-  }
-
-  typeText(text: string): void {
-    this.textSent += text;
-  }
-
-  async settle(): Promise<BrowserPage> {
-    return pageFor(this.state.url);
-  }
-
-  async screenshot(): Promise<Uint8Array> {
-    return new Uint8Array([137, 80, 78, 71]);
-  }
-
   dispose(): void {
     this.disposed = true;
   }
@@ -161,55 +126,29 @@ describe("browser workspace", () => {
     try {
       await browser.ensureStarted();
       expect(browser.getSnapshot().tabs).toHaveLength(1);
-      // Reader is the default; a new site only pays for raster frames after
-      // the user opts in.
-      expect(browser.getSnapshot().visual).toBe(false);
 
       expect(await browser.navigate("example.com")).toBe(true);
       const first = browser.getSnapshot().tabs[0]!;
       expect(first.title).toBe("Page https://example.com");
       expect(first.accessibilityNodes).toBe(12);
-      expect(browser.getSnapshot().visual).toBe(false);
-
-      expect(browser.toggleVisual()).toBe(true);
-      expect(browser.getSnapshot().visual).toBe(true);
+      expect(first.text).toBe("Readable text for https://example.com");
+      expect(first.links[0]?.url).toBe("https://example.com/next");
 
       expect(await browser.newTab()).toBe(true);
       expect(await browser.navigate("https://news.example/")).toBe(true);
       const second = browser.getSnapshot().tabs.find((tab) => tab.active)!;
       expect(second.title).toBe("Page https://news.example/");
-      // Opting in is per host, so the new site stays in reader view.
-      expect(browser.getSnapshot().visual).toBe(false);
+      expect(second.text).toBe("Readable text for https://news.example/");
 
+      // Each tab keeps its own document, so switching back restores the page
+      // it was reading rather than the one the other tab fetched.
       await browser.activateTab(first.id);
-      expect(browser.getSnapshot().tabs.find((tab) => tab.active)?.title).toBe("Page https://example.com");
+      const active = browser.getSnapshot().tabs.find((tab) => tab.active)!;
+      expect(active.title).toBe("Page https://example.com");
+      expect(active.text).toBe("Readable text for https://example.com");
       expect(browser.getSnapshot().tabs).toHaveLength(2);
-      expect(browser.getSnapshot().visual).toBe(true);
       expect(backend.pages).toHaveLength(2);
       expect(backend.pages[0]!.disposed).toBe(false);
-
-      browser.click(40, 30);
-      browser.wheel(20, 10, 0, 120);
-      browser.sendKey({ key: "a" });
-      browser.typeText("bc");
-      expect(backend.pages[0]!.clickAt).toEqual({ x: 40, y: 30, button: 0 });
-      expect(backend.pages[0]!.wheelAt).toEqual({ x: 20, y: 10, deltaX: 0, deltaY: 120 });
-      expect(backend.pages[0]!.keySent).toBe("a");
-      expect(backend.pages[0]!.textSent).toBe("bc");
-      expect(backend.pages[0]!.viewport).toEqual({ width: 1280, height: 760 });
-
-      browser.setViewport({ width: 900, height: 400 });
-      expect(backend.pages[0]!.viewport).toEqual({ width: 900, height: 400 });
-
-      browser.setViewport({ width: 4000, height: 3000 });
-      expect(backend.pages[0]!.viewport).toEqual({ width: 1600, height: 1000 });
-
-      await Bun.sleep(10);
-      browser.refreshPreview();
-      await Bun.sleep(10);
-      const previewed = browser.getSnapshot().tabs.find((tab) => tab.active)!;
-      expect(previewed.preview?.length).toBe(4);
-      expect(previewed.previewError).toBeUndefined();
 
       await Bun.sleep(120);
 

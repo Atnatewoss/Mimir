@@ -1,10 +1,4 @@
-import type {
-  ImageRenderable,
-  InputRenderable,
-  KeyEvent,
-  MouseEvent,
-  ScrollBoxRenderable,
-} from "@opentui/core";
+import type { InputRenderable, ScrollBoxRenderable } from "@opentui/core";
 import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import type { ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -12,9 +6,8 @@ import type { BrowserRequest, ModuleProps } from "../../app/modules/types";
 import type { BrowserBookmark } from "../../core/config";
 import { theme } from "../../app/theme";
 import { saveConfig } from "../../services/config/store";
-import { commandExists, openExternal } from "../../services/integrations/exec";
+import { browserLauncher, openExternal } from "../../services/integrations/exec";
 import { targetKind } from "../../services/integrations/url";
-import type { BrowserKeyInput, BrowserViewport } from "../../services/browser/backend";
 import { BrowserWorkspace, type BrowserTabView } from "./browser-workspace";
 import {
   findBookmark,
@@ -43,71 +36,6 @@ const MENU_SCROLLBAR_OPTIONS = {
   showArrows: false,
   trackOptions: { foregroundColor: theme.borderActive, backgroundColor: theme.surface },
 };
-const SPECIAL_KEY_CODES: Record<string, string> = {
-  return: "\uE006",
-  enter: "\uE006",
-  tab: "\uE004",
-  backspace: "\uE003",
-  delete: "\uE017",
-  insert: "\uE016",
-  escape: "\uE00C",
-  up: "\uE013",
-  down: "\uE015",
-  left: "\uE012",
-  right: "\uE014",
-  home: "\uE011",
-  end: "\uE010",
-  pageup: "\uE00E",
-  pagedown: "\uE00F",
-  space: " ",
-};
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-function browserKeyFor(key: KeyEvent): BrowserKeyInput | null {
-  const name = key.name.toLowerCase();
-  if (name === "shift" || name === "control" || name === "alt" || name === "meta") return null;
-  const modifiers = {
-    shift: key.shift,
-    ctrl: key.ctrl,
-    alt: key.option || key.meta,
-    meta: false,
-  };
-  const special = SPECIAL_KEY_CODES[name];
-  if (special) return { key: special, ...modifiers };
-  const sequence = key.sequence ?? "";
-  if (!key.ctrl && !key.meta && !key.option && sequence && Array.from(sequence).length === 1) {
-    return { key: sequence, shift: false, ctrl: false, alt: false, meta: false };
-  }
-  if (/^[a-z0-9]$/.test(name)) return { key: name, ...modifiers };
-  if (Array.from(sequence).length === 1) return { key: sequence, ...modifiers };
-  return null;
-}
-
-function imagePoint(
-  event: MouseEvent,
-  image: ImageRenderable | null,
-  viewport: BrowserViewport,
-): { x: number; y: number } | null {
-  if (!image) return null;
-  const fitted = image.getFittedSize(image.width, image.height);
-  if (fitted.width <= 0 || fitted.height <= 0) return null;
-  const localX = event.x - image.screenX;
-  const localY = event.y - image.screenY;
-  const offsetX = Math.floor((image.width - fitted.width) / 2);
-  const offsetY = Math.floor((image.height - fitted.height) / 2);
-  if (localX < offsetX || localY < offsetY) return null;
-  if (localX >= offsetX + fitted.width || localY >= offsetY + fitted.height) return null;
-  // Cells cover an area, so aim at the middle: using the top-left corner biases
-  // clicks upward and misses small controls on a scaled page.
-  return {
-    x: clamp(((localX - offsetX + 0.5) / fitted.width) * viewport.width, 0, viewport.width - 1),
-    y: clamp(((localY - offsetY + 0.5) / fitted.height) * viewport.height, 0, viewport.height - 1),
-  };
-}
-
 interface ActionItem {
   label: string;
   hint: string;
@@ -125,9 +53,9 @@ interface MenuItem {
 /**
  * Browser: tinybrowser runs the real document in-process, while Mimir owns the
  * interface. Each browser tab is its own page session (URL, history,
- * sessionStorage); cookies live in one shared context. Reader view is the
- * default; `v` opts the current site into the live raster viewport, where
- * clicks, scroll and typing reach the document itself.
+ * sessionStorage); cookies live in one shared context. Pages are read as text
+ * in one measured column; `o` hands the current URL to a real browser when a
+ * site needs rendering, video or an app the engine cannot run.
  */
 interface BrowserViewProps extends ModuleProps {
   request?: BrowserRequest | null;
@@ -140,7 +68,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const { width, height } = useModuleSize(active);
   const [address, setAddress] = useState("");
   const [addressFocused, setAddressFocused] = useState(false);
-  const [pageFocused, setPageFocused] = useState(false);
   const [bookmarkIndex, setBookmarkIndex] = useState(0);
   // The new tab shows a curated grid; `a` widens it to the whole library.
   const [showAll, setShowAll] = useState(false);
@@ -152,9 +79,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const [linkCursor, setLinkCursor] = useState(false);
   const [spinnerFrame, setSpinnerFrame] = useState(0);
   const inputRef = useRef<InputRenderable | null>(null);
-  const imageRef = useRef<ImageRenderable | null>(null);
-  const lastClickRef = useRef({ x: 0, y: 0, at: 0 });
-  const lastHoverRef = useRef(0);
   // Key handlers can run before React commits the focus state, so the
   // authoritative field state is a ref (and Enter must not also open a
   // bookmark from the blank start screen).
@@ -200,11 +124,7 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       ? "error"
       : loading
         ? "loading"
-        : !snapshot.visual
-          ? "reader"
-          : pageFocused
-            ? "page keys"
-            : "viewport";
+        : "reader";
   const modeColor =
     mode === "error" ? theme.danger : mode === "loading" || mode === "starting" ? theme.accent : theme.muted;
 
@@ -219,7 +139,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   }, []);
 
   const openAddress = useCallback(() => {
-    setPageFocused(false);
     closePopups();
     setAddressFocus(true);
   }, [closePopups, setAddressFocus]);
@@ -235,7 +154,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   useEffect(() => {
     if (!active || !request) return;
     setAddressFocus(false);
-    setPageFocused(false);
     setMenuOpen(false);
     void browser.navigate(request.url);
     onRequestHandled?.();
@@ -243,48 +161,10 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
 
   useEffect(() => () => browser.dispose(), [browser]);
 
-  // A resize changes the image's fitted cell area. Re-render immediately so the
-  // viewport never waits for the next manual refresh.
   useEffect(() => {
-    if (!active || !snapshot.visual) return;
-    const timer = setTimeout(() => browser.refreshPreview(), 120);
-    return () => clearTimeout(timer);
-  }, [active, browser, snapshot.visual, width, height]);
-
-  // No idle polling: navigation and each settled interaction capture once, and
-  // Shift+V redraws on demand. A static page costs nothing while it sits open.
-
-  // Match the logical page to the cell area's aspect so the raster fills the
-  // viewport instead of letterboxing with wide side margins.
-  const syncViewport = useCallback(() => {
-    const image = imageRef.current;
-    if (!image || image.width <= 0 || image.height <= 0) return;
-    const targetAspect = image.width / (image.height * 2);
-    // Keep roughly the 1280px baseline scale as the terminal grows, inside the
-    // same cap the workspace applies so the request is never silently clamped.
-    const nextWidth = clamp(Math.round(image.width * (1280 / 120)), 320, 1600);
-    const nextHeight = clamp(Math.round(nextWidth / targetAspect), 200, 1000);
-    const widthDelta = Math.abs(nextWidth - snapshot.viewport.width) / nextWidth;
-    const heightDelta = Math.abs(nextHeight - snapshot.viewport.height) / nextHeight;
-    if (widthDelta < 0.06 && heightDelta < 0.06) return;
-    browser.setViewport({ width: nextWidth, height: nextHeight });
-  }, [browser, snapshot.viewport.height, snapshot.viewport.width]);
-
-  useEffect(() => {
-    if (!active || !snapshot.visual || !tab?.preview) return;
-    const timer = setTimeout(() => syncViewport(), 0);
-    return () => clearTimeout(timer);
-  }, [active, snapshot.visual, tab?.preview, syncViewport, width, height]);
-
-  useEffect(() => {
-    if (!active) setPageFocused(false);
-  }, [active]);
-
-  useEffect(() => {
-    setPageFocused(false);
     setMenuOpen(false);
     setLinkCursor(false);
-  }, [tab?.id, snapshot.visual]);
+  }, [tab?.id]);
 
   useEffect(() => {
     if (!active && addressFocusedRef.current) setAddressFocus(false);
@@ -327,7 +207,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     (target: string) => {
       closePopups();
       setAddressFocus(false);
-      setPageFocused(false);
       void browser.navigate(target);
     },
     [browser, closePopups, setAddressFocus],
@@ -339,7 +218,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       if (target.length === 0) return;
       closePopups();
       void browser.navigate(target);
-      setPageFocused(false);
       // Keep the field focused for the rest of this key event; otherwise the
       // same Enter could reach the page handler after focus is released.
       setTimeout(() => {
@@ -351,7 +229,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
 
   const newTab = useCallback(() => {
     closePopups();
-    setPageFocused(false);
     setAddressFocus(false);
     void browser.newTab().then((created) => {
       if (!created) return;
@@ -365,7 +242,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       if (!id) return;
       closePopups();
       setAddressFocus(false);
-      setPageFocused(false);
       browser.closeTab(id);
     },
     [browser, closePopups, setAddressFocus, tab?.id],
@@ -375,7 +251,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     (id: string) => {
       closePopups();
       setAddressFocus(false);
-      setPageFocused(false);
       void browser.activateTab(id);
     },
     [browser, closePopups, setAddressFocus],
@@ -385,35 +260,34 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     (delta: number) => {
       closePopups();
       setAddressFocus(false);
-      setPageFocused(false);
       browser.cycleTab(delta);
     },
     [browser, closePopups, setAddressFocus],
   );
 
-  const openInFirefox = useCallback(() => {
+  const openInBrowser = useCallback(() => {
     closePopups();
     setAddressFocus(false);
     const url = tab?.url;
     if (!url || url === "about:blank") {
-      onNotice("Open a page before handing it to Firefox");
+      onNotice("Open a page before handing it to a browser");
       return;
     }
-    if (!commandExists(config.browser.command)) {
-      onNotice(`${config.browser.command} is not installed`);
+    const launcher = browserLauncher(config.browser.command);
+    if (!launcher) {
+      onNotice("No browser found; set $BROWSER or browser.command");
       return;
     }
-    if (!openExternal(url, config.browser.command)) {
-      onNotice("Could not open Firefox");
+    if (!openExternal(url, launcher)) {
+      onNotice(`Could not open ${launcher}`);
       return;
     }
-    onNotice("Opened this page in Firefox");
+    onNotice(`Opened this page in ${launcher}`);
   }, [closePopups, config.browser.command, onNotice, setAddressFocus, tab?.url]);
 
   const reloadPage = useCallback(() => {
     closePopups();
     setAddressFocus(false);
-    setPageFocused(false);
     if (snapshot.error) void browser.ensureStarted();
     else void browser.reload();
   }, [browser, closePopups, setAddressFocus, snapshot.error]);
@@ -421,47 +295,24 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const stopLoading = useCallback(() => {
     closePopups();
     setAddressFocus(false);
-    setPageFocused(false);
     if (browser.stop()) onNotice("Navigation stopped");
   }, [browser, closePopups, onNotice, setAddressFocus]);
 
   const goBack = useCallback(() => {
     closePopups();
     setAddressFocus(false);
-    setPageFocused(false);
     void browser.back();
   }, [browser, closePopups, setAddressFocus]);
 
   const goForward = useCallback(() => {
     closePopups();
     setAddressFocus(false);
-    setPageFocused(false);
     void browser.forward();
   }, [browser, closePopups, setAddressFocus]);
 
   const goHome = useCallback(() => {
     navigateTo("about:blank");
   }, [navigateTo]);
-
-  const toggleReader = useCallback(() => {
-    if (isBlank) {
-      onNotice("Open a page before switching views");
-      return;
-    }
-    closePopups();
-    setAddressFocus(false);
-    setPageFocused(false);
-    const visual = browser.toggleVisual();
-    onNotice(visual ? "Interactive viewport" : "Reader view");
-  }, [browser, closePopups, isBlank, onNotice, setAddressFocus]);
-
-  const refreshViewport = useCallback(() => {
-    closePopups();
-    setAddressFocus(false);
-    if (browser.refreshPreview()) onNotice("Refreshing viewport");
-    else if (isBlank) onNotice("Open a page before refreshing the viewport");
-    else onNotice("Press v for the interactive viewport first");
-  }, [browser, closePopups, isBlank, onNotice, setAddressFocus]);
 
   const toggleBookmark = useCallback(() => {
     const url = tab?.url;
@@ -517,7 +368,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
 
   const openMenu = useCallback(() => {
     setAddressFocus(false);
-    setPageFocused(false);
     setMenuIndex(0);
     setMenuOpen(true);
   }, [setAddressFocus]);
@@ -536,56 +386,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       });
   }, [browser, config.browser.shortcuts, onNotice]);
 
-  const clickPage = useCallback(
-    (event: MouseEvent) => {
-      const point = imagePoint(event, imageRef.current, snapshot.viewport);
-      if (!point) return;
-      event.preventDefault();
-      event.stopPropagation();
-      closePopups();
-      setPageFocused(true);
-      setAddressFocus(false);
-      const now = Date.now();
-      const previous = lastClickRef.current;
-      const double = now - previous.at < 400 && Math.abs(point.x - previous.x) < 8 && Math.abs(point.y - previous.y) < 8;
-      lastClickRef.current = { ...point, at: now };
-      browser.click(point.x, point.y, {
-        button: event.button === 2 ? 2 : event.button === 1 ? 1 : 0,
-        double,
-      });
-    },
-    [browser, closePopups, setAddressFocus, snapshot.viewport],
-  );
-
-  const hoverPage = useCallback(
-    (event: MouseEvent) => {
-      const now = Date.now();
-      if (now - lastHoverRef.current < 80) return;
-      const point = imagePoint(event, imageRef.current, snapshot.viewport);
-      if (!point) return;
-      lastHoverRef.current = now;
-      event.stopPropagation();
-      browser.hover(point.x, point.y);
-    },
-    [browser, snapshot.viewport],
-  );
-
-  const scrollPage = useCallback(
-    (event: MouseEvent) => {
-      const point = imagePoint(event, imageRef.current, snapshot.viewport);
-      if (!point || !event.scroll) return;
-      event.preventDefault();
-      event.stopPropagation();
-      closePopups();
-      const step = Math.max(1, event.scroll.delta) * 120;
-      const deltaX = event.scroll.direction === "left" ? -step : event.scroll.direction === "right" ? step : 0;
-      const deltaY = event.scroll.direction === "up" ? -step : event.scroll.direction === "down" ? step : 0;
-      setPageFocused(true);
-      browser.wheel(point.x, point.y, deltaX, deltaY);
-    },
-    [browser, closePopups, snapshot.viewport],
-  );
-
   const actions: ActionItem[] = [
     {
       label: bookmarked ? "Remove bookmark" : "Bookmark page",
@@ -593,14 +393,7 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       disabled: isBlank,
       run: toggleBookmark,
     },
-    { label: snapshot.visual ? "Reader view" : "Interactive view", hint: "v", disabled: isBlank, run: toggleReader },
-    { label: "Open in Firefox", hint: "o", disabled: isBlank, run: openInFirefox },
-    {
-      label: "Refresh viewport",
-      hint: "Shift+V",
-      disabled: !snapshot.visual || isBlank || tab?.status !== "ready",
-      run: refreshViewport,
-    },
+    { label: "Open in a browser", hint: "o", disabled: isBlank, run: openInBrowser },
     { label: "Reload", hint: "r", disabled: isBlank, run: reloadPage },
     { label: "New tab", hint: "t", disabled: false, run: newTab },
     { label: "Close tab", hint: "w", disabled: !tab, run: () => closeTab() },
@@ -648,33 +441,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       return;
     }
 
-    if (pageFocused) {
-      if (name === "escape") {
-        key.stopPropagation();
-        setPageFocused(false);
-        onNotice("Browser controls");
-        return;
-      }
-      if (key.ctrl && name === "l") {
-        key.stopPropagation();
-        openAddress();
-        return;
-      }
-      if (name === "v" && key.shift) {
-        key.stopPropagation();
-        refreshViewport();
-        return;
-      }
-      if (tab?.status === "ready" && !isBlank) {
-        key.stopPropagation();
-        const input = browserKeyFor(key);
-        if (input) browser.sendKey(input);
-        else if (key.sequence) browser.typeText(key.sequence);
-        return;
-      }
-      setPageFocused(false);
-    }
-
     if (name === "escape" && loading) {
       key.stopPropagation();
       stopLoading();
@@ -720,16 +486,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       browser.activateIndex(Number(name) - 1);
       return;
     }
-    if (name === "v" && key.shift) {
-      key.stopPropagation();
-      refreshViewport();
-      return;
-    }
-    if (name === "v") {
-      key.stopPropagation();
-      toggleReader();
-      return;
-    }
     if (name === "m") {
       key.stopPropagation();
       openMenu();
@@ -740,15 +496,9 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       toggleBookmark();
       return;
     }
-    if (name === "f" && snapshot.visual && !isBlank) {
-      key.stopPropagation();
-      setPageFocused(true);
-      onNotice("Page focused · Esc returns to browser controls");
-      return;
-    }
     if (name === "o") {
       key.stopPropagation();
-      openInFirefox();
+      openInBrowser();
       return;
     }
     if (name === "r") {
@@ -865,7 +615,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
         tab={tab}
         loading={loading}
         bookmarked={bookmarked !== undefined}
-        visual={snapshot.visual}
         onAddressChange={setAddress}
         onAddressSubmit={submitAddress}
         onAddressFocus={openAddress}
@@ -875,7 +624,6 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
         onStop={stopLoading}
         onHome={goHome}
         onBookmark={toggleBookmark}
-        onReader={toggleReader}
         onMenu={openMenu}
       />
 
@@ -904,7 +652,7 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
             <ErrorContent
               title="Browser engine unavailable"
               message={snapshot.error}
-              hint="Press r to try again. Pages stay in Mimir; no Firefox is launched."
+              hint="Press r to try again. Pages stay inside Mimir."
               width={contentWidth}
             />
           ) : isBlank ? (
@@ -939,43 +687,9 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
             <ErrorContent
               title="This page did not load"
               message={tab.message ?? "The page did not finish loading."}
-              hint="r retry · u another address · o Firefox"
+              hint="r retry · u another address · o browser"
               width={contentWidth}
             />
-          ) : snapshot.visual ? (
-            <box flexGrow={1} minHeight={1}>
-              {tab?.preview ? (
-                <image
-                  ref={imageRef}
-                  source={tab.preview}
-                  fit="fit"
-                  flexGrow={1}
-                  flexBasis={0}
-                  width="100%"
-                  minHeight={1}
-                  onMouseDown={clickPage}
-                  onMouseMove={hoverPage}
-                  onMouseScroll={scrollPage}
-                  onSizeChange={() => {
-                    if (active && snapshot.visual) syncViewport();
-                  }}
-                />
-              ) : tab?.previewLoading ? (
-                <LoadingContent
-                  title="Rendering viewport"
-                  detail="tinybrowser is painting the page into the terminal."
-                  spinner={spinner}
-                  width={contentWidth}
-                />
-              ) : (
-                <ErrorContent
-                  title="No rendered frame yet"
-                  message={tab?.previewError ?? "The page is loaded but the viewport has not painted."}
-                  hint="Shift+V render again · v reader view"
-                  width={contentWidth}
-                />
-              )}
-            </box>
           ) : (
             <ReaderContent tab={tab} width={contentWidth} pageText={pageText} pageRef={pageRef} />
           )}
@@ -986,10 +700,8 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
         width={width}
         compact={compact}
         addressFocused={addressFocused}
-        pageFocused={pageFocused}
         menuOpen={menuOpen}
         isBlank={isBlank}
-        visual={snapshot.visual}
         mode={mode}
         modeColor={modeColor}
         tabCount={snapshot.tabs.length}
@@ -1165,7 +877,6 @@ function Toolbar({
   tab,
   loading,
   bookmarked,
-  visual,
   onAddressChange,
   onAddressSubmit,
   onAddressFocus,
@@ -1175,7 +886,6 @@ function Toolbar({
   onStop,
   onHome,
   onBookmark,
-  onReader,
   onMenu,
 }: {
   width: number;
@@ -1185,7 +895,6 @@ function Toolbar({
   tab: BrowserTabView | null;
   loading: boolean;
   bookmarked: boolean;
-  visual: boolean;
   onAddressChange: (value: string) => void;
   onAddressSubmit: (value: string) => void;
   onAddressFocus: () => void;
@@ -1195,7 +904,6 @@ function Toolbar({
   onStop: () => void;
   onHome: () => void;
   onBookmark: () => void;
-  onReader: () => void;
   onMenu: () => void;
 }) {
   const compact = width < 92;
@@ -1270,13 +978,6 @@ function Toolbar({
         width={compact ? 2 : 3}
         onPress={onBookmark}
       />
-      <ToolButton
-        label="▤"
-        enabled={!blank}
-        active={!blank && !visual}
-        width={compact ? 2 : 3}
-        onPress={onReader}
-      />
       <ToolButton label="⋯" enabled width={compact ? 2 : 3} onPress={onMenu} />
     </box>
   );
@@ -1333,10 +1034,8 @@ function StatusBar({
   width,
   compact,
   addressFocused,
-  pageFocused,
   menuOpen,
   isBlank,
-  visual,
   mode,
   modeColor,
   tabCount,
@@ -1346,10 +1045,8 @@ function StatusBar({
   width: number;
   compact: boolean;
   addressFocused: boolean;
-  pageFocused: boolean;
   menuOpen: boolean;
   isBlank: boolean;
-  visual: boolean;
   mode: string;
   modeColor: string;
   tabCount: number;
@@ -1369,12 +1066,6 @@ function StatusBar({
       ["esc", "cancel"],
       ["type", "search or URL"],
     ];
-  } else if (pageFocused) {
-    hints = [
-      ["esc", "controls"],
-      ["Ctrl+L", "address"],
-      ["Shift+V", "refresh"],
-    ];
   } else if (isBlank) {
     // Four entries keep the row readable at 110 columns; Shift+P is in help.
     hints = [
@@ -1383,18 +1074,11 @@ function StatusBar({
       ["a", "all"],
       ["m", "actions"],
     ];
-  } else if (visual) {
-    hints = [
-      ["f", "page keys"],
-      ["u", "address"],
-      ["v", "reader"],
-      ["m", "actions"],
-    ];
   } else {
     hints = [
       ["j k", "links"],
       ["↵", "open"],
-      ["v", "viewport"],
+      ["o", "browser"],
       ["m", "actions"],
     ];
   }
@@ -1421,7 +1105,7 @@ function StatusBar({
       <box flexGrow={1} />
       <box flexShrink={0} maxWidth={Math.max(12, Math.floor(width / 2))}>
         <text fg={theme.dim} wrapMode="none">
-          {link && !isBlank && !visual ? (
+          {link && !isBlank ? (
             <span fg={theme.dim}>{truncate(link.url, Math.max(8, Math.floor(width / 3)))}</span>
           ) : (
             <span>

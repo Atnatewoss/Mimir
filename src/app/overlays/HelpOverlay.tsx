@@ -126,11 +126,10 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
 
         <box height={1} />
         <text fg={theme.fgStrong}>Browser</text>
-        <HintRow keys="click · wheel · f" label="operate the page (f focuses page keys)" />
-        <HintRow keys="Esc · u / · Ctrl+L" label="browser controls · address bar" />
-        <HintRow keys="h l · r · o" label="back / forward · reload · Firefox" />
+        <HintRow keys="Esc · u / · Ctrl+L" label="close a menu · address bar" />
+        <HintRow keys="h l · r · o" label="back / forward · reload · open in a browser" />
         <HintRow keys="t w · [ ] · 1…9" label="new / close tab · switch tabs" />
-        <HintRow keys="v · Shift+V" label="reader view · refresh viewport" />
+        <HintRow keys="j k · ↵" label="step through links · follow one" />
         <HintRow keys="←→↑↓ · ↵" label="shortcuts on the new tab · open one" />
         <HintRow keys="Shift+P · a" label="pin a shortcut · all bookmarks" />
 

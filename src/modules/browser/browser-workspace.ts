@@ -1,11 +1,8 @@
 import type {
   BrowserBackend,
-  BrowserClickOptions,
-  BrowserKeyInput,
   BrowserLink,
   BrowserPage,
   BrowserPageHandle,
-  BrowserViewport,
   StorageState,
   TabState,
 } from "../../services/browser/backend";
@@ -41,9 +38,6 @@ export interface BrowserTabView {
   accessibilityNodes?: number;
   textTruncated: boolean;
   active: boolean;
-  preview?: Uint8Array;
-  previewLoading: boolean;
-  previewError?: string;
 }
 
 export interface BrowserSnapshot {
@@ -52,8 +46,6 @@ export interface BrowserSnapshot {
   starting: boolean;
   ready: boolean;
   error: string | null;
-  visual: boolean;
-  viewport: BrowserViewport;
 }
 
 export interface BrowserWorkspaceDeps {
@@ -79,14 +71,8 @@ interface BrowserSession {
   textTruncated: boolean;
   savedState?: TabState;
   needsRestore: boolean;
-  preview?: Uint8Array;
-  previewLoading: boolean;
-  previewError?: string;
   controller: AbortController | null;
   sequence: number;
-  previewSequence: number;
-  interactionTimer: ReturnType<typeof setTimeout> | null;
-  interactionSequence: number;
 }
 
 export interface NavigateOptions {
@@ -94,26 +80,8 @@ export interface NavigateOptions {
   clear?: boolean;
 }
 
-const DEFAULT_VIEWPORT: BrowserViewport = { width: 1280, height: 760 };
-const MIN_VIEWPORT_WIDTH = 320;
-const MAX_VIEWPORT_WIDTH = 1600;
-const MIN_VIEWPORT_HEIGHT = 200;
-const MAX_VIEWPORT_HEIGHT = 1000;
-const INTERACTION_SETTLE_MS = 90;
 const ENGINE_RESTART_MESSAGE =
   "The browser engine crashed on this page and was restarted. r loads the address again.";
-
-/** The site a visual-viewport preference belongs to. */
-function siteKey(url: string): string | null {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "http:" || parsed.protocol === "https:"
-      ? parsed.hostname.toLowerCase()
-      : null;
-  } catch {
-    return null;
-  }
-}
 
 function errorMessage(error: unknown): string {
   if (error instanceof Error) {
@@ -121,18 +89,6 @@ function errorMessage(error: unknown): string {
     return error.message || error.name;
   }
   return String(error);
-}
-
-function sameBytes(a: Uint8Array | undefined, b: Uint8Array): boolean {
-  if (!a || a.byteLength !== b.byteLength) return false;
-  for (let index = 0; index < a.byteLength; index += 1) {
-    if (a[index] !== b[index]) return false;
-  }
-  return true;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 function initialPage(): Pick<
@@ -174,11 +130,6 @@ export class BrowserWorkspace {
   private tabCounter = 0;
   private starting = false;
   private error: string | null = null;
-  // Reader is the default. A host is added here when the user opts into the
-  // raster viewport, so returning to that site remembers the choice for the
-  // session without making every page pay for screenshots.
-  private readonly visualHosts = new Set<string>();
-  private viewport: BrowserViewport = DEFAULT_VIEWPORT;
   private disposed = false;
   private recovering = false;
   private snapshot: BrowserSnapshot = {
@@ -187,8 +138,6 @@ export class BrowserWorkspace {
     starting: false,
     ready: false,
     error: null,
-    visual: false,
-    viewport: DEFAULT_VIEWPORT,
   };
 
   constructor(deps: BrowserWorkspaceDeps = {}) {
@@ -229,9 +178,6 @@ export class BrowserWorkspace {
             : {}),
           textTruncated: session.textTruncated,
           active: session.id === activeId,
-          ...(session.preview ? { preview: session.preview } : {}),
-          previewLoading: session.previewLoading,
-          ...(session.previewError ? { previewError: session.previewError } : {}),
         }),
       );
     this.snapshot = {
@@ -240,15 +186,8 @@ export class BrowserWorkspace {
       starting: this.starting,
       ready: this.backend !== null,
       error: this.error,
-      visual: this.isVisual(activeId ? this.sessions.get(activeId) : undefined),
-      viewport: this.viewport,
     };
     for (const listener of this.listeners) listener();
-  }
-
-  private isVisual(session: BrowserSession | null | undefined): boolean {
-    const host = session ? siteKey(session.url) : null;
-    return host !== null && this.visualHosts.has(host);
   }
 
   activeTab(): BrowserTabView | null {
@@ -342,17 +281,10 @@ export class BrowserWorkspace {
       ...initialPage(),
       savedState: undefined,
       needsRestore: false,
-      preview: undefined,
-      previewLoading: false,
-      previewError: undefined,
       controller: null,
       sequence: 0,
-      previewSequence: 0,
-      interactionTimer: null,
-      interactionSequence: 0,
       ...overrides,
     };
-    handle.setViewport(this.viewport);
     this.sessions.set(session.id, session);
     this.order.push(session.id);
     return session;
@@ -386,7 +318,6 @@ export class BrowserWorkspace {
     }
 
     for (const session of this.sessions.values()) {
-      this.clearInteraction(session);
       session.controller?.abort();
       try {
         session.handle.dispose();
@@ -518,156 +449,6 @@ export class BrowserWorkspace {
     return true;
   }
 
-  // --- interactive viewport ------------------------------------------------
-
-  setViewport(viewport: BrowserViewport): void {
-    const width = Math.round(clamp(viewport.width, MIN_VIEWPORT_WIDTH, MAX_VIEWPORT_WIDTH));
-    const height = Math.round(clamp(viewport.height, MIN_VIEWPORT_HEIGHT, MAX_VIEWPORT_HEIGHT));
-    if (width === this.viewport.width && height === this.viewport.height) return;
-    this.viewport = { width, height };
-    for (const session of this.sessions.values()) {
-      try {
-        session.handle.setViewport(this.viewport);
-      } catch {
-        // A trapped instance refuses input; recovery reports it separately.
-      }
-    }
-    this.emit();
-    const active = this.activeSession();
-    if (this.isVisual(active) && active?.status === "ready") void this.capturePreview(active);
-  }
-
-  click(x: number, y: number, options: BrowserClickOptions = {}): boolean {
-    const session = this.activeSession();
-    if (!session || session.status !== "ready") return false;
-    try {
-      session.handle.click(x, y, options);
-      this.scheduleInteraction(session);
-      return true;
-    } catch (error) {
-      if (engineFailure(error)) {
-        this.recoverEngine();
-        return false;
-      }
-      session.message = `Could not click the page: ${errorMessage(error)}`;
-      this.emit();
-      return false;
-    }
-  }
-
-  hover(x: number, y: number): boolean {
-    const session = this.activeSession();
-    if (!session || session.status !== "ready") return false;
-    try {
-      session.handle.move(x, y);
-      return true;
-    } catch (error) {
-      if (engineFailure(error)) this.recoverEngine();
-      return false;
-    }
-  }
-
-  wheel(x: number, y: number, deltaX: number, deltaY: number): boolean {
-    const session = this.activeSession();
-    if (!session || session.status !== "ready") return false;
-    try {
-      session.handle.wheel(x, y, deltaX, deltaY);
-      this.scheduleInteraction(session);
-      return true;
-    } catch (error) {
-      if (engineFailure(error)) {
-        this.recoverEngine();
-        return false;
-      }
-      session.message = `Could not scroll the page: ${errorMessage(error)}`;
-      this.emit();
-      return false;
-    }
-  }
-
-  sendKey(input: BrowserKeyInput): boolean {
-    const session = this.activeSession();
-    if (!session || session.status !== "ready") return false;
-    try {
-      session.handle.key(input);
-      this.scheduleInteraction(session);
-      return true;
-    } catch (error) {
-      if (engineFailure(error)) {
-        this.recoverEngine();
-        return false;
-      }
-      session.message = `Could not send that key: ${errorMessage(error)}`;
-      this.emit();
-      return false;
-    }
-  }
-
-  typeText(text: string): boolean {
-    const session = this.activeSession();
-    if (!session || session.status !== "ready" || text.length === 0) return false;
-    try {
-      session.handle.typeText(text);
-      this.scheduleInteraction(session);
-      return true;
-    } catch (error) {
-      if (engineFailure(error)) {
-        this.recoverEngine();
-        return false;
-      }
-      session.message = `Could not type into the page: ${errorMessage(error)}`;
-      this.emit();
-      return false;
-    }
-  }
-
-  private clearInteraction(session: BrowserSession): void {
-    if (session.interactionTimer) {
-      clearTimeout(session.interactionTimer);
-      session.interactionTimer = null;
-    }
-  }
-
-  private scheduleInteraction(session: BrowserSession): void {
-    this.clearInteraction(session);
-    const interactionSequence = ++session.interactionSequence;
-    session.interactionTimer = setTimeout(() => {
-      session.interactionTimer = null;
-      void this.settleInteraction(session, interactionSequence);
-    }, INTERACTION_SETTLE_MS);
-  }
-
-  private async settleInteraction(session: BrowserSession, interactionSequence: number): Promise<void> {
-    if (this.disposed || this.sessions.get(session.id) !== session) return;
-    const pageSequence = session.sequence;
-    try {
-      const page = await session.handle.settle();
-      if (
-        this.disposed ||
-        this.sessions.get(session.id) !== session ||
-        pageSequence !== session.sequence ||
-        interactionSequence !== session.interactionSequence
-      ) {
-        return;
-      }
-      const navigated = page.url !== session.url;
-      this.applyPage(session, page, { preservePreview: !navigated });
-      this.persist();
-      if (this.isVisual(session) && this.activeId === session.id && session.status === "ready") {
-        void this.capturePreview(session);
-      }
-    } catch (error) {
-      if (this.disposed || this.sessions.get(session.id) !== session) return;
-      if (interactionSequence !== session.interactionSequence) return;
-      if (engineFailure(error)) {
-        this.recoverEngine();
-        return;
-      }
-      session.message = `Page interaction failed: ${errorMessage(error)}`;
-      this.emit();
-    }
-  }
-
   private async runNavigation(
     session: BrowserSession,
     operation: (signal: AbortSignal) => Promise<BrowserPage>,
@@ -676,17 +457,11 @@ export class BrowserWorkspace {
     if (this.disposed) return false;
 
     session.controller?.abort();
-    this.clearInteraction(session);
-    session.interactionSequence += 1;
     const controller = new AbortController();
     session.controller = controller;
     const sequence = ++session.sequence;
-    session.previewSequence += 1;
     session.status = "loading";
     session.message = undefined;
-    session.preview = undefined;
-    session.previewLoading = false;
-    session.previewError = undefined;
     if (options.clear !== false) {
       session.text = "";
       session.links = [];
@@ -706,9 +481,6 @@ export class BrowserWorkspace {
       session.controller = null;
       const status = this.applyPage(session, page);
       this.persist();
-      if (this.isVisual(session) && this.activeId === session.id && status === "ready") {
-        void this.capturePreview(session);
-      }
       return status === "ready";
     } catch (error) {
       if (this.disposed || sequence !== session.sequence) return false;
@@ -729,11 +501,7 @@ export class BrowserWorkspace {
     }
   }
 
-  private applyPage(
-    session: BrowserSession,
-    page: BrowserPage,
-    options: { preservePreview?: boolean } = {},
-  ): BrowserTabStatus {
+  private applyPage(session: BrowserSession, page: BrowserPage): BrowserTabStatus {
     session.url = page.url || session.url;
     session.title = page.title || "New tab";
     session.text = page.text;
@@ -744,11 +512,6 @@ export class BrowserWorkspace {
     session.textTruncated = page.textTruncated;
     session.httpStatus = page.httpStatus;
     session.accessibilityNodes = page.accessibility?.nodes;
-    if (!options.preservePreview) {
-      session.preview = undefined;
-      session.previewError = undefined;
-      session.previewLoading = false;
-    }
 
     const failedWithoutContent = page.navigation?.ok === false && page.text.trim().length === 0;
     session.status = page.url === "about:blank" ? "blank" : failedWithoutContent ? "error" : "ready";
@@ -801,7 +564,6 @@ export class BrowserWorkspace {
     this.emit();
     this.persist();
     if (session.needsRestore) await this.restoreSession(session);
-    if (this.isVisual(session) && session.status === "ready") void this.capturePreview(session);
   }
 
   activateIndex(index: number): void {
@@ -822,8 +584,6 @@ export class BrowserWorkspace {
     const index = this.order.indexOf(id);
     const wasActive = this.activeId === id;
     session.controller?.abort();
-    this.clearInteraction(session);
-    session.interactionSequence += 1;
     session.handle.dispose();
     this.sessions.delete(id);
     this.order = this.order.filter((item) => item !== id);
@@ -839,65 +599,6 @@ export class BrowserWorkspace {
     }
     this.emit();
     this.persist();
-  }
-
-  // --- rendered preview ----------------------------------------------------
-
-  toggleVisual(): boolean {
-    const session = this.activeSession();
-    const host = session ? siteKey(session.url) : null;
-    if (!session || !host) return false;
-    if (this.visualHosts.has(host)) this.visualHosts.delete(host);
-    else this.visualHosts.add(host);
-    this.emit();
-    if (this.isVisual(session) && session.status === "ready" && !session.previewLoading) {
-      void this.capturePreview(session);
-    }
-    return this.isVisual(session);
-  }
-
-  refreshPreview(): boolean {
-    const session = this.activeSession();
-    if (!this.isVisual(session) || !session || session.status !== "ready" || session.previewLoading) return false;
-    void this.capturePreview(session);
-    return true;
-  }
-
-  async capturePreview(session: BrowserSession | null = this.activeSession()): Promise<void> {
-    if (
-      !this.isVisual(session) ||
-      !session ||
-      session.status === "blank" ||
-      session.status === "loading" ||
-      session.previewLoading
-    ) {
-      return;
-    }
-    const pageSequence = session.sequence;
-    const previewSequence = ++session.previewSequence;
-    const hadPreview = session.preview !== undefined;
-    session.previewLoading = true;
-    if (!hadPreview) {
-      session.previewError = undefined;
-      this.emit();
-    }
-    try {
-      const png = await session.handle.screenshot(this.viewport.width, this.viewport.height);
-      if (this.disposed || previewSequence !== session.previewSequence || pageSequence !== session.sequence) {
-        return;
-      }
-      const changed = !sameBytes(session.preview, png);
-      session.preview = png;
-      session.previewLoading = false;
-      session.previewError = undefined;
-      if (!hadPreview || changed) this.emit();
-    } catch (error) {
-      if (this.disposed || previewSequence !== session.previewSequence) return;
-      session.previewLoading = false;
-      session.previewError = errorMessage(error);
-      if (!hadPreview) this.emit();
-      if (engineFailure(error)) this.recoverEngine();
-    }
   }
 
   // --- persistence ---------------------------------------------------------
@@ -946,7 +647,6 @@ export class BrowserWorkspace {
     }
     if (this.disposed) return;
     for (const session of this.sessions.values()) {
-      this.clearInteraction(session);
       session.controller?.abort();
       session.handle.dispose();
     }
@@ -957,7 +657,6 @@ export class BrowserWorkspace {
     this.backend = null;
     this.error = null;
     this.starting = false;
-    this.visualHosts.clear();
     clearBrowserState();
     this.emit();
     await this.ensureStarted();
@@ -968,7 +667,6 @@ export class BrowserWorkspace {
     this.persist();
     this.disposed = true;
     for (const session of this.sessions.values()) {
-      this.clearInteraction(session);
       session.controller?.abort();
       session.handle.dispose();
     }

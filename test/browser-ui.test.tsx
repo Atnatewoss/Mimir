@@ -24,16 +24,6 @@ const html = `<!doctype html>
   <a id="next" href="/next">Next page</a>
   <button id="next-button" onclick="location.href='/next'">Next button</button>
   <div class="tall"></div>
-  <script>
-    document.getElementById("go").onclick = () => document.title = "clicked";
-    document.getElementById("name").oninput = (event) => document.title = "typed:" + event.target.value;
-    addEventListener("scroll", () => { document.title = "scroll:" + Math.round(scrollY); });
-    let tick = 0;
-    setInterval(() => {
-      tick++;
-      document.body.style.background = tick % 2 ? "#eef" : "#fee";
-    }, 200);
-  </script>
 </body></html>`;
 
 const nextHtml = `<!doctype html><html><head><title>next page</title></head>
@@ -124,24 +114,23 @@ test("the new tab shows shortcuts, widens to the library and pins", async () => 
   }
 }, 30_000);
 
-test("interactive viewport clicks, types, scrolls and refreshes", async () => {
+test("reads a page as text and follows each of its links", async () => {
   const state = mkdtempSync(join(tmpdir(), "mimir-browser-ui-"));
   const previousStateHome = process.env.XDG_STATE_HOME;
   process.env.XDG_STATE_HOME = state;
   const config = { ...DEFAULT_CONFIG, ui: { ...DEFAULT_CONFIG.ui, hintsDismissed: true } };
-  const notices: string[] = [];
   const setup = await testRender(
     <BrowserView
       active
       config={config}
       workspace={null as never}
-      onNotice={(message) => notices.push(message)}
+      onNotice={() => {}}
       onHelp={() => {}}
       onOpenTerminal={() => {}}
     />,
     { width: 120, height: 34 },
   );
-  const { mockInput, mockMouse, renderOnce, captureCharFrame } = setup;
+  const { mockInput, renderOnce, captureCharFrame } = setup;
   const waitFor = async (predicate: (frame: string) => boolean, tries = 180): Promise<string> => {
     let frame = "";
     for (let i = 0; i < tries; i += 1) {
@@ -152,29 +141,9 @@ test("interactive viewport clicks, types, scrolls and refreshes", async () => {
     }
     return frame;
   };
-  const waitForImage = async (): Promise<ImageRenderable | null> => {
-    for (let i = 0; i < 180; i += 1) {
-      await renderOnce();
-      const image = findImage(setup.renderer.root);
-      if (image?.image) return image;
-      await Bun.sleep(50);
-    }
-    return findImage(setup.renderer.root);
-  };
-  const pageCell = (image: ImageRenderable, x: number, y: number) => {
-    const viewport = { width: image.image?.width ?? 1280, height: image.image?.height ?? 760 };
-    const fitted = image.getFittedSize(image.width, image.height);
-    const offsetX = Math.floor((image.width - fitted.width) / 2);
-    const offsetY = Math.floor((image.height - fitted.height) / 2);
-    return {
-      x: image.screenX + offsetX + Math.floor((x / viewport.width) * fitted.width),
-      y: image.screenY + offsetY + Math.floor((y / viewport.height) * fitted.height),
-    };
-  };
 
   try {
     const chrome = await waitFor((frame) => frame.includes("TABS") && frame.includes("Your bookmarks"));
-    // The vertical rail is tabs only; there is no bookmark rail any more.
     expect(chrome).toMatch(/TABS \d+/);
     expect(chrome).not.toContain("BOOKMARKS");
     await mockInput.pressKey("u");
@@ -182,57 +151,21 @@ test("interactive viewport clicks, types, scrolls and refreshes", async () => {
     await Bun.sleep(100);
     await mockInput.typeText(`http://127.0.0.1:${server.port}/`);
     await mockInput.pressEnter();
-    const reader = await waitFor((frame) => frame.includes(`127.0.0.1:${server.port}`) && frame.includes("form"));
-    // The reader is one text column; it does not repeat the page's links in a
-    // second list, and the status line stays on the engine mode until the
-    // reader starts stepping through links.
+    const reader = await waitFor(
+      (frame) => frame.includes(`127.0.0.1:${server.port}`) && frame.includes("Press me"),
+    );
+    // The reader is one text column and nothing is painted as an image.
     expect(reader).toContain("Reader");
-    expect(reader).not.toContain("Links ·");
     expect(reader).toContain("tinybrowser · reader");
+    expect(reader).not.toContain("Links ·");
+    expect(findImage(setup.renderer.root)).toBeNull();
+
     await mockInput.pressKey("j");
     const target = await waitFor((frame) => frame.includes(`127.0.0.1:${server.port}/next`));
     expect(target).toContain("j k links");
-    // Reader is the default. Opt this site into the raster viewport.
-    await mockInput.pressKey("v");
-    const image = await waitForImage();
-    expect(image).not.toBeNull();
-    // The first capture sets the viewport to the image's aspect; let that
-    // recapture settle before mapping clicks through it.
-    await Bun.sleep(800);
-    await renderOnce();
-
-    const button = pageCell(findImage(setup.renderer.root) ?? image!, 60, 40);
-    await mockMouse.click(button.x, button.y);
-    const clicked = await waitFor((frame) => frame.includes("clicked"));
-    expect(clicked).toContain("clicked");
-    await Bun.sleep(250);
-    await renderOnce();
-
-    const inputImage = findImage(setup.renderer.root) ?? image!;
-    const input = pageCell(inputImage, 60, 105);
-    await mockMouse.click(input.x, input.y);
-    await mockInput.typeText("Ada");
-    const typed = await waitFor((frame) => frame.includes("typed:Ada"));
-    expect(typed).toContain("typed:Ada");
-
-    await mockMouse.scroll(input.x, input.y, "down");
-    const scrolled = await waitFor((frame) => frame.includes("scroll:"));
-    expect(scrolled).toContain("scroll:");
-
-    await Bun.sleep(250);
-    await renderOnce();
-    // No idle polling: Shift+V is the explicit redraw, and it must be accepted.
-    await mockInput.pressKey("v", { shift: true });
-    for (let i = 0; i < 20 && !notices.includes("Refreshing viewport"); i += 1) {
-      await Bun.sleep(50);
-      await renderOnce();
-    }
-    expect(notices).toContain("Refreshing viewport");
-
-    const next = pageCell(image!, 60, 355);
-    await mockMouse.click(next.x, next.y);
-    const navigated = await waitFor((frame) => frame.includes("next page"));
-    expect(navigated).toContain("next page");
+    await mockInput.pressEnter();
+    const navigated = await waitFor((frame) => frame.includes("The next page."));
+    expect(navigated).toContain("The next page.");
   } finally {
     await setup.dispose();
     if (previousStateHome === undefined) delete process.env.XDG_STATE_HOME;

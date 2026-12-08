@@ -17,7 +17,7 @@ const sections = [
   },
   {
     name: "Browser",
-    copy: "An in-process engine with grouped bookmarks, reader and interactive views. Firefox is always opt-in.",
+    copy: "An in-process engine with grouped bookmarks and a text reader. A real browser is one key away.",
   },
   {
     name: "Notes",
