@@ -1,14 +1,14 @@
 ---
 title: "Browser"
-description: "Mimir's in-process browser: reader-first pages, an opt-in interactive viewport, tabs, bookmarks, history and cookies."
+description: "Mimir's in-process browser: pages read as text, tabs, bookmarks, history, cookies, and one keystroke to a real browser."
 ---
 
 # Browser
 
 The Browser section renders pages in the terminal through an in-process engine
 (WebAssembly, no Chromium, no headless browser to install). It is a reading and
-checking surface, not a replacement for a full desktop browser - `o` hands the
-current URL to Firefox when a page needs the real thing.
+checking surface, not a replacement for a full desktop browser: `o` hands the
+current URL to a real browser when a page needs the real thing.
 
 ![The browser: toolbar, tab rail and the page](/shots/browser.svg)
 
@@ -17,8 +17,8 @@ current URL to Firefox when a page needs the real thing.
 The section is laid out like a real browser: a navigation toolbar, a vertical
 rail on the left, the page, and a contextual key hint line at the bottom. The
 toolbar carries back, forward, reload or stop, home, the address field, the
-bookmark star, reader view and the actions menu. The status line names the
-engine and the current mode.
+bookmark star and the actions menu. The status line names the engine and the
+current mode.
 
 The rail holds the tabs and nothing else. Each tab shows the site's own icon,
 its title and a spinner while it loads; a site whose icon is not available
@@ -96,30 +96,24 @@ list.
 | `w` or `x` | Close tab |
 | `[` / `]` | Previous / next tab |
 | `1`…`9` | Select a tab |
-| `v` | Opt the current site into the interactive viewport, or back to reader |
-| `Shift+V` | Redraw the viewport |
-| `f` | Focus the page (then keys go to the site) |
-| `Esc` | Stop loading, close a menu, or leave page focus |
+| `Esc` | Stop loading or close a menu |
 | `r` | Reload (or restart the engine after an error) |
 | `b` | Bookmark or unbookmark the current page |
 | `m` | Open the browser actions menu |
-| `o` | Open the current URL in Firefox |
+| `o` | Open the current URL in a real browser |
 
-Reader view is the default. Pages are laid out as text with links, which is
-cheap and readable. The text keeps one measured column, with no second list of
-links beside it; `j` and `k` step through the page's links and the status line
-names the target URL until the page changes or `Esc` clears it. `v` opts the current site into the interactive viewport for
-the rest of the session: the page is drawn as an image and receives clicks,
-typing and wheel events at character-cell resolution. The choice is per host, so
-following a link to another site returns to reader view. `Shift+V` redraws on
-demand; there is no idle screenshot timer, so a static page costs nothing while
-it sits open. `Esc` always returns to browser controls, so a page can never
-swallow the keys that get you out.
+Pages are read as text with their links, which is cheap, searchable and
+readable in any terminal. The text keeps one measured column, with no second
+list of links beside it; `j` and `k` step through the page's links and the
+status line names the target URL until the page changes or `Esc` clears it.
+`Enter` follows the selected link.
 
-Screenshots are capped at 1600x1000 pixels, however wide the section is. The
-terminal scales the image to fit, so a larger raster would cost more time and
-memory without adding readable detail. When a site needs real rendering, video
-or an app that tinybrowser cannot run, `o` opens it in Firefox.
+There is no page viewport to operate. Nothing is painted as an image, and no
+keystroke or click is forwarded to the document, so the section costs one fetch
+and one layout per page and no key can be swallowed by a site. When a page needs
+real rendering, video, forms or an app the engine cannot run, `o` is one
+keystroke away: it prefers `$BROWSER` when that program is installed, then
+`browser.command`, then `xdg-open`.
 
 ## When a page breaks the engine
 

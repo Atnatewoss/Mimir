@@ -20,8 +20,9 @@ import type {
  * Mimir talks to this interface, never to tinybrowser's classes. The current
  * adapter runs tinybrowser's WebAssembly component in-process: pages are real
  * documents, navigation and history are the engine's, and nothing is handed to
- * Firefox. Replacing the engine later means replacing this file and the state
- * conversion, not rewriting the Browser tab.
+ * an external browser unless the reader asks for it. Replacing the engine later
+ * means replacing this file and the state conversion, not rewriting the
+ * Browser tab.
  */
 
 export type { StorageState, TabState };
@@ -58,25 +59,6 @@ export interface BrowserPage {
   navigation: BrowserNavigation | null;
 }
 
-export interface BrowserViewport {
-  width: number;
-  height: number;
-}
-
-export interface BrowserClickOptions {
-  button?: number;
-  double?: boolean;
-}
-
-export interface BrowserKeyInput {
-  /** A single character, or a WebDriver private-use key code. */
-  key: string;
-  shift?: boolean;
-  ctrl?: boolean;
-  alt?: boolean;
-  meta?: boolean;
-}
-
 export interface BrowserPageHandle {
   goto(url: string, signal?: AbortSignal): Promise<BrowserPage>;
   restore(state: TabState, signal?: AbortSignal): Promise<BrowserPage>;
@@ -85,14 +67,6 @@ export interface BrowserPageHandle {
   reload(signal?: AbortSignal): Promise<BrowserPage>;
   importState(state: TabState): void;
   exportState(): TabState;
-  setViewport(viewport: BrowserViewport): void;
-  click(x: number, y: number, options?: BrowserClickOptions): void;
-  move(x: number, y: number): void;
-  wheel(x: number, y: number, deltaX: number, deltaY: number): void;
-  key(input: BrowserKeyInput): void;
-  typeText(text: string): void;
-  settle(timeoutMs?: number): Promise<BrowserPage>;
-  screenshot(width: number, height: number): Promise<Uint8Array>;
   dispose(): void;
 }
 
@@ -108,16 +82,13 @@ export interface BrowserBackendOptions {
 }
 
 const NAVIGATION_TIMEOUT_MS = 30_000;
-const INTERACTION_IDLE_MS = 3_000;
 const MAX_TEXT = 160_000;
 const MAX_LINKS = 250;
-
-const MODIFIER_KEYS = {
-  shift: "\uE008",
-  ctrl: "\uE009",
-  alt: "\uE00A",
-  meta: "\uE03D",
-} as const;
+/**
+ * The document is laid out once at a fixed size: the reader never draws it, and
+ * the extracted text does not depend on how wide the terminal happens to be.
+ */
+const LAYOUT = { width: 1280, height: 760 };
 
 /**
  * Bun bundles `.wasm` imports as file assets. At runtime the default import is
@@ -268,10 +239,8 @@ function navigationOptions(signal?: AbortSignal) {
 }
 
 class TinyBrowserPage implements BrowserPageHandle {
-  private viewport: BrowserViewport = { width: 1280, height: 760 };
-
   constructor(private readonly tab: BrowserTab) {
-    tab.setViewport(this.viewport.width, this.viewport.height);
+    tab.setViewport(LAYOUT.width, LAYOUT.height);
   }
 
   async goto(url: string, signal?: AbortSignal): Promise<BrowserPage> {
@@ -305,85 +274,6 @@ class TinyBrowserPage implements BrowserPageHandle {
 
   exportState(): TabState {
     return this.tab.exportTabState();
-  }
-
-  setViewport(viewport: BrowserViewport): void {
-    this.viewport = viewport;
-    this.tab.setViewport(viewport.width, viewport.height);
-  }
-
-  click(x: number, y: number, options: BrowserClickOptions = {}): void {
-    const button = options.button ?? 0;
-    this.tab.dispatchInput({ tag: "pointer-move", val: { x, y, button } });
-    if (options.double) {
-      this.tab.dispatchInput({ tag: "double-click", val: { x, y, button } });
-    } else {
-      this.tab.dispatchInput({ tag: "pointer-down", val: { x, y, button } });
-      this.tab.dispatchInput({ tag: "pointer-up", val: { x, y, button } });
-    }
-    this.tab.step();
-  }
-
-  move(x: number, y: number): void {
-    this.tab.dispatchInput({ tag: "pointer-move", val: { x, y, button: 0 } });
-    this.tab.step();
-  }
-
-  wheel(x: number, y: number, deltaX: number, deltaY: number): void {
-    this.tab.dispatchInput({ tag: "wheel", val: { x, y, deltaX, deltaY } });
-    this.tab.step();
-  }
-
-  key(input: BrowserKeyInput): void {
-    const modifiers: string[] = [];
-    if (input.ctrl) modifiers.push(MODIFIER_KEYS.ctrl);
-    if (input.alt) modifiers.push(MODIFIER_KEYS.alt);
-    if (input.meta) modifiers.push(MODIFIER_KEYS.meta);
-    if (input.shift) modifiers.push(MODIFIER_KEYS.shift);
-    for (const modifier of modifiers) {
-      this.tab.dispatchInput({ tag: "key-down", val: modifier });
-    }
-    this.tab.dispatchInput({ tag: "key-down", val: input.key });
-    this.tab.dispatchInput({ tag: "key-up", val: input.key });
-    for (const modifier of [...modifiers].reverse()) {
-      this.tab.dispatchInput({ tag: "key-up", val: modifier });
-    }
-    this.tab.step();
-  }
-
-  typeText(text: string): void {
-    for (const character of Array.from(text)) {
-      this.tab.dispatchInput({ tag: "key-down", val: character });
-      this.tab.dispatchInput({ tag: "key-up", val: character });
-    }
-    this.tab.step();
-  }
-
-  async settle(timeoutMs = INTERACTION_IDLE_MS): Promise<BrowserPage> {
-    const before = this.tab.url();
-    const result = await this.tab.waitForIdle({
-      waitUntil: "quiet",
-      timeoutMs,
-      maxIdleSteps: 100,
-    });
-    // A page with continuous timers can legitimately time out while still being
-    // usable. Only surface that as a navigation warning when the URL moved.
-    const navigated = this.tab.url() !== before;
-    return readPage(this.tab, result.ok || navigated ? result : null);
-  }
-
-  private async pump(delayBudgetMs = 150): Promise<void> {
-    const step = this.tab.step();
-    if (step.delayMs === null) return;
-    const waitMs = Math.min(Math.max(0, step.delayMs), delayBudgetMs);
-    if (waitMs > 0) await this.tab.waitForWake(waitMs);
-    this.tab.step();
-  }
-
-  /** tinybrowser renders the current viewport; OpenTUI presents it over graphics. */
-  async screenshot(width: number, height: number): Promise<Uint8Array> {
-    await this.pump();
-    return this.tab.screenshot({ width, height, format: { tag: "png" } });
   }
 
   dispose(): void {
