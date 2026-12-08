@@ -168,7 +168,18 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const orderedBookmarks = useMemo(() => groups.flatMap((group) => group.entries), [groups]);
   const shortcutList = useMemo(() => shortcutEntries(bookmarks, pinned), [bookmarks, pinned]);
   const gridEntries = showAll ? orderedBookmarks : shortcutList;
-  const hosts = useMemo(() => bookmarks.map((bookmark) => hostOf(bookmark.url)), [bookmarks]);
+  // The rail and the new tab show the same hosts, and a tab can point at a site
+  // that is not bookmarked yet, so both lists feed one icon store.
+  const hosts = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...bookmarks.map((bookmark) => hostOf(bookmark.url)),
+          ...snapshot.tabs.map((item) => hostOf(item.url)),
+        ]),
+      ),
+    [bookmarks, snapshot.tabs],
+  );
   const icons = useFavicons(hosts, config.browser.faviconFallback);
   const pinnedSet = useMemo(() => new Set(pinned), [pinned]);
 
@@ -873,6 +884,7 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
           tabs={snapshot.tabs}
           activeId={snapshot.activeId}
           spinner={spinner}
+          icons={icons}
           width={sidebarWidth}
           onActivate={activateTab}
           onClose={closeTab}
@@ -1017,6 +1029,7 @@ function Sidebar({
   tabs,
   activeId,
   spinner,
+  icons,
   width,
   onActivate,
   onClose,
@@ -1025,6 +1038,7 @@ function Sidebar({
   tabs: readonly BrowserTabView[];
   activeId: string | null;
   spinner: string;
+  icons: ReadonlyMap<string, FaviconEntry>;
   width: number;
   onActivate: (id: string) => void;
   onClose: (id: string) => void;
@@ -1073,7 +1087,7 @@ function Sidebar({
           const active = item.id === activeId;
           const loading = item.status === "loading";
           const error = item.status === "error";
-          const badge = error ? "!" : siteMonogram(item.url);
+          const icon = icons.get(hostOf(item.url))?.path ?? null;
           return (
             <box
               key={item.id}
@@ -1088,11 +1102,17 @@ function Sidebar({
               }}
             >
               <text fg={active ? theme.accent : theme.dim}>{active ? "▎" : " "}</text>
-              <text
-                fg={loading ? theme.accent : error ? theme.danger : active ? theme.accent : theme.muted}
-              >
-                {loading ? spinner : badge}
-              </text>
+              <box width={2} height={1} flexShrink={0} alignItems="center" justifyContent="center">
+                {loading ? (
+                  <text fg={theme.accent}>{spinner}</text>
+                ) : error ? (
+                  <text fg={theme.danger}>!</text>
+                ) : icon ? (
+                  <image source={icon} width={2} height={1} fit="fit" />
+                ) : (
+                  <text fg={active ? theme.accent : theme.muted}>{siteMonogram(item.url)}</text>
+                )}
+              </box>
               <text fg={theme.dim}> </text>
               <text fg={error ? theme.danger : active ? theme.fgStrong : theme.muted}>
                 {truncate(item.title || "New tab", titleWidth)}

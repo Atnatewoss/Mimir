@@ -9,7 +9,7 @@ import type {
   StorageState,
   TabState,
 } from "../../services/browser/backend";
-import { createTinyBrowserBackend } from "../../services/browser/backend";
+import { createTinyBrowserBackend, engineFailure } from "../../services/browser/backend";
 import {
   clearBrowserState,
   loadBrowserState,
@@ -100,6 +100,8 @@ const MAX_VIEWPORT_WIDTH = 1600;
 const MIN_VIEWPORT_HEIGHT = 200;
 const MAX_VIEWPORT_HEIGHT = 1000;
 const INTERACTION_SETTLE_MS = 90;
+const ENGINE_RESTART_MESSAGE =
+  "The browser engine crashed on this page and was restarted. r loads the address again.";
 
 /** The site a visual-viewport preference belongs to. */
 function siteKey(url: string): string | null {
@@ -178,6 +180,7 @@ export class BrowserWorkspace {
   private readonly visualHosts = new Set<string>();
   private viewport: BrowserViewport = DEFAULT_VIEWPORT;
   private disposed = false;
+  private recovering = false;
   private snapshot: BrowserSnapshot = {
     tabs: [],
     activeId: null,
@@ -362,6 +365,80 @@ export class BrowserWorkspace {
     return session;
   }
 
+  /**
+   * A trapped guest cannot be entered again, so the instance is gone for good
+   * and every later call would fail the same way. Swap in a fresh engine and
+   * keep the rail: each tab holds its address, and `r` fetches it again.
+   */
+  private recoverEngine(): void {
+    if (this.disposed || this.recovering) return;
+    this.recovering = true;
+    const previous = this.order
+      .map((id) => this.sessions.get(id))
+      .filter((session): session is BrowserSession => session !== undefined)
+      .map((session) => ({ title: session.title, url: session.url }));
+    const activeIndex = Math.max(0, this.order.indexOf(this.activeId ?? ""));
+    let storage: StorageState | undefined;
+    try {
+      storage = this.backend?.exportStorage();
+    } catch {
+      storage = undefined;
+    }
+
+    for (const session of this.sessions.values()) {
+      this.clearInteraction(session);
+      session.controller?.abort();
+      try {
+        session.handle.dispose();
+      } catch {
+        // The instance is already unusable; closing it is best effort.
+      }
+    }
+    this.sessions.clear();
+    this.order = [];
+    this.activeId = null;
+    try {
+      this.backend?.dispose();
+    } catch {
+      // Same reason: a trapped instance may refuse to close cleanly.
+    }
+    this.backend = null;
+    this.starting = true;
+    this.emit();
+
+    void this.createBackend(storage)
+      .then((backend) => {
+        if (this.disposed) {
+          backend.dispose();
+          return;
+        }
+        this.backend = backend;
+        this.error = null;
+        this.starting = false;
+        for (const entry of previous) {
+          const blank = entry.url === "about:blank";
+          this.addSession(backend.createPage(), {
+            title: entry.title,
+            url: entry.url,
+            status: blank ? "blank" : "error",
+            ...(blank ? {} : { message: ENGINE_RESTART_MESSAGE }),
+          });
+        }
+        if (this.order.length === 0) this.newBlankSession();
+        this.activeId = this.order[Math.min(activeIndex, this.order.length - 1)] ?? this.order[0] ?? null;
+        this.emit();
+        this.persist();
+      })
+      .catch((failure) => {
+        this.starting = false;
+        this.error = `Could not restart the browser engine: ${errorMessage(failure)}`;
+        this.emit();
+      })
+      .finally(() => {
+        this.recovering = false;
+      });
+  }
+
   private async restoreSession(session: BrowserSession): Promise<boolean> {
     if (!session.needsRestore || !session.savedState) {
       session.needsRestore = false;
@@ -426,6 +503,10 @@ export class BrowserWorkspace {
     if (!session) return false;
     if (session.needsRestore) return this.restoreSession(session);
     if (session.url === "about:blank") return false;
+    // A tab carried through an engine restart holds a blank document, so the
+    // reload has to fetch the address instead of asking that document to
+    // reload itself.
+    if (session.status === "error") return this.navigate(session.url, { clear: true });
     return this.runNavigation(session, (signal) => session.handle.reload(signal), { clear: true });
   }
 
@@ -444,7 +525,13 @@ export class BrowserWorkspace {
     const height = Math.round(clamp(viewport.height, MIN_VIEWPORT_HEIGHT, MAX_VIEWPORT_HEIGHT));
     if (width === this.viewport.width && height === this.viewport.height) return;
     this.viewport = { width, height };
-    for (const session of this.sessions.values()) session.handle.setViewport(this.viewport);
+    for (const session of this.sessions.values()) {
+      try {
+        session.handle.setViewport(this.viewport);
+      } catch {
+        // A trapped instance refuses input; recovery reports it separately.
+      }
+    }
     this.emit();
     const active = this.activeSession();
     if (this.isVisual(active) && active?.status === "ready") void this.capturePreview(active);
@@ -458,6 +545,10 @@ export class BrowserWorkspace {
       this.scheduleInteraction(session);
       return true;
     } catch (error) {
+      if (engineFailure(error)) {
+        this.recoverEngine();
+        return false;
+      }
       session.message = `Could not click the page: ${errorMessage(error)}`;
       this.emit();
       return false;
@@ -470,7 +561,8 @@ export class BrowserWorkspace {
     try {
       session.handle.move(x, y);
       return true;
-    } catch {
+    } catch (error) {
+      if (engineFailure(error)) this.recoverEngine();
       return false;
     }
   }
@@ -483,6 +575,10 @@ export class BrowserWorkspace {
       this.scheduleInteraction(session);
       return true;
     } catch (error) {
+      if (engineFailure(error)) {
+        this.recoverEngine();
+        return false;
+      }
       session.message = `Could not scroll the page: ${errorMessage(error)}`;
       this.emit();
       return false;
@@ -497,6 +593,10 @@ export class BrowserWorkspace {
       this.scheduleInteraction(session);
       return true;
     } catch (error) {
+      if (engineFailure(error)) {
+        this.recoverEngine();
+        return false;
+      }
       session.message = `Could not send that key: ${errorMessage(error)}`;
       this.emit();
       return false;
@@ -511,6 +611,10 @@ export class BrowserWorkspace {
       this.scheduleInteraction(session);
       return true;
     } catch (error) {
+      if (engineFailure(error)) {
+        this.recoverEngine();
+        return false;
+      }
       session.message = `Could not type into the page: ${errorMessage(error)}`;
       this.emit();
       return false;
@@ -555,6 +659,10 @@ export class BrowserWorkspace {
     } catch (error) {
       if (this.disposed || this.sessions.get(session.id) !== session) return;
       if (interactionSequence !== session.interactionSequence) return;
+      if (engineFailure(error)) {
+        this.recoverEngine();
+        return;
+      }
       session.message = `Page interaction failed: ${errorMessage(error)}`;
       this.emit();
     }
@@ -605,6 +713,10 @@ export class BrowserWorkspace {
     } catch (error) {
       if (this.disposed || sequence !== session.sequence) return false;
       session.controller = null;
+      if (engineFailure(error)) {
+        this.recoverEngine();
+        return false;
+      }
       if (controller.signal.aborted) {
         session.status = session.text ? "ready" : "blank";
         session.message = "Navigation cancelled";
@@ -784,6 +896,7 @@ export class BrowserWorkspace {
       session.previewLoading = false;
       session.previewError = errorMessage(error);
       if (!hadPreview) this.emit();
+      if (engineFailure(error)) this.recoverEngine();
     }
   }
 

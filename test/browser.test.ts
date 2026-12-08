@@ -48,9 +48,12 @@ class FakePage implements BrowserPageHandle {
   keySent = "";
   textSent = "";
   hold = false;
+  trap = false;
   constructor(readonly backend: FakeBackend) {}
 
   async goto(url: string, signal?: AbortSignal): Promise<BrowserPage> {
+    // The guest poisoned the WebAssembly instance: every call fails from here.
+    if (this.trap) throw new Error("wasm trap: cannot enter component instance");
     if (this.hold) {
       return new Promise((_, reject) => {
         const abort = () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
@@ -236,6 +239,44 @@ describe("browser workspace", () => {
       const tab = browser.getSnapshot().tabs[0]!;
       expect(tab.status).toBe("blank");
       expect(tab.message).toBe("Navigation cancelled");
+    } finally {
+      browser.dispose();
+    }
+  });
+
+  test("restarts the engine after a guest trap", async () => {
+    const first = new FakeBackend();
+    const second = new FakeBackend();
+    let created = 0;
+    const browser = new BrowserWorkspace({
+      createBackend: async () => {
+        created += 1;
+        return created === 1 ? first : second;
+      },
+      loadState: () => null,
+      saveState: () => {},
+    });
+
+    try {
+      await browser.ensureStarted();
+      first.pages[0]!.trap = true;
+      expect(await browser.navigate("https://crash.example/")).toBe(false);
+      for (let attempt = 0; attempt < 100 && created < 2; attempt += 1) await Bun.sleep(2);
+
+      // The dead instance is replaced rather than left in place, and the tab
+      // keeps its address so the page can be loaded again.
+      expect(created).toBe(2);
+      expect(first.disposed).toBe(true);
+      expect(first.pages[0]!.disposed).toBe(true);
+      const tab = browser.getSnapshot().tabs[0]!;
+      expect(tab.url).toBe("https://crash.example/");
+      expect(tab.status).toBe("error");
+      expect(tab.message).toContain("was restarted");
+
+      expect(await browser.reload()).toBe(true);
+      const reloaded = browser.getSnapshot().tabs[0]!;
+      expect(reloaded.status).toBe("ready");
+      expect(reloaded.title).toBe("Page https://crash.example/");
     } finally {
       browser.dispose();
     }

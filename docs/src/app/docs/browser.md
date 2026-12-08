@@ -20,10 +20,11 @@ toolbar carries back, forward, reload or stop, home, the address field, the
 bookmark star, reader view and the actions menu. The status line names the
 engine and the current mode.
 
-The rail holds the tabs and nothing else. Each tab shows a site marker, its
-title and a spinner while it loads; the active tab carries the accent bar and a
-`×` to close it, and `+` opens a new one. The rail scrolls on its own, so many
-tabs never squeeze the titles.
+The rail holds the tabs and nothing else. Each tab shows the site's own icon,
+its title and a spinner while it loads; a site whose icon is not available
+shows its first letter instead, so a tab is never an anonymous row. The active
+tab carries the accent bar and a `×` to close it, and `+` opens a new one. The
+rail scrolls on its own, so many tabs never squeeze the titles.
 
 The address field labels what `Enter` will do: `url` for an address, `search`
 for a bare word (DuckDuckGo), and nothing while the field is empty. The security
@@ -119,6 +120,21 @@ Screenshots are capped at 1600x1000 pixels, however wide the section is. The
 terminal scales the image to fit, so a larger raster would cost more time and
 memory without adding readable detail. When a site needs real rendering, video
 or an app that tinybrowser cannot run, `o` opens it in Firefox.
+
+## When a page breaks the engine
+
+The engine is WebAssembly running in Mimir's own process, so its output goes to
+the interface's terminal. Mimir keeps that output out of the frame, and reports
+the failure in the page area instead of letting engine text paint over the tab
+rail and the status line. A fetch that settles after the engine is gone counts
+as a failed load of that page: it is written to the crash log at
+`$XDG_STATE_HOME/mimir/error.log`, never printed over the workspace.
+
+A page that traps the engine leaves the instance unusable: every later call
+fails with `cannot enter component instance`, and pressing `r` cannot help
+because the same dead instance is still there. Mimir notices the trap, starts a
+fresh engine and keeps the tab rail, so every tab still holds its address and
+`r` fetches it again. Cookies are carried over with the restart.
 
 ## Session state
 
