@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import type { MimirConfig } from "../../core/config";
 import { decryptText, encryptText, hasPassword, isEncrypted } from "./crypto";
 import { isoDay, longDate, monthKey, weekKey } from "./work";
@@ -89,6 +89,48 @@ export function writeText(path: string, text: string, key: Buffer | null): boole
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * The hidden file the editor writes while a note is open.
+ *
+ * A note is only written by Ctrl+S, but the buffer is kept beside it as it
+ * changes, so a crash, a section switch or a closed terminal never costs what
+ * was typed. It sits next to the note (hidden, so the list never shows it) and
+ * is encrypted with the same key when the space has a password.
+ */
+export function draftPath(notePath: string): string {
+  return join(dirname(notePath), `.${basename(notePath)}.draft`);
+}
+
+/** A draft is only used while it is newer than the note it belongs to. */
+export function draftPending(notePath: string): boolean {
+  try {
+    if (!existsSync(draftPath(notePath))) return false;
+    if (!existsSync(notePath)) return true;
+    // A write that lands in the same millisecond still counts as newer: the
+    // draft is always written after the file it shadows.
+    return statSync(draftPath(notePath)).mtimeMs >= statSync(notePath).mtimeMs;
+  } catch {
+    return false;
+  }
+}
+
+export function readDraft(notePath: string, key: Buffer | null): string | null {
+  if (!draftPending(notePath)) return null;
+  return readText(draftPath(notePath), key);
+}
+
+export function writeDraft(notePath: string, text: string, key: Buffer | null): boolean {
+  return writeText(draftPath(notePath), text, key);
+}
+
+export function clearDraft(notePath: string): void {
+  try {
+    unlinkSync(draftPath(notePath));
+  } catch {
+    // No draft to remove.
   }
 }
 

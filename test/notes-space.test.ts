@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_CONFIG, normalizeConfig } from "../src/core/config";
@@ -14,12 +14,17 @@ import {
 } from "../src/services/notes/crypto";
 import {
   attendancePath,
+  clearDraft,
+  draftPath,
+  draftPending,
   ensureFile,
   journalPath,
   journalTemplate,
+  readDraft,
   readText,
   resolveSpaceDirectory,
   weekNotePath,
+  writeDraft,
   writeText,
 } from "../src/services/notes/spaces";
 
@@ -107,6 +112,44 @@ describe("space files", () => {
     expect(resolveSpaceDirectory("auto", "/base/personal", "/home/me")).toBe("/base/personal");
     expect(resolveSpaceDirectory("~/notes", "/base/work", "/home/me")).toBe("/home/me/notes");
     expect(resolveSpaceDirectory("/mnt/notes", "/base/work", "/home/me")).toBe("/mnt/notes");
+  });
+});
+
+describe("note drafts", () => {
+  test("keeps a typed buffer beside the note and drops it on request", () => {
+    const dir = tempDir();
+    const note = join(dir, "idea.md");
+    writeFileSync(note, "# Idea\n\nSaved line\n", "utf8");
+
+    expect(draftPending(note)).toBe(false);
+    expect(writeDraft(note, "# Idea\n\nTyped but not saved\n", null)).toBe(true);
+    expect(existsSync(draftPath(note))).toBe(true);
+    expect(draftPending(note)).toBe(true);
+    expect(readDraft(note, null)).toContain("Typed but not saved");
+
+    clearDraft(note);
+    expect(existsSync(draftPath(note))).toBe(false);
+    expect(readDraft(note, null)).toBeNull();
+  });
+
+  test("ignores a draft older than the note it belongs to", () => {
+    const dir = tempDir();
+    const note = join(dir, "idea.md");
+    writeFileSync(note, "# Idea\n\nOlder\n", "utf8");
+    writeFileSync(draftPath(note), "# Idea\n\nStale\n", "utf8");
+    utimesSync(draftPath(note), new Date(2020, 0, 1), new Date(2020, 0, 1));
+    expect(draftPending(note)).toBe(false);
+    expect(readDraft(note, null)).toBeNull();
+  });
+
+  test("encrypts the draft when the space has a password", () => {
+    const dir = tempDir();
+    const key = setPassword(dir, "secret").key!;
+    const note = join(dir, "private.md");
+    expect(writeDraft(note, "# Private\n\nHidden line\n", key)).toBe(true);
+    expect(isEncrypted(readFileSync(draftPath(note), "utf8"))).toBe(true);
+    expect(readDraft(note, key)).toContain("Hidden line");
+    expect(readDraft(note, null)).toBeNull();
   });
 });
 

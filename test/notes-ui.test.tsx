@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { testRender } from "@opentui/react/test-utils";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_CONFIG, type MimirConfig } from "../src/core/config";
@@ -70,6 +70,88 @@ test("personal and work are separate notebooks in one rail", async () => {
     expect(existsSync(journalPath(personal, new Date()))).toBe(true);
   } finally {
     await setup.dispose();
+  }
+}, 30_000);
+
+test("a notebook can adopt an existing folder and list what is inside it", async () => {
+  const state = mkdtempSync(join(tmpdir(), "mimir-notes-config-"));
+  const previousConfig = process.env.XDG_CONFIG_HOME;
+  process.env.XDG_CONFIG_HOME = state;
+  const root = mkdtempSync(join(tmpdir(), "mimir-notes-vault-"));
+  const personal = join(root, "vault");
+  mkdirSync(join(personal, "projects"), { recursive: true });
+  writeFileSync(join(personal, "ideas.md"), "# Ideas\n\nA quieter reader\n", "utf8");
+  writeFileSync(join(personal, "projects", "alpha.md"), "# Alpha\n\nShipping the reader\n", "utf8");
+  const { setup, waitFor } = await renderNotes(configFor(personal, join(root, "work")));
+  try {
+    // A folder that already holds notes is listed by folder, not flattened or
+    // left empty because the files sit one level down.
+    const tree = await waitFor(
+      (frame) => frame.includes("PROJECTS · 1") && frame.includes("Shipping the reader"),
+    );
+    expect(tree).toContain("NOTES · 1");
+
+    await setup.mockInput.pressKey("f");
+    const picker = await waitFor((frame) => frame.includes("Choose a folder"));
+    expect(picker).toContain("vault");
+
+    // Walk into projects and adopt it: the notebook root is now that folder.
+    await setup.mockInput.pressKey("j");
+    await setup.mockInput.pressEnter();
+    await waitFor((frame) => frame.includes("No sub-folders here"));
+    await setup.mockInput.pressKey("c");
+    const chosen = await waitFor((frame) => !frame.includes("PROJECTS · 1") && frame.includes("alpha"));
+    expect(chosen).not.toContain("A quieter reader");
+
+    const savedConfig = JSON.parse(readFileSync(join(state, "mimir", "config.json"), "utf8"));
+    expect(savedConfig.notes.personal.directory).toBe(join(personal, "projects"));
+  } finally {
+    await setup.dispose();
+    if (previousConfig === undefined) delete process.env.XDG_CONFIG_HOME;
+    else process.env.XDG_CONFIG_HOME = previousConfig;
+  }
+}, 30_000);
+
+test("keeps what was typed in a draft and restores it after a restart", async () => {
+  const personal = mkdtempSync(join(tmpdir(), "mimir-notes-draft-"));
+  const workDir = mkdtempSync(join(tmpdir(), "mimir-notes-work-"));
+  const notePath = join(personal, "draft.md");
+  const draftFile = join(personal, ".draft.md.draft");
+  writeFileSync(notePath, "# Draft\n\nSaved line\n", "utf8");
+
+  const first = await renderNotes(configFor(personal, workDir));
+  try {
+    await first.waitFor((frame) => frame.includes("Saved line"));
+    await first.setup.mockInput.pressKey("j");
+    await first.renderOnce();
+    await first.setup.mockInput.pressEnter();
+    await first.waitFor((frame) => frame.includes("editing"));
+    await first.setup.mockInput.typeText("typed but not saved ");
+    // The buffer lands beside the note without waiting for Ctrl+S.
+    await first.waitFor((frame) => frame.includes("typed but not saved"));
+    await Bun.sleep(600);
+    expect(existsSync(draftFile)).toBe(true);
+    expect(readFileSync(draftFile, "utf8")).toContain("typed but not saved");
+  } finally {
+    await first.setup.dispose();
+  }
+
+  // A session that starts after a crash or a quit opens the draft, not the file.
+  const second = await renderNotes(configFor(personal, workDir));
+  try {
+    await second.waitFor((frame) => frame.includes("Saved line"));
+    await second.setup.mockInput.pressKey("j");
+    await second.renderOnce();
+    await second.setup.mockInput.pressEnter();
+    const restored = await second.waitFor((frame) => frame.includes("draft restored"));
+    expect(restored).toContain("typed but not saved");
+
+    await second.setup.mockInput.pressKey("s", { ctrl: true });
+    await Bun.sleep(200);
+    expect(readFileSync(notePath, "utf8")).toContain("typed but not saved");
+    expect(existsSync(draftFile)).toBe(false);
+  } finally {
+    await second.setup.dispose();
   }
 }, 30_000);
 

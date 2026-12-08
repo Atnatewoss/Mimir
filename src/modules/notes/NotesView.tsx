@@ -23,23 +23,31 @@ import {
   formatNoteDate,
   formatNoteTime,
   isEditableNote,
+  listFolders,
   listNotes,
+  noteAge,
   noteFormatLabel,
   notesDirectory,
+  parentFolder,
   type NoteEntry,
 } from "../../services/notes/notes";
+import { saveConfig } from "../../services/config/store";
 import {
   attendancePath,
+  clearDraft,
+  draftPending,
   ensureFile,
   journalPath,
   journalTemplate,
   meetingNotePath,
   meetingTemplate,
+  readDraft,
   readText,
   spaceDirectory,
   spaceLabel,
   weekNotePath,
   weekTemplate,
+  writeDraft,
   writeText,
   type NoteSpaceId,
 } from "../../services/notes/spaces";
@@ -133,6 +141,8 @@ interface RailItem {
   id: string;
   label: string;
   meta: string;
+  /** A second, quieter line: the first words of a note. */
+  sub?: string;
   selection: SpaceSelection;
 }
 
@@ -145,7 +155,12 @@ interface EditingState {
   path: string;
   title: string;
   text: string;
+  /** The text came from an interrupted session, not from the note itself. */
+  restored?: boolean;
 }
+
+/** How long typing settles before the draft beside the note is rewritten. */
+const DRAFT_DELAY_MS = 300;
 
 /**
  * Notes as two notebooks.
@@ -162,8 +177,18 @@ interface EditingState {
  */
 export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenBrowser }: ModuleProps) {
   const base = useMemo(() => notesDirectory(config.notes.directory), [config.notes.directory]);
-  const personalDir = useMemo(() => spaceDirectory(config, "personal", base, homedir()), [base, config]);
-  const workDir = useMemo(() => spaceDirectory(config, "work", base, homedir()), [base, config]);
+  // A notebook can be pointed at a folder that already holds notes. The choice
+  // is kept for the session and written to the config, so the next launch opens
+  // the same folder rather than asking again.
+  const [chosenDirs, setChosenDirs] = useState<Partial<Record<NoteSpaceId, string>>>({});
+  const personalDir = useMemo(
+    () => chosenDirs.personal ?? spaceDirectory(config, "personal", base, homedir()),
+    [base, chosenDirs.personal, config],
+  );
+  const workDir = useMemo(
+    () => chosenDirs.work ?? spaceDirectory(config, "work", base, homedir()),
+    [base, chosenDirs.work, config],
+  );
   const monthlyHours = config.notes.work.monthlyHours;
   const meetings = config.notes.work.meetings;
 
@@ -198,9 +223,23 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
   const [quarterCursor, setQuarterCursor] = useState(0);
   const [meetingCursor, setMeetingCursor] = useState(0);
   const [weekOffset, setWeekOffset] = useState(0);
+  // The folder picker keeps its state in a ref as well: two keys can arrive
+  // before React commits, and the second one must see the folder the first one
+  // moved to rather than the render that started before it.
+  const [folderPicker, setFolderPicker] = useState<{ path: string; index: number } | null>(null);
+  const folderPickerRef = useRef<{ path: string; index: number } | null>(null);
+  const updatePicker = useCallback((next: { path: string; index: number } | null) => {
+    folderPickerRef.current = next;
+    setFolderPicker(next);
+  }, []);
 
   const inputRef = useRef<InputRenderable | null>(null);
   const editorRef = useRef<TextareaRenderable | null>(null);
+  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The last text the editor reported, with the note it belongs to. A teardown
+  // can happen after the textarea is gone, so the draft cannot depend on
+  // reading the widget back at save time.
+  const draftBuffer = useRef<{ path: string; text: string } | null>(null);
   const listRef = useRef<ScrollBoxRenderable | null>(null);
   const previewRef = useRef<ScrollBoxRenderable | null>(null);
 
@@ -211,15 +250,22 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
 
   const refresh = useCallback(() => setTick((value) => value + 1), []);
 
+  const directory = space === "personal" ? personalDir : workDir;
+  // Week notes, meeting notes, the journal and attendance are navigation in the
+  // rail, so they stay out of the note list itself.
+  const skipFolders = useMemo(
+    () => (space === "work" ? ["weeks", "meetings", "attendance"] : ["journal"]),
+    [space],
+  );
+
   useEffect(() => {
     if (!active) return;
     setToday(new Date());
-    setNotes(listNotes(space === "personal" ? personalDir : workDir));
-  }, [active, space, personalDir, workDir]);
+  }, [active]);
 
   useEffect(() => {
-    setNotes(listNotes(space === "personal" ? personalDir : workDir));
-  }, [space, personalDir, workDir, tick]);
+    setNotes(listNotes(directory, { skip: skipFolders }));
+  }, [directory, skipFolders, tick]);
 
   useEffect(() => {
     setEditing(null);
@@ -238,11 +284,43 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
     else inputRef.current?.blur();
   }, [creating]);
 
-  const directory = space === "personal" ? personalDir : workDir;
   /** Personal is encrypted whenever it is unlocked with a key. */
   const keyFor = useCallback(
     (path: string) => (path.startsWith(personalDir) ? personalKey : null),
     [personalDir, personalKey],
+  );
+
+  const saveDraft = useCallback(() => {
+    const buffer = draftBuffer.current;
+    if (!buffer) return;
+    writeDraft(buffer.path, buffer.text, keyFor(buffer.path));
+  }, [keyFor]);
+
+  const scheduleDraft = useCallback(() => {
+    if (draftTimer.current) clearTimeout(draftTimer.current);
+    draftTimer.current = setTimeout(() => {
+      draftTimer.current = null;
+      saveDraft();
+    }, DRAFT_DELAY_MS);
+  }, [saveDraft]);
+
+  // Leaving the section, or closing Mimir, keeps the last keystrokes too, not
+  // only the ones before the debounce fired.
+  useEffect(() => {
+    if (active) return;
+    if (draftTimer.current) {
+      clearTimeout(draftTimer.current);
+      draftTimer.current = null;
+    }
+    saveDraft();
+  }, [active, saveDraft]);
+
+  useEffect(
+    () => () => {
+      if (draftTimer.current) clearTimeout(draftTimer.current);
+      saveDraft();
+    },
+    [saveDraft],
   );
 
   const weekDate = useMemo(() => addDays(weekStart(today), weekOffset * 7), [today, weekOffset]);
@@ -262,12 +340,29 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
   );
 
   const rail = useMemo<RailGroup[]>(() => {
-    const noteItems: RailItem[] = notes.map((note) => ({
-      id: `note-${note.path}`,
-      label: note.name,
-      meta: noteFormatLabel(note.format),
-      selection: { kind: "note", path: note.path, title: note.name },
-    }));
+    // One rail group per folder, the way a vault reads: the folder name and its
+    // count, then the notes inside it, newest first.
+    const byFolder = new Map<string, RailItem[]>();
+    for (const note of notes) {
+      const items = byFolder.get(note.folder) ?? [];
+      items.push({
+        id: `note-${note.path}`,
+        label: note.name,
+        meta: noteAge(note.modifiedAt),
+        sub: note.snippet,
+        selection: { kind: "note", path: note.path, title: note.name },
+      });
+      byFolder.set(note.folder, items);
+    }
+    const noteRails: RailGroup[] = [...byFolder.entries()]
+      .sort(([left], [right]) => (left === "" ? -1 : right === "" ? 1 : left.localeCompare(right)))
+      .map(([folder, items]) => ({
+        title: folder ? `${folder} · ${items.length}` : `notes · ${items.length}`,
+        items,
+      }));
+    // An empty folder still gets its heading; a blank rail would not say which
+    // folder is being read.
+    if (noteRails.length === 0) noteRails.push({ title: "notes · 0", items: [] });
     if (space === "personal") {
       return [
         {
@@ -281,7 +376,7 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
             },
           ],
         },
-        { title: `notes · ${notes.length}`, items: noteItems },
+        ...noteRails,
       ];
     }
     return [
@@ -305,7 +400,7 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
           { id: "meetings", label: "Meetings", meta: `${meetings.length} recurring`, selection: { kind: "meetings" } },
         ],
       },
-      { title: `notes · ${notes.length}`, items: noteItems },
+      ...noteRails,
     ];
   }, [notes, space, today, weekDate, weekOffset, totals.worked, monthlyHours, meetings.length]);
 
@@ -387,6 +482,13 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
     return readText(notePath, keyFor(notePath)) ?? "";
   }, [notePath, keyFor, tick, editing]);
 
+  // A note with text waiting in a draft says so before it is reopened, so an
+  // interrupted session is visible rather than silent.
+  const draftWaiting = useMemo(
+    () => (notePath && !editing ? draftPending(notePath) : false),
+    [notePath, editing, tick],
+  );
+
   const imageSource = useMemo(
     () => (notePath ? firstImageSource(noteText, notePath) : null),
     [noteText, notePath],
@@ -464,13 +566,18 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
 
   const openEditable = useCallback(
     (path: string, template: string, title: string) => {
-      const ensured = ensureFile(path, template, keyFor(path));
-      setEditing({ path, title, text: ensured.text });
-      setDirty(false);
+      const key = keyFor(path);
+      const ensured = ensureFile(path, template, key);
+      // What was typed but not saved comes back instead of being replaced by
+      // the file on disk.
+      const draft = readDraft(path, key);
+      setEditing({ path, title, text: draft ?? ensured.text, ...(draft !== null ? { restored: true } : {}) });
+      setDirty(draft !== null);
       if (ensured.created) {
         refresh();
         onNotice(`Created ${title}`);
       }
+      if (draft !== null) onNotice(`Restored the unsaved draft of ${title}`);
     },
     [keyFor, refresh, onNotice],
   );
@@ -482,11 +589,45 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
       onNotice(`Could not save ${editing.title}`);
       return;
     }
+    if (draftTimer.current) {
+      clearTimeout(draftTimer.current);
+      draftTimer.current = null;
+    }
+    draftBuffer.current = null;
+    clearDraft(editing.path);
     setDirty(false);
     setEditing(null);
     refresh();
     onNotice(`Saved ${editing.title}`);
   }, [editing, keyFor, refresh, onNotice]);
+
+  /**
+   * Point the notebook at a folder that already holds notes. Its subfolders
+   * come with it, so choosing a vault shows the notes inside it instead of an
+   * empty list.
+   */
+  const chooseFolder = useCallback(
+    (path: string) => {
+      updatePicker(null);
+      setChosenDirs((current) => ({ ...current, [space]: path }));
+      setEditing(null);
+      setSelected(0);
+      try {
+        const notesConfig =
+          space === "personal"
+            ? { ...config.notes, personal: { ...config.notes.personal, directory: path } }
+            : { ...config.notes, work: { ...config.notes.work, directory: path } };
+        saveConfig({ ...config, notes: notesConfig });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        onNotice(`Reading ${path} for this session; saving it failed: ${message}`);
+        return;
+      }
+      refresh();
+      onNotice(`${spaceLabel(space)} now reads ${path}`);
+    },
+    [config, onNotice, refresh, space, updatePicker],
+  );
 
   // --- keys ----------------------------------------------------------------
 
@@ -563,9 +704,50 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
       return;
     }
 
+    // The folder picker owns the keyboard while it is open, so the tree can be
+    // walked without the rail moving underneath it.
+    const picker = folderPickerRef.current;
+    if (picker) {
+      key.stopPropagation();
+      const folders = listFolders(picker.path);
+      if (name === "escape" || name === "f") {
+        updatePicker(null);
+        return;
+      }
+      if (name === "j" || name === "down") {
+        updatePicker({ path: picker.path, index: Math.min(folders.length, picker.index + 1) });
+        return;
+      }
+      if (name === "k" || name === "up") {
+        updatePicker({ path: picker.path, index: Math.max(0, picker.index - 1) });
+        return;
+      }
+      if (name === "h" || name === "left" || name === "backspace") {
+        updatePicker({ path: parentFolder(picker.path), index: 0 });
+        return;
+      }
+      if (name === "return" || name === "l" || name === "right") {
+        // Row 0 is the parent folder, so the rows below it are the folders in
+        // the current one.
+        const target = folders[picker.index - 1];
+        updatePicker(target ? { path: target.path, index: 0 } : { path: parentFolder(picker.path), index: 0 });
+        return;
+      }
+      if (name === "c") chooseFolder(picker.path);
+      return;
+    }
+
     if (editing) {
       if (name === "escape") {
         key.stopPropagation();
+        if (draftTimer.current) {
+          clearTimeout(draftTimer.current);
+          draftTimer.current = null;
+        }
+        // Esc is a deliberate discard, so the draft goes with the buffer;
+        // otherwise the text would return the next time the note is opened.
+        draftBuffer.current = null;
+        clearDraft(editing.path);
         if (dirty) onNotice("Unsaved changes discarded");
         setEditing(null);
         setDirty(false);
@@ -755,6 +937,12 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
       return;
     }
 
+    if (name === "f") {
+      key.stopPropagation();
+      updatePicker({ path: directory, index: 0 });
+      return;
+    }
+
     if (name === "return" || name === "e") {
       key.stopPropagation();
       if (!selection) return;
@@ -909,28 +1097,37 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
     [config.editor.command, directory, onNotice, workspace],
   );
 
-  const editorHeight = Math.max(6, height - 12);
+  const editorHeight = Math.max(6, height - 14);
+  const paneWidth = Math.max(20, width - railWidth - 6);
+  // A note is text, so it keeps a measured column instead of stretching across
+  // a wide terminal, the way a page does in a writing app.
+  const readingWidth = Math.max(30, Math.min(88, paneWidth));
+  const divider = "─".repeat(Math.max(8, readingWidth));
+  const noteTitle =
+    selection?.kind === "note"
+      ? selection.title
+      : selection?.kind === "journal"
+        ? `Journal, ${longDate(today)}`
+        : `${weekLabel(weekDate)} plan`;
   const headerRight = `${space === "personal" ? (locked ? "encrypted" : "no password") : `${monthlyHours}h target`} · ${spaceLabel(space)}`;
   const hints = editing
     ? "Ctrl+S save · Esc close"
     : space === "personal"
-      ? "p/w space · d journal · n new · e edit · l link · Shift+P password"
-      : "p/w space · t today · a attendance · i/o clock · Shift+I/O time · n new";
+      ? "p/w space · d journal · n new · f folder · e edit · l link"
+      : "p/w space · t today · a attendance · i/o clock · Shift+I/O time · n new · f folder";
 
   return (
     <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
       <box flexDirection="row" height={1} flexShrink={0}>
-        <text fg={theme.fgStrong}>NOTES</text>
-        <box width={2} />
-        <box backgroundColor={space === "personal" ? theme.surface : undefined} paddingLeft={1} paddingRight={1}>
-          <text fg={space === "personal" ? theme.accent : theme.muted} onMouseDown={() => setSpace("personal")}>
-            personal
-          </text>
+        <text fg={theme.accent}>◆</text>
+        <text fg={theme.fgStrong}> NOTES</text>
+        <text fg={theme.dim}>{"  /  "}</text>
+        <box onMouseDown={() => setSpace("personal")}>
+          <text fg={space === "personal" ? theme.fgStrong : theme.dim}>personal</text>
         </box>
-        <box backgroundColor={space === "work" ? theme.surface : undefined} paddingLeft={1} paddingRight={1}>
-          <text fg={space === "work" ? theme.accent : theme.muted} onMouseDown={() => setSpace("work")}>
-            work
-          </text>
+        <text fg={theme.dim}>{"  ·  "}</text>
+        <box onMouseDown={() => setSpace("work")}>
+          <text fg={space === "work" ? theme.fgStrong : theme.dim}>work</text>
         </box>
         <box flexGrow={1} />
         <text fg={theme.dim}>{headerRight}</text>
@@ -983,34 +1180,47 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
       <box flexDirection="row" flexGrow={1} minHeight={1}>
         <box flexDirection="column" width={railWidth} flexShrink={0} paddingRight={2}>
           <scrollbox ref={listRef} flexGrow={1} scrollY>
-            {rail.map((group) => (
+            {rail.map((group, groupIndex) => (
               <box key={group.title ?? "pinned"} flexDirection="column">
-                {group.title ? <text fg={theme.dim}>{`  ${group.title.toUpperCase()}`}</text> : null}
+                {group.title ? (
+                  <>
+                    {groupIndex > 0 ? <box height={1} flexShrink={0} /> : null}
+                    <text fg={theme.dim}>{`  ${group.title.toUpperCase()}`}</text>
+                  </>
+                ) : null}
                 {group.items.map((item) => {
                   const isSelected = item.id === current?.id;
                   return (
                     <box
                       key={item.id}
                       id={item.id}
-                      flexDirection="row"
-                      height={1}
+                      flexDirection="column"
+                      height={item.sub && wide ? 2 : 1}
+                      flexShrink={0}
                       backgroundColor={isSelected ? theme.surface : undefined}
                       onMouseDown={() => {
                         setSelected(flat.findIndex((candidate) => candidate.id === item.id));
                         setEditing(null);
                       }}
                     >
-                      <text fg={isSelected ? theme.fgStrong : theme.fg}>
-                        {`${isSelected ? "▌ " : "  "}${clip(item.label, railWidth - 3)}`}
-                      </text>
-                      <box flexGrow={1} />
-                      <text fg={theme.dim}>{clip(item.meta, 10)}</text>
+                      <box flexDirection="row" height={1}>
+                        <text fg={isSelected ? theme.accent : theme.dim}>{isSelected ? "▌" : " "}</text>
+                        <text fg={isSelected ? theme.fgStrong : theme.fg}>
+                          {` ${clip(item.label, Math.max(6, railWidth - 14))}`}
+                        </text>
+                        <box flexGrow={1} />
+                        <text fg={theme.dim}>{clip(item.meta, 10)}</text>
+                      </box>
+                      {item.sub && wide ? (
+                        <box flexDirection="row" height={1}>
+                          <text fg={theme.muted}>{`   ${clip(item.sub, Math.max(6, railWidth - 4))}`}</text>
+                        </box>
+                      ) : null}
                     </box>
                   );
                 })}
               </box>
             ))}
-            {notes.length === 0 ? <text fg={theme.muted}> </text> : null}
           </scrollbox>
         </box>
 
@@ -1027,25 +1237,49 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
               <text fg={theme.dim}>{clip(directory, Math.max(20, width - railWidth - 8))}</text>
             </box>
           ) : editing ? (
-            <>
-              <text fg={theme.fgStrong}>{clip(editing.title, Math.max(16, width - railWidth - 8))}</text>
-              <text fg={theme.dim}>{`${editing.path.endsWith(".md") ? "Markdown" : "Text"}${dirty ? " · unsaved" : " · saved"}`}</text>
-              <textarea
-                key={editing.path}
-                ref={editorRef}
-                flexGrow={1}
-                height={editorHeight}
-                initialValue={editing.text}
-                focused
-                wrapMode="word"
-                backgroundColor={theme.bg}
-                focusedBackgroundColor={theme.bg}
-                textColor={theme.fg}
-                focusedTextColor={theme.fg}
-                cursorColor={theme.accent}
-                onContentChange={() => setDirty(true)}
-              />
-            </>
+            <box flexGrow={1} minHeight={1} flexDirection="row" justifyContent="center">
+              <box width={readingWidth} flexShrink={0} flexDirection="column" minHeight={1}>
+                <box flexDirection="row" height={1} flexShrink={0}>
+                  <text fg={theme.accent}>editing</text>
+                  <text fg={theme.dim}>
+                    {`  ${editing.path.endsWith(".md") ? "Markdown" : "Text"} · ${
+                      dirty ? (editing.restored ? "draft restored" : "unsaved") : "saved"
+                    }`}
+                  </text>
+                  <box flexGrow={1} />
+                  <text fg={theme.dim}>{dirty ? "Ctrl+S saves" : "saved"}</text>
+                </box>
+                <box height={1} flexShrink={0} />
+                <box height={1} flexShrink={0} flexDirection="row">
+                  <text fg={theme.fgStrong}>{clip(editing.title, readingWidth)}</text>
+                </box>
+                <box height={1} flexShrink={0} />
+                <box height={1} flexShrink={0}>
+                  <text fg={theme.border}>{divider}</text>
+                </box>
+                <box height={1} flexShrink={0} />
+                <textarea
+                  key={editing.path}
+                  ref={editorRef}
+                  flexGrow={1}
+                  height={editorHeight}
+                  initialValue={editing.text}
+                  focused
+                  wrapMode="word"
+                  backgroundColor={theme.bg}
+                  focusedBackgroundColor={theme.bg}
+                  textColor={theme.fg}
+                  focusedTextColor={theme.fg}
+                  cursorColor={theme.accent}
+                  onContentChange={() => {
+                    const text = editorRef.current?.plainText;
+                    if (text !== undefined) draftBuffer.current = { path: editing.path, text };
+                    setDirty(true);
+                    scheduleDraft();
+                  }}
+                />
+              </box>
+            </box>
           ) : selection?.kind === "today" ? (
             <TodayPanel
               dateLabel={longDate(today)}
@@ -1084,16 +1318,26 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
           ) : notePath ? (
             <>
               <box flexDirection="row" height={1} flexShrink={0}>
-                <text fg={theme.fgStrong}>
-                  {clip(selection?.kind === "note" ? selection.title : (selection?.kind === "journal" ? `Journal, ${longDate(today)}` : `${weekLabel(weekDate)} plan`), Math.max(16, width - railWidth - 8))}
-                </text>
+                <text fg={theme.dim}>{spaceLabel(space).toLowerCase()}</text>
+                {selectedNote?.folder ? <text fg={theme.dim}>{`  /  ${selectedNote.folder}`}</text> : null}
                 <box flexGrow={1} />
-                <text fg={theme.dim}>{notePath ? clip(notePath.split("/").slice(-2).join("/"), 28) : ""}</text>
+                <text fg={theme.dim}>{noteAge(selectedNote?.modifiedAt ?? 0)}</text>
               </box>
-              <text fg={theme.dim}>{meta || "Markdown"}</text>
+              <box height={1} flexShrink={0} />
+              <box height={1} flexShrink={0} flexDirection="row">
+                <text fg={theme.fgStrong}>{clip(noteTitle, readingWidth)}</text>
+              </box>
+              <box height={1} flexShrink={0} flexDirection="row">
+                <text fg={theme.dim}>{clip(meta || "Markdown", readingWidth)}</text>
+                {draftWaiting ? <text fg={theme.accent}>{" · unsaved draft"}</text> : null}
+              </box>
+              <box height={1} flexShrink={0} />
+              <box height={1} flexShrink={0}>
+                <text fg={theme.border}>{divider}</text>
+              </box>
               <box height={1} flexShrink={0} />
               {noteText ? (
-                <scrollbox ref={previewRef} flexGrow={1} scrollY>
+                <scrollbox ref={previewRef} flexGrow={1} flexBasis={0} minHeight={1} width={readingWidth} scrollY>
                   {formatForPath(notePath) === "markdown" ? (
                     <markdown content={noteText} syntaxStyle={syntaxStyle} fg={theme.fg} bg={theme.bg} />
                   ) : (
@@ -1127,6 +1371,119 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
           ) : (
             <text fg={theme.dim}>Nothing selected.</text>
           )}
+        </box>
+      </box>
+
+      {folderPicker ? (
+        <FolderPicker
+          path={folderPicker.path}
+          selected={folderPicker.index}
+          height={Math.min(20, Math.max(9, height - 6))}
+          onSelect={(index) => {
+            const current = folderPickerRef.current;
+            if (current) updatePicker({ ...current, index });
+          }}
+          onChoose={() => {
+            const current = folderPickerRef.current;
+            if (current) chooseFolder(current.path);
+          }}
+        />
+      ) : null}
+    </box>
+  );
+}
+
+/**
+ * A folder browser for choosing a notebook root. It walks directories that
+ * already exist, so a folder that holds notes is one pick away instead of a
+ * path that has to be typed into the config.
+ */
+function FolderPicker({
+  path,
+  selected,
+  height,
+  onSelect,
+  onChoose,
+}: {
+  path: string;
+  selected: number;
+  height: number;
+  onSelect: (index: number) => void;
+  onChoose: () => void;
+}) {
+  const folders = useMemo(() => listFolders(path), [path]);
+  const scrollRef = useRef<ScrollBoxRenderable | null>(null);
+  const up = parentFolder(path);
+
+  useEffect(() => {
+    scrollRef.current?.scrollChildIntoView(selected === 0 ? "folder-up" : `folder-${selected - 1}`, {
+      align: "nearest",
+    });
+  }, [selected, path]);
+
+  return (
+    <box
+      position="absolute"
+      left={2}
+      right={2}
+      top={2}
+      height={height}
+      zIndex={60}
+      border
+      borderStyle="single"
+      borderColor={theme.borderActive}
+      backgroundColor={theme.surface}
+      flexDirection="column"
+    >
+      <box
+        height={1}
+        flexShrink={0}
+        flexDirection="row"
+        backgroundColor={theme.surfaceSoft}
+        paddingLeft={1}
+        paddingRight={1}
+      >
+        <text fg={theme.fgStrong}>Choose a folder</text>
+        <box flexGrow={1} />
+        <text fg={theme.dim}>{clip(path, 44)}</text>
+      </box>
+      <scrollbox ref={scrollRef} flexGrow={1} minHeight={1} scrollY>
+        <box
+          id="folder-up"
+          height={1}
+          paddingLeft={1}
+          backgroundColor={selected === 0 ? theme.surfaceSoft : undefined}
+          onMouseDown={() => onSelect(0)}
+        >
+          <text fg={selected === 0 ? theme.fgStrong : theme.muted}>{`..  ${up}`}</text>
+        </box>
+        {folders.map((folder, index) => {
+          const active = selected === index + 1;
+          return (
+            <box
+              key={folder.path}
+              id={`folder-${index}`}
+              height={1}
+              paddingLeft={1}
+              backgroundColor={active ? theme.surfaceSoft : undefined}
+              onMouseDown={() => onSelect(index + 1)}
+            >
+              <text fg={active ? theme.fgStrong : theme.fg}>
+                <span fg={active ? theme.accent : theme.dim}>{active ? "▸ " : "  "}</span>
+                {folder.name}
+              </text>
+            </box>
+          );
+        })}
+        {folders.length === 0 ? <text fg={theme.dim}>  No sub-folders here.</text> : null}
+      </scrollbox>
+      <box height={1} flexShrink={0} flexDirection="row" paddingLeft={1} paddingRight={1}>
+        <text fg={theme.dim} wrapMode="none">
+          j k move · enter open · h up · esc cancel
+        </text>
+        <box flexGrow={1} />
+        <box onMouseDown={onChoose}>
+          <text fg={theme.accent}>c use this folder</text>
         </box>
       </box>
     </box>
