@@ -14,14 +14,17 @@ import "@farm.js/core/css";
  */
 export type RoutePath =
   | "/"
+  | "/dev-view"
   | "/docs"
   | `/docs/${string}`;
 export type RoutePattern =
   | "/"
+  | "/dev-view"
   | "/docs"
   | "/docs/[...docs]";
 export type RouteModulePattern =
   | "/"
+  | "/dev-view"
   | "/docs"
   | "/docs/[...docs]";
 declare module "@farm.js/core/client" {
