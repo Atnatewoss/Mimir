@@ -63,6 +63,24 @@ export default function DevViewPage() {
           </section>
 
           <section className="section">
+            <h2>Whole workspace</h2>
+            <p className="intro">
+              One diagram of the renderer, app shell, keymap, mounted modules, services, process
+              boundaries, persistence, shutdown, and the local Kanban board.
+            </p>
+            <div className="shot">
+              <div className="shot-chrome">
+                <span className="shot-title">Mimir TUI workspace</span>
+                <span>architecture</span>
+              </div>
+              <img
+                src="/shots/tui-workspace.svg"
+                alt="Architecture diagram showing Mimir's renderer, app shell, modules, services, TerminalWorkspace, external tools, local persistence, Kanban, keyboard flow, and shutdown."
+              />
+            </div>
+          </section>
+
+          <section className="section">
             <h2>Experiments</h2>
             <aside className="status">
               <p>
