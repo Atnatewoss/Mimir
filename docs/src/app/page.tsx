@@ -1,4 +1,5 @@
 import type { Metadata } from "@farm.js/core";
+import { isDev } from "../lib/env";
 
 const repoUrl = "https://github.com/Atnatewoss/Mimir";
 
@@ -192,6 +193,7 @@ export default function HomePage() {
           <a href="/docs">Docs</a>
           <a href={repoUrl}>GitHub</a>
           <a href="#install">Install</a>
+          {isDev && <a href="/dev-view">Dev view</a>}
           <div className="header-tools">
             <span className="header-meta">TUI workspace for Linux</span>
             <div className="theme-control" data-theme-control>

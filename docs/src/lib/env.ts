@@ -6,10 +6,9 @@
 const nodeEnv = process.env.NODE_ENV ?? "development";
 const vercelEnv = process.env.VERCEL_ENV;
 
-// On by default under `farm dev`. `DEV_VIEW=1` opts a build in too, which is
-// how a Vercel Preview or Development deployment gets the page. Production
-// leaves it unset.
-export const isDev = import.meta.env.DEV || process.env.DEV_VIEW === "1";
+// `import.meta.env.DEV` is inlined by Vite, so the production server keeps the
+// page hidden even when NODE_ENV is not set at runtime.
+export const isDev = import.meta.env.DEV;
 
 // True on Vercel, for production and preview deployments alike.
 export const isVercel = process.env.VERCEL === "1" || Boolean(vercelEnv);
