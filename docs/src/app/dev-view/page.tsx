@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Scratch page for experiments. It only exists in `farm dev`; a production
- * build renders a 404, so nothing here reaches the deployed site.
+ * Scratch page for experiments. It is on under `farm dev` and anywhere
+ * `DEV_VIEW=1` is set. Unset deployments answer 404.
  */
 export default function DevViewPage() {
   if (!isDev) notFound();
@@ -36,8 +36,8 @@ export default function DevViewPage() {
             <p className="eyebrow">Dev only</p>
             <h1>Dev view</h1>
             <h2 className="hero-line">
-              A scratch page for experiments. Add whatever you are testing, then reload. It is not
-              part of the production build.
+              A scratch page for experiments. Add whatever you are testing, then reload. It is on
+              under <code>farm dev</code> and on deployments where `DEV_VIEW=1` is set.
             </h2>
           </section>
 
@@ -52,7 +52,7 @@ export default function DevViewPage() {
               <div>
                 <dt>Dev view</dt>
                 <dd>{isDev ? "On" : "Off"}</dd>
-                <span>farm dev only, never a build</span>
+                <span>farm dev or DEV_VIEW=1</span>
               </div>
               <div>
                 <dt>Vercel</dt>
