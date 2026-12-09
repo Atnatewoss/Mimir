@@ -15,10 +15,11 @@ Mimir decides where they run and how their output is shown.
 src/app          Shell: section state, rail, status bar, module layers, overlays
 src/core         Config, config checks, chords, keymap, prefix state machine
 src/modules      terminal/ (PTY + split layout), browser/, notes/, system/,
-                 files/, network/, movies/, profile/, project/, vault/, config/
+                 files/, network/, movies/, profile/, project/, vault/, config/,
+                 kanban/
 src/services     process (PTY, /proc), config/state stores, browser engine,
                  files, network, movies, profile, project, vault (bw CLI),
-                 repos (git reads), integrations
+                 kanban, repos (git reads), integrations
 src/types        Shared section and session types
 test/            Unit tests and in-process UI tests
 ```
@@ -51,8 +52,9 @@ always mounted so its PTYs are never interrupted.
 `src/services/project/` holds the Current Project: the selected directory, a
 short recent list, and resolution of a bare name or path. It is context, not a
 section - `ProjectPicker` and `ProjectPanel` are overlays, and new shells take
-their cwd from it. Repository facts come from the read-only git adapters in
-`src/services/repos/repos.ts`.
+their cwd from it. `KanbanPanel`, `VaultPanel`, `ProjectPanel`, and other
+palette-only panels are overlays rather than `TabId` sections. Repository facts
+come from the read-only git adapters in `src/services/repos/repos.ts`.
 
 `src/services/vault/` and `src/modules/vault/` are the Bitwarden integration and
 nothing else: the `bw` CLI is the only boundary, the session key lives in the
@@ -91,6 +93,7 @@ and only when a close is requested. There is no idle polling.
 | `$XDG_STATE_HOME/mimir/project.json` | Current project and recent projects | user default |
 | `$XDG_STATE_HOME/mimir/browser.json` | Tabs, history, cookies | 0600 |
 | `$XDG_STATE_HOME/mimir/screentime.json` | Seconds per section, 30 days | user default |
+| `$XDG_STATE_HOME/mimir/kanban.json` | Personal Kanban tasks, statuses and tags | 0600 |
 | `$XDG_STATE_HOME/mimir/error.log` | Renderer and section failures | 0600 |
 
 Config and application state are written to a temporary file and renamed, so a

@@ -172,6 +172,13 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
         <HintRow keys="Esc" label="leave the editor" />
 
         <box height={1} />
+        <text fg={theme.fgStrong}>Kanban</text>
+        <HintRow keys="h l · j k" label="columns · tasks" />
+        <HintRow keys="Space · x" label="move status · mark done" />
+        <HintRow keys="n · e · t" label="new · title · comma-separated tags" />
+        <HintRow keys="Esc" label="close" />
+
+        <box height={1} />
         <text fg={theme.fgStrong}>Vault (Alt+P)</text>
         <HintRow keys="j k · /" label="move · filter" />
         <HintRow keys="Enter · u · t" label="copy password · username · TOTP" />
@@ -182,7 +189,7 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
         <text fg={theme.dim}>
           Top tabs: Terminal, System (Overview, Processes, Containers, Network), Files, Browser, Notes, Movies.
         </text>
-        <text fg={theme.dim}>Identities and Settings open from the palette; Vault and Projects are palette panels.</text>
+        <text fg={theme.dim}>Identities and Settings open from the palette; Vault, Projects, Kanban are palette panels.</text>
         <text fg={theme.dim}>? works outside the shell; inside a shell use {prefix} ?</text>
         <text fg={theme.dim}>Esc closes overlays, never your shell.</text>
       </scrollbox>

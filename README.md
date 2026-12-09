@@ -45,6 +45,7 @@ with its own in-process engine, and Firefox is always opt-in.
 | Files | Real filesystem with inline image and MP4/H.264 previews |
 | Browser | In-process engine, reader-first pages, an opt-in interactive viewport and grouped bookmarks |
 | Notes | Markdown, text, documents, drawings and images |
+| Kanban | Personal local kanban board with in-progress tracking and tags (palette only) |
 | Movies | luffy search, fzf picker, mpv playback |
 | Identities | Local account and AI-model inventory, metadata only (palette only) |
 | Settings | In-app config editor with validation (`Ctrl+,`, palette only) |

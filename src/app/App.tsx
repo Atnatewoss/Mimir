@@ -63,6 +63,7 @@ import { ConfirmDialog } from "./overlays/ConfirmDialog";
 import { HelpOverlay } from "./overlays/HelpOverlay";
 import { LayoutPicker, type LayoutPickerEntry } from "./overlays/LayoutPicker";
 import { ProjectPicker } from "./overlays/ProjectPicker";
+import { KanbanPanel } from "../modules/kanban/KanbanPanel";
 import { ProjectPanel } from "../modules/project/ProjectPanel";
 import { VaultPanel } from "../modules/vault/VaultPanel";
 import { PromptDialog } from "./overlays/PromptDialog";
@@ -84,6 +85,7 @@ type Overlay =
   | { kind: "projectRoot"; value: string }
   | { kind: "project"; path: string }
   | { kind: "vault" }
+  | { kind: "kanban" }
   | { kind: "confirm"; message: string; detail?: string; action: () => void };
 
 export interface ReloadNotice {
@@ -917,6 +919,12 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       });
     }
     items.push({
+      id: "kanban",
+      label: "Kanban: personal tasks…",
+      hint: "to do · in progress · done · tags",
+      run: () => setOverlay({ kind: "kanban" }),
+    });
+    items.push({
       id: "vault",
       label: "Vault: Bitwarden secrets…",
       hint: "unlock · search · copy · lock",
@@ -1128,9 +1136,9 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       if (key.eventType === "release") return;
       const name = key.name.toLowerCase();
 
-      // The project panel and the vault are modal and handle their own keys;
+      // Palette-only panels are modal and handle their own keys;
       // they stop them from reaching the shell behind it.
-      if (overlay.kind === "project" || overlay.kind === "vault") return;
+      if (overlay.kind === "project" || overlay.kind === "vault" || overlay.kind === "kanban") return;
 
       if (overlay.kind === "projectPicker") {
         if (name === "escape") {
@@ -1496,6 +1504,15 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
             focusActivePane();
           }}
           onOpenBrowser={openBrowser}
+          onNotice={showNotice}
+        />
+      ) : null}
+      {overlay.kind === "kanban" ? (
+        <KanbanPanel
+          onClose={() => {
+            setOverlay({ kind: "none" });
+            focusActivePane();
+          }}
           onNotice={showNotice}
         />
       ) : null}
