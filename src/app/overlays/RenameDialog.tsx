@@ -12,7 +12,7 @@ export function RenameDialog({ value, onChange, onSubmit }: RenameDialogProps) {
     <OverlayFrame title="rename session" width={48}>
       <text fg={theme.muted}>Name</text>
       <box height={1} />
-      <box border borderStyle="single" borderColor={theme.borderActive} paddingLeft={1} paddingRight={1}>
+      <box border borderStyle="rounded" borderColor={theme.borderActive} paddingLeft={1} paddingRight={1}>
         <input value={value} focused onInput={onChange} onSubmit={onSubmit} placeholder="session name" />
       </box>
       <box height={1} />

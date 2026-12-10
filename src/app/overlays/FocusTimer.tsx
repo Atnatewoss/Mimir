@@ -113,7 +113,7 @@ export function FocusTimer({
       zIndex={9}
       flexDirection="column"
       border
-      borderStyle="single"
+      borderStyle="rounded"
       borderColor={accent}
       backgroundColor={theme.surface}
     >

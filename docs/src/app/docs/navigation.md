@@ -5,17 +5,20 @@ description: "Every Mimir chord: top tabs, System views, the Terminal prefix, sp
 
 # Navigation and keys
 
-One flat top bar, ordered by use. `Terminal` opens first because it is where the
-work happens; `System` is the ambient view of the machine. `System` owns the only
-rail in the app - Overview, Processes, Containers and Network - so those four
-share a place without becoming top-level destinations, and every other section
-gets the full width.
+Mimir has two modes. **Work** is the default and contains Terminal, System,
+Files, Browser, Notes and Tasks. **Leisure** contains Movies. A compact top bar
+holds the mode switch and current mode's sections at every terminal width. The
+command palette also changes modes and switches sessions. Each mode remembers
+its last section, and the palette only lists actions for the current mode.
+Settings and Help remain available in both.
 
-![The top bar: one row of sections, with the current one marked](/shots/terminal.svg)
+Mimir uses the terminal emulator's selected font for text and a small image for
+its wordmark. The default palette is monochrome, with rounded borders and subtle
+contrast to mark active controls.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+6` | Go to a top tab (`Alt+1` is Terminal) |
+| `Alt+1` … `Alt+6` | Go to a section in the current mode (`Alt+1` is first) |
 | `[` / `]` | Previous / next System view |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous top tab |
 | `Alt+P` | Command palette (actions, vault, sections, identities, projects, layouts, themes, sessions) |
@@ -29,12 +32,11 @@ gets the full width.
 | `?` | This help |
 | `Esc` | Close an overlay or leave a field |
 
-`?` groups every key by tab, global first, then Terminal, System, Files,
-Browser, Notes, Movies and the palette-only sections. The list scrolls with the
+`?` shows global keys and keys for the current mode. The list scrolls with the
 arrows, `PgUp`/`PgDn` or the wheel.
 
-Clicking a tab or rail row works too. `System` remembers the last view you were
-on, so returning to it does not reset to Overview. The System views have no `Alt`
+Clicking a top-bar tab works too. `System` remembers the last view you were on,
+so returning to it does not reset to Overview. The System views have no `Alt`
 slots of their own: the top bar uses those, and brackets are quicker than counting
 rows.
 
@@ -42,11 +44,10 @@ Settings is global configuration, not a destination. It has no top-bar slot; it
 opens with `Ctrl+,` or from the palette and shows a quiet `⚙ settings` marker
 while it is open.
 
-## Daily note and focus timer
+## Work mode panels
 
-Both are floating panels that sit over the current section, so they never take
-focus away from the work. Their chords are global: they work from every tab and
-are swallowed before they reach a shell.
+The daily note and focus timer are floating panels in Work mode. Their chords
+are global within Work and are swallowed before they reach a shell.
 
 | Keys | Action |
 | --- | --- |

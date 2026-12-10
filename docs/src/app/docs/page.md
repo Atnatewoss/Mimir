@@ -5,12 +5,12 @@ description: "Mimir documentation: install the Linux terminal workspace, learn t
 
 # Mimir
 
-A terminal workspace for Linux: real shells first, the state of the machine one
-keystroke away, and one flat top bar for everything else.
+A terminal workspace for Linux with two modes: Work keeps projects and tools
+together; Leisure keeps Movies separate.
 
 Mimir is a TUI workspace, not a terminal emulator. Shells and Neovim run in real
-PTYs, mpv plays video in its own window, and documents open in their own
-applications. The browser is the exception, with its own in-process engine.
+PTYs, mpv plays video in its own window, documents open in their own
+applications, and Browser search hands pages to your desktop browser.
 
 ![Mimir on the Terminal section, with the top bar and the session tabs](/shots/terminal.svg)
 

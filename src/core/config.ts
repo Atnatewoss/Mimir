@@ -1,4 +1,6 @@
-import { TOP_TABS } from "../types/tab";
+import { MODE_TABS } from "../types/tab";
+
+const TAB_SLOT_COUNT = Math.max(...Object.values(MODE_TABS).map((tabs) => tabs.length));
 
 /**
  * Mimir configuration shape and defaults.
@@ -189,9 +191,6 @@ export const DEFAULT_CONFIG: MimirConfig = {
       "alt+4",
       "alt+5",
       "alt+6",
-      "alt+7",
-      "alt+8",
-      "alt+9",
     ],
   },
   browser: {
@@ -395,11 +394,11 @@ export function normalizeConfig(raw: unknown): MimirConfig {
   const ui = isRecord(root.ui) ? root.ui : {};
   const defaults = DEFAULT_CONFIG;
 
-  const slots = [...strList(keyboard.tabSlots, defaults.keyboard.tabSlots)].slice(0, TOP_TABS.length);
+  const slots = [...strList(keyboard.tabSlots, defaults.keyboard.tabSlots)].slice(0, TAB_SLOT_COUNT);
   // New tabs keep their default shortcut even when the config predates them.
   // Shortcuts stop at the last default slot; sections added later are reachable
   // from the rail, the palette and Ctrl+Tab without inventing dead chords.
-  for (let index = slots.length; index < Math.min(TOP_TABS.length, defaults.keyboard.tabSlots.length); index += 1) {
+  for (let index = slots.length; index < Math.min(TAB_SLOT_COUNT, defaults.keyboard.tabSlots.length); index += 1) {
     const fallback = defaults.keyboard.tabSlots[index] ?? `alt+${index + 1}`;
     if (!slots.includes(fallback)) slots.push(fallback);
   }

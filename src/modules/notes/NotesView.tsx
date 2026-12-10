@@ -199,6 +199,8 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
   const [space, setSpace] = useState<NoteSpaceId>("personal");
   const [today, setToday] = useState(() => new Date());
   const [selected, setSelected] = useState(0);
+  const [search, setSearch] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
   const [notes, setNotes] = useState<NoteEntry[]>([]);
   const [tick, setTick] = useState(0);
   const [editing, setEditing] = useState<EditingState | null>(null);
@@ -234,6 +236,7 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
   }, []);
 
   const inputRef = useRef<InputRenderable | null>(null);
+  const searchRef = useRef<InputRenderable | null>(null);
   const editorRef = useRef<TextareaRenderable | null>(null);
   const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The last text the editor reported, with the note it belongs to. A teardown
@@ -244,7 +247,7 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
   const previewRef = useRef<ScrollBoxRenderable | null>(null);
 
   const wide = width >= 104;
-  const railWidth = wide ? Math.max(30, Math.min(40, Math.floor(width * 0.3))) : 24;
+  const railWidth = wide ? Math.max(30, Math.min(36, Math.floor(width * 0.29))) : 25;
   const locked = useMemo(() => hasPassword(personalDir), [personalDir, tick]);
   const spaceLocked = space === "personal" && locked && !personalKey;
 
@@ -404,7 +407,15 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
     ];
   }, [notes, space, today, weekDate, weekOffset, totals.worked, monthlyHours, meetings.length]);
 
-  const flat = useMemo(() => rail.flatMap((group) => group.items), [rail]);
+  const filteredRail = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return rail;
+    return rail.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => `${item.label} ${item.meta} ${item.sub ?? ""} ${group.title ?? ""}`.toLowerCase().includes(query)),
+    })).filter((group) => group.items.length > 0);
+  }, [rail, search]);
+  const flat = useMemo(() => filteredRail.flatMap((group) => group.items), [filteredRail]);
   const index = Math.min(selected, Math.max(0, flat.length - 1));
   const current = flat[index];
 
@@ -414,6 +425,11 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
   }, [active, current]);
 
   const selection = current?.selection ?? null;
+
+  useEffect(() => {
+    if (searchFocused) searchRef.current?.focus();
+    else searchRef.current?.blur();
+  }, [searchFocused]);
 
   const attendanceFor = useCallback(
     (date: Date): AttendanceEntry[] => {
@@ -769,6 +785,14 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
       return;
     }
 
+    if (searchFocused) {
+      key.stopPropagation();
+      if (name === "escape" || name === "enter" || name === "return") {
+        setSearchFocused(false);
+      }
+      return;
+    }
+
     // A locked space owns nothing but navigation: nothing may be created or
     // opened before the key is available, or a plain file would land in an
     // encrypted folder.
@@ -834,6 +858,11 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
       key.stopPropagation();
       setToday(new Date());
       refresh();
+      return;
+    }
+    if (name === "/") {
+      key.stopPropagation();
+      setSearchFocused(true);
       return;
     }
     if (name === "d" && space === "personal") {
@@ -1054,17 +1083,6 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
 
   // --- rendering -----------------------------------------------------------
 
-  const meta = useMemo(() => {
-    if (selection?.kind === "note") {
-      const entry = notes.find((note) => note.path === selection.path);
-      if (!entry) return "";
-      return [noteFormatLabel(entry.format), formatNoteDate(entry.modifiedAt), formatNoteTime(entry.modifiedAt), sizeLabel(entry.size)]
-        .filter(Boolean)
-        .join(" · ");
-    }
-    return "";
-  }, [selection, notes]);
-
   const entryKind: SpaceSelection["kind"] | "" = selection?.kind ?? "";
   const selectedNote = selection?.kind === "note" ? notes.find((note) => note.path === selection.path) : undefined;
   const binaryNote = selectedNote && !isEditableNote(selectedNote.format) ? selectedNote : undefined;
@@ -1102,41 +1120,31 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
   // A note is text, so it keeps a measured column instead of stretching across
   // a wide terminal, the way a page does in a writing app.
   const readingWidth = Math.max(30, Math.min(88, paneWidth));
-  const divider = "─".repeat(Math.max(8, readingWidth));
   const noteTitle =
     selection?.kind === "note"
       ? selection.title
       : selection?.kind === "journal"
         ? `Journal, ${longDate(today)}`
         : `${weekLabel(weekDate)} plan`;
-  const headerRight = `${space === "personal" ? (locked ? "encrypted" : "no password") : `${monthlyHours}h target`} · ${spaceLabel(space)}`;
-  const hints = editing
-    ? "Ctrl+S save · Esc close"
-    : space === "personal"
-      ? "p/w space · d journal · n new · f folder · e edit · l link"
-      : "p/w space · t today · a attendance · i/o clock · Shift+I/O time · n new · f folder";
-
   return (
     <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
       <box flexDirection="row" height={1} flexShrink={0}>
-        <text fg={theme.accent}>◆</text>
-        <text fg={theme.fgStrong}> NOTES</text>
-        <text fg={theme.dim}>{"  /  "}</text>
-        <box onMouseDown={() => setSpace("personal")}>
-          <text fg={space === "personal" ? theme.fgStrong : theme.dim}>personal</text>
+        <text fg={theme.fgStrong}>Notes</text>
+        <box width={2} />
+        <box paddingLeft={1} paddingRight={1} backgroundColor={space === "personal" ? theme.accentSoft : undefined} onMouseDown={() => setSpace("personal")}>
+          <text fg={space === "personal" ? theme.fgStrong : theme.muted}>Personal</text>
         </box>
-        <text fg={theme.dim}>{"  ·  "}</text>
-        <box onMouseDown={() => setSpace("work")}>
-          <text fg={space === "work" ? theme.fgStrong : theme.dim}>work</text>
+        <box paddingLeft={1} paddingRight={1} backgroundColor={space === "work" ? theme.accentSoft : undefined} onMouseDown={() => setSpace("work")}>
+          <text fg={space === "work" ? theme.fgStrong : theme.muted}>Work</text>
         </box>
         <box flexGrow={1} />
-        <text fg={theme.dim}>{headerRight}</text>
+        <input ref={searchRef} value={search} placeholder="Search notes" onMouseDown={() => setSearchFocused(true)} onInput={(value) => { setSearch(value); setSelected(0); }} width={Math.min(40, Math.max(20, Math.floor(width * 0.32)))}
+          backgroundColor={theme.bg} focusedTextColor={theme.fg} cursorColor={theme.accent} />
+        <box width={2} />
+        <box onMouseDown={() => { setCreating(true); setDraft(""); }}><text fg={theme.accent}>+ New</text></box>
+        {space === "personal" && locked ? <text fg={theme.dim}>  locked</text> : null}
       </box>
-      <box flexDirection="row" height={1} flexShrink={0}>
-        <text fg={theme.dim}>{hints}</text>
-        <box flexGrow={1} />
-        <text fg={theme.dim}>{clip(directory, Math.max(16, Math.floor(width * 0.4)))}</text>
-      </box>
+      <box height={1} flexShrink={0} />
 
       {creating ? (
         <box flexDirection="row" height={1} flexShrink={0}>
@@ -1173,18 +1181,15 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
             {clockError ? `  ${clockError}` : "  HH:MM, or Enter for now · Esc cancels"}
           </text>
         </box>
-      ) : (
-        <box height={1} flexShrink={0} />
-      )}
+      ) : null}
 
       <box flexDirection="row" flexGrow={1} minHeight={1}>
         <box flexDirection="column" width={railWidth} flexShrink={0} paddingRight={2}>
           <scrollbox ref={listRef} flexGrow={1} scrollY>
-            {rail.map((group, groupIndex) => (
+            {filteredRail.map((group) => (
               <box key={group.title ?? "pinned"} flexDirection="column">
                 {group.title ? (
                   <>
-                    {groupIndex > 0 ? <box height={1} flexShrink={0} /> : null}
                     <text fg={theme.dim}>{`  ${group.title.toUpperCase()}`}</text>
                   </>
                 ) : null}
@@ -1197,7 +1202,7 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
                       flexDirection="column"
                       height={item.sub && wide ? 2 : 1}
                       flexShrink={0}
-                      backgroundColor={isSelected ? theme.surface : undefined}
+                      backgroundColor={isSelected ? theme.accentSoft : undefined}
                       onMouseDown={() => {
                         setSelected(flat.findIndex((candidate) => candidate.id === item.id));
                         setEditing(null);
@@ -1226,15 +1231,11 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
 
         <box flexGrow={1} flexDirection="column" minWidth={1} paddingLeft={2}>
           {spaceLocked ? (
-            <box flexDirection="column" flexGrow={1} border borderStyle="single" borderColor={theme.border} paddingLeft={2} paddingRight={2} paddingTop={1}>
+            <box flexDirection="column" flexGrow={1} border borderStyle="rounded" borderColor={theme.border} paddingLeft={2} paddingRight={2} paddingTop={1}>
               <text fg={theme.fgStrong}>Personal is locked</text>
               <text fg={theme.muted}>Every note in this folder is encrypted on disk.</text>
               <box height={1} />
-              <text fg={theme.dim}>Press Enter or Shift+P to type the password.</text>
-              <text fg={theme.dim}>The prompt takes the keyboard while it is open; Esc cancels it.</text>
-              <text fg={theme.dim}>w opens Work, which has no password.</text>
-              <box flexGrow={1} />
-              <text fg={theme.dim}>{clip(directory, Math.max(20, width - railWidth - 8))}</text>
+              <text fg={theme.dim}>Enter to unlock · Esc to cancel</text>
             </box>
           ) : editing ? (
             <box flexGrow={1} minHeight={1} flexDirection="row" justifyContent="center">
@@ -1253,11 +1254,9 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
                 <box height={1} flexShrink={0} flexDirection="row">
                   <text fg={theme.fgStrong}>{clip(editing.title, readingWidth)}</text>
                 </box>
-                <box height={1} flexShrink={0} />
                 <box height={1} flexShrink={0}>
-                  <text fg={theme.border}>{divider}</text>
+                  <text fg={theme.dim}> </text>
                 </box>
-                <box height={1} flexShrink={0} />
                 <textarea
                   key={editing.path}
                   ref={editorRef}
@@ -1317,41 +1316,28 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
             />
           ) : notePath ? (
             <>
-              <box flexDirection="row" height={1} flexShrink={0}>
-                <text fg={theme.dim}>{spaceLabel(space).toLowerCase()}</text>
-                {selectedNote?.folder ? <text fg={theme.dim}>{`  /  ${selectedNote.folder}`}</text> : null}
-                <box flexGrow={1} />
-                <text fg={theme.dim}>{noteAge(selectedNote?.modifiedAt ?? 0)}</text>
-              </box>
-              <box height={1} flexShrink={0} />
               <box height={1} flexShrink={0} flexDirection="row">
                 <text fg={theme.fgStrong}>{clip(noteTitle, readingWidth)}</text>
               </box>
-              <box height={1} flexShrink={0} flexDirection="row">
-                <text fg={theme.dim}>{clip(meta || "Markdown", readingWidth)}</text>
-                {draftWaiting ? <text fg={theme.accent}>{" · unsaved draft"}</text> : null}
-              </box>
-              <box height={1} flexShrink={0} />
-              <box height={1} flexShrink={0}>
-                <text fg={theme.border}>{divider}</text>
-              </box>
-              <box height={1} flexShrink={0} />
+              {draftWaiting ? <text fg={theme.accent}>Unsaved draft</text> : null}
               {noteText ? (
-                <scrollbox ref={previewRef} flexGrow={1} flexBasis={0} minHeight={1} width={readingWidth} scrollY>
-                  {formatForPath(notePath) === "markdown" ? (
-                    <markdown content={noteText} syntaxStyle={syntaxStyle} fg={theme.fg} bg={theme.bg} />
-                  ) : (
-                    <text fg={theme.fg} wrapMode="word">
-                      {noteText}
-                    </text>
-                  )}
-                  {imageSource ? (
-                    <box flexDirection="column" paddingTop={1} height={Math.max(6, Math.min(16, Math.floor(height * 0.35)))}>
-                      <image key={imageSource} source={imageSource} fit="fit" width="100%" flexGrow={1} minHeight={1} />
-                      <text fg={theme.dim}>{clip(imageSource, Math.max(20, width - railWidth - 6))}</text>
-                    </box>
-                  ) : null}
-                </scrollbox>
+                <box flexDirection="row" flexGrow={1} flexBasis={0} minHeight={1} justifyContent="center">
+                  <scrollbox ref={previewRef} flexGrow={0} flexShrink={1} minHeight={1} width={readingWidth} maxWidth={readingWidth} scrollY>
+                    {formatForPath(notePath) === "markdown" ? (
+                      <markdown content={noteText} syntaxStyle={syntaxStyle} fg={theme.fg} bg={theme.bg} />
+                    ) : (
+                      <text fg={theme.fg} wrapMode="word">
+                        {noteText}
+                      </text>
+                    )}
+                    {imageSource ? (
+                      <box flexDirection="column" paddingTop={1} height={Math.max(6, Math.min(16, Math.floor(height * 0.35)))}>
+                        <image key={imageSource} source={imageSource} fit="fit" width="100%" flexGrow={1} minHeight={1} />
+                        <text fg={theme.dim}>{clip(imageSource, readingWidth)}</text>
+                      </box>
+                    ) : null}
+                  </scrollbox>
+                </box>
               ) : (
                 <box flexDirection="column">
                   <text fg={theme.muted}>
@@ -1361,12 +1347,6 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
                   </text>
                 </box>
               )}
-              <box height={1} flexShrink={0} />
-              <box flexDirection="row" height={1} flexShrink={0}>
-                <text fg={theme.dim}>Enter edit · l open link · j k move</text>
-                <box flexGrow={1} />
-                {linkTarget ? <text fg={theme.accent}>{clip(linkTarget, 30)}</text> : null}
-              </box>
             </>
           ) : (
             <text fg={theme.dim}>Nothing selected.</text>
@@ -1430,7 +1410,7 @@ function FolderPicker({
       height={height}
       zIndex={60}
       border
-      borderStyle="single"
+      borderStyle="rounded"
       borderColor={theme.borderActive}
       backgroundColor={theme.surface}
       flexDirection="column"
@@ -1492,7 +1472,7 @@ function FolderPicker({
 
 function BinaryNote({ note, onOpen, onEditor }: { note: NoteEntry; onOpen: () => void; onEditor: () => void }) {
   return (
-    <box flexDirection="column" border borderStyle="single" borderColor={theme.border} paddingLeft={2} paddingRight={2} paddingTop={1}>
+    <box flexDirection="column" border borderStyle="rounded" borderColor={theme.border} paddingLeft={2} paddingRight={2} paddingTop={1}>
       <text fg={theme.fgStrong}>
         {noteFormatLabel(note.format)} · {sizeLabel(note.size)}
       </text>

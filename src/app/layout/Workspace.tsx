@@ -3,7 +3,7 @@ import type { MimirConfig } from "../../core/config";
 import type { TerminalSnapshot, TerminalWorkspace } from "../../modules/terminal/terminal-manager";
 import type { TerminalPaneHandle } from "../../modules/terminal/TerminalPane";
 import { TerminalView } from "../../modules/terminal/TerminalView";
-import { BrowserView } from "../../modules/browser/BrowserView";
+import { SearchBrowserView } from "../../modules/browser/SearchBrowserView";
 import { FilesView } from "../../modules/files/FilesView";
 import { MoviesView } from "../../modules/movies/MoviesView";
 import { NotesView } from "../../modules/notes/NotesView";
@@ -15,6 +15,7 @@ import { ContainersView } from "../../modules/system/ContainersView";
 import { ScreenTimeView } from "../../modules/system/ScreenTimeView";
 import type { ScreenTimeRecord, ScreenTimeDay } from "../../services/screentime/screentime";
 import { ConfigView } from "../../modules/config/ConfigView";
+import { KanbanPanel } from "../../modules/kanban/KanbanPanel";
 import type { TabId } from "../../types/tab";
 import type { BrowserRequest } from "../modules/types";
 import { SectionBoundary } from "../ErrorBoundary";
@@ -130,7 +131,7 @@ export function Workspace(props: WorkspaceProps) {
       </Layer>
       {mounted.has("browser") ? (
         <Layer visible={activeTab === "browser"}>
-          <BrowserView
+          <SearchBrowserView
             active={activeTab === "browser"}
             {...moduleProps}
             request={props.browserRequest}
@@ -146,6 +147,15 @@ export function Workspace(props: WorkspaceProps) {
       {mounted.has("notes") ? (
         <Layer visible={activeTab === "notes"}>
           <NotesView active={activeTab === "notes"} {...moduleProps} />
+        </Layer>
+      ) : null}
+      {mounted.has("tasks") ? (
+        <Layer visible={activeTab === "tasks"}>
+          <KanbanPanel
+            active={activeTab === "tasks"}
+            onClose={() => props.onSelectTab("terminal")}
+            onNotice={props.onNotice}
+          />
         </Layer>
       ) : null}
       {mounted.has("containers") ? (

@@ -15,10 +15,11 @@ Mimir decides where they run and how their output is shown.
 src/app          Shell: section state, rail, status bar, module layers, overlays
 src/core         Config, config checks, chords, keymap, prefix state machine
 src/modules      terminal/ (PTY + split layout), browser/, notes/, system/,
-                 files/, network/, movies/, profile/, project/, vault/, config/
-src/services     process (PTY, /proc), config/state stores, browser engine,
+                 files/, network/, movies/, profile/, project/, vault/, config/,
+                 kanban/
+src/services     process (PTY, /proc), config/state stores, web search,
                  files, network, movies, profile, project, vault (bw CLI),
-                 repos (git reads), integrations
+                 kanban, repos (git reads), integrations
 src/types        Shared section and session types
 test/            Unit tests and in-process UI tests
 ```
@@ -30,15 +31,17 @@ Two contracts keep the layers apart:
 - **Services** are pure data or process adapters. Views call them; they do not
   import views.
 
-## Sections and the rail
+## Sections and navigation
 
-`src/types/tab.ts` keeps navigation declarative:
+`src/types/tab.ts` keeps navigation declarative. Work is the default mode;
+Leisure contains Movies. The active mode and each mode's last section are saved
+in `$XDG_STATE_HOME/mimir/mode.json`.
 
 - `SECTIONS` - every section id and its label.
-- `TOP_TABS` - the flat top bar: Terminal, System, Files, Browser, Notes, Movies.
-  Their order is the order of the `Alt+1…6` slots.
-- `SYSTEM_TABS` - the views inside System: Overview, Processes, Containers and
-  Network. They share the only rail in the app instead of taking top-bar slots.
+- `TOP_TABS` - the mode destinations. Work has Terminal, System, Files, Browser,
+  Notes and Tasks. Leisure has Movies. `Alt` slots are numbered within the mode.
+- `SYSTEM_TABS` - the views inside System: Overview, Processes, Containers,
+  Network and Screen time. They use a compact rail inside the System workspace.
 - `TAB_GLYPHS` - one glyph per section, for the rail.
 
 Settings and Identities are sections but not destinations: they are absent from
@@ -48,11 +51,16 @@ and remembers the last System view so System returns to it.
 minutes after you leave, then releases its view to free memory. Terminal is
 always mounted so its PTYs are never interrupted.
 
+The top bar keeps mode and section navigation compact at every width. Session
+switching stays in the palette and session overlay, leaving the workspace free
+of a persistent sidebar. Keyboard shortcuts work at every width.
+
 `src/services/project/` holds the Current Project: the selected directory, a
 short recent list, and resolution of a bare name or path. It is context, not a
 section - `ProjectPicker` and `ProjectPanel` are overlays, and new shells take
-their cwd from it. Repository facts come from the read-only git adapters in
-`src/services/repos/repos.ts`.
+their cwd from it. Tasks is a Work section; `VaultPanel` and `ProjectPanel`
+remain overlays. Repository facts
+come from the read-only git adapters in `src/services/repos/repos.ts`.
 
 `src/services/vault/` and `src/modules/vault/` are the Bitwarden integration and
 nothing else: the `bw` CLI is the only boundary, the session key lives in the
@@ -87,10 +95,11 @@ and only when a close is requested. There is no idle polling.
 | `$XDG_CONFIG_HOME/mimir/weather.json` | Weather location | 0600 |
 | `$XDG_DATA_HOME/mimir/notes/` | Notes and documents | user default |
 | `$XDG_STATE_HOME/mimir/sessions.json` | Saved pane layout | user default |
+| `$XDG_STATE_HOME/mimir/mode.json` | Current mode and each mode's last section | 0600 |
 | `$XDG_STATE_HOME/mimir/layouts.json` | Named layouts | user default |
 | `$XDG_STATE_HOME/mimir/project.json` | Current project and recent projects | user default |
-| `$XDG_STATE_HOME/mimir/browser.json` | Tabs, history, cookies | 0600 |
 | `$XDG_STATE_HOME/mimir/screentime.json` | Seconds per section, 30 days | user default |
+| `$XDG_STATE_HOME/mimir/kanban.json` | Local tasks, statuses, priorities, dates, projects, details and tags | 0600 |
 | `$XDG_STATE_HOME/mimir/error.log` | Renderer and section failures | 0600 |
 
 Config and application state are written to a temporary file and renamed, so a
@@ -114,7 +123,7 @@ Nothing polls in the background:
 - Network samples once a second only while visible.
 - Weather is fetched while System is visible and a location is set, cached for
   ten minutes. With no location Mimir makes no request.
-- Browser starts its engine lazily and pumps page timers only while visible.
+- Browser makes a request only after the user submits a search.
 
 ## Shutdown
 
@@ -136,7 +145,6 @@ path. A rejected promise is logged without stopping the app.
 4. Mount it in `Workspace.tsx` behind a `Layer` and use the gated module hooks.
 5. Add a command-palette entry if it needs one, and extend the help overlay.
 
-`Alt` slots stop at the length of `TOP_TABS`; System views cycle with `[` / `]`,
-and Settings stays off the bar. That keeps the shortcut set honest instead of
-inventing chords that silently do nothing. An integration that does not need a
-permanent destination belongs in the palette, not in the top bar.
+`Alt` slots are assigned to the visible destinations in the current mode;
+System views cycle with `[` / `]`, and Settings stays off the bar. Integrations
+that do not need a permanent destination belong in the palette.

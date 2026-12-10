@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" role="img" aria-labelledby="title desc">
+  <title id="title">Mimir TUI workspace architecture</title>
+  <desc id="desc">The terminal renderer and app shell route keyboard input through core keymaps to mounted modules and palette-only panels. Modules call services. Services use local state, operating-system process adapters, external tools, and optional network-backed features. TerminalWorkspace owns pane layout and PTY sessions. Kanban changes are written atomically when made. Shutdown restores the terminal, persists layout, and disposes process groups.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569" />
+    </marker>
+    <style>
+      .title { font: 700 28px system-ui, sans-serif; fill: #0f172a; }
+      .subtitle { font: 15px system-ui, sans-serif; fill: #475569; }
+      .heading { font: 700 18px system-ui, sans-serif; fill: #0f172a; }
+      .label { font: 14px system-ui, sans-serif; fill: #334155; }
+      .small { font: 12px system-ui, sans-serif; fill: #475569; }
+      .mono { font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; fill: #475569; }
+      .box { fill: #ffffff; stroke: #64748b; stroke-width: 1.5; rx: 8; }
+      .shell { fill: #eef2ff; stroke: #6366f1; stroke-width: 1.5; rx: 8; }
+      .service { fill: #ecfdf5; stroke: #10b981; stroke-width: 1.5; rx: 8; }
+      .state { fill: #fff7ed; stroke: #f97316; stroke-width: 1.5; rx: 8; }
+      .panel { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.5; rx: 8; }
+      .flow { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .line { stroke: #94a3b8; stroke-width: 1.25; fill: none; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="820" fill="#ffffff" />
+  <text class="title" x="40" y="42">Mimir TUI workspace</text>
+  <text class="subtitle" x="40" y="68">Keyboard-first Linux shell. Mimir renders and orchestrates; external programs and services do the work.</text>
+
+  <rect class="panel" x="40" y="95" width="250" height="125" />
+  <text class="heading" x="58" y="124">Person in terminal</text>
+  <text class="label" x="58" y="150">keys · paste · mouse</text>
+  <text class="label" x="58" y="174">any full-screen TUI</text>
+  <text class="small" x="58" y="196">Linux target</text>
+
+  <rect class="box" x="40" y="255" width="250" height="125" />
+  <text class="heading" x="58" y="284">src/index.tsx</text>
+  <text class="label" x="58" y="310">createCliRenderer</text>
+  <text class="label" x="58" y="334">load config · restore layout</text>
+  <text class="label" x="58" y="354">signals · shutdown</text>
+
+  <rect class="shell" x="330" y="95" width="300" height="285" />
+  <text class="heading" x="348" y="124">src/app shell</text>
+  <text class="mono" x="348" y="148">App.tsx</text>
+  <text class="label" x="348" y="176">active section · overlays</text>
+  <text class="label" x="348" y="198">notices · theme · project</text>
+  <text class="label" x="348" y="224">keymap · terminal prefix</text>
+  <text class="label" x="348" y="246">command palette</text>
+  <text class="label" x="348" y="268">TabBar · Workspace · StatusBar</text>
+  <text class="label" x="348" y="292">Help · Layouts · SessionSwitcher</text>
+  <text class="label" x="348" y="316">Kanban · Project · Vault</text>
+  <text class="label" x="348" y="342">section boundaries</text>
+  <text class="small" x="348" y="362">mounted sections stay bounded; hidden modules idle</text>
+
+  <rect class="box" x="680" y="95" width="230" height="285" />
+  <text class="heading" x="698" y="124">src/modules</text>
+  <text class="label" x="698" y="151">Terminal · splits · PTY views</text>
+  <text class="label" x="698" y="173">Browser · reader</text>
+  <text class="label" x="698" y="195">Notes · documents</text>
+  <text class="label" x="698" y="217">Files · previews</text>
+  <text class="label" x="698" y="239">System · processes</text>
+  <text class="label" x="698" y="261">Containers · network</text>
+  <text class="label" x="698" y="283">Screen time · movies</text>
+  <text class="label" x="698" y="305">Identities · settings</text>
+  <text class="label" x="698" y="327">Kanban board</text>
+  <text class="small" x="698" y="354">ModuleProps in; no shell access</text>
+
+  <rect class="service" x="950" y="95" width="210" height="285" />
+  <text class="heading" x="968" y="124">src/services</text>
+  <text class="label" x="968" y="151">PTY · process groups</text>
+  <text class="label" x="968" y="173">/proc · /sys · statfs</text>
+  <text class="label" x="968" y="195">config · themes</text>
+  <text class="label" x="968" y="217">session · layout state</text>
+  <text class="label" x="968" y="239">notes · files</text>
+  <text class="label" x="968" y="261">browser engine</text>
+  <text class="label" x="968" y="283">project · repos · vault</text>
+  <text class="label" x="968" y="305">Kanban store</text>
+  <text class="small" x="968" y="332">no views imported</text>
+  <text class="small" x="968" y="352">adapters return data</text>
+
+  <rect class="box" x="40" y="425" width="250" height="145" />
+  <text class="heading" x="58" y="454">src/core</text>
+  <text class="label" x="58" y="480">MimirConfig</text>
+  <text class="label" x="58" y="502">chords · keymap</text>
+  <text class="label" x="58" y="524">prefix state</text>
+  <text class="label" x="58" y="546">config checks</text>
+
+  <rect class="shell" x="330" y="425" width="300" height="145" />
+  <text class="heading" x="348" y="454">TerminalWorkspace</text>
+  <text class="label" x="348" y="480">pane tree · session list</text>
+  <text class="label" x="348" y="502">saved layouts · serialization</text>
+  <text class="label" x="348" y="524">switching never kills PTYs</text>
+  <text class="label" x="348" y="546">sections never own processes</text>
+
+  <rect class="box" x="680" y="425" width="230" height="145" />
+  <text class="heading" x="698" y="454">External boundaries</text>
+  <text class="label" x="698" y="480">shells · Neovim · Docker</text>
+  <text class="label" x="698" y="502">lazydocker · luffy · mpv</text>
+  <text class="label" x="698" y="524">Bitwarden CLI</text>
+  <text class="label" x="698" y="546">git reads · network calls</text>
+
+  <rect class="state" x="950" y="425" width="210" height="145" />
+  <text class="heading" x="968" y="454">Local persistence</text>
+  <text class="mono" x="968" y="480">$XDG_CONFIG_HOME</text>
+  <text class="mono" x="968" y="502">$XDG_STATE_HOME</text>
+  <text class="mono" x="968" y="524">$XDG_DATA_HOME</text>
+  <text class="label" x="968" y="546">kanban.json · 0600</text>
+
+  <rect class="panel" x="40" y="615" width="1120" height="155" />
+  <text class="heading" x="58" y="644">Kanban feature added here</text>
+  <text class="label" x="58" y="672">Palette-only personal board: To do / In progress / Done; comma-separated tags; local atomic JSON.</text>
+  <text class="label" x="58" y="694">Keys: h/l columns, j/k tasks, Space move, n new, e title, t tags, x done, Esc close.</text>
+  <text class="label" x="58" y="716">Persistence: $XDG_STATE_HOME/mimir/kanban.json; corrupt files are left untouched.</text>
+  <text class="label" x="58" y="738">Boundaries: view calls kanban service; service never imports view; no polling; no cloud sync.</text>
+
+  <path class="flow" d="M290 158 H330" />
+  <path class="flow" d="M290 318 H330" />
+  <path class="flow" d="M165 220 V255" />
+  <path class="flow" d="M480 380 V425" />
+  <path class="flow" d="M630 220 H680" />
+  <path class="flow" d="M910 220 H950" />
+  <path class="flow" d="M795 380 V425" />
+  <path class="flow" d="M1060 380 V425" />
+  <path class="flow" d="M910 350 H930 V500 H950" />
+  <path class="flow" d="M630 497 H680" />
+  <path class="flow" d="M910 497 H950" />
+  <path class="line" d="M290 505 H330" />
+  <path class="line" d="M480 570 V615" />
+</svg>

@@ -1,4 +1,4 @@
-import type { InputRenderable, ScrollBoxRenderable } from "@opentui/core";
+import type { ImageRenderable, InputRenderable, MouseEvent, ScrollBoxRenderable } from "@opentui/core";
 import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import type { ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -8,6 +8,7 @@ import { theme } from "../../app/theme";
 import { saveConfig } from "../../services/config/store";
 import { browserLauncher, openExternal } from "../../services/integrations/exec";
 import { targetKind } from "../../services/integrations/url";
+import type { BrowserViewport } from "../../services/browser/backend";
 import { BrowserWorkspace, type BrowserTabView } from "./browser-workspace";
 import {
   findBookmark,
@@ -36,6 +37,33 @@ const MENU_SCROLLBAR_OPTIONS = {
   showArrows: false,
   trackOptions: { foregroundColor: theme.borderActive, backgroundColor: theme.surface },
 };
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Map a click in the fitted image back to page pixels. */
+function imagePoint(
+  event: MouseEvent,
+  image: ImageRenderable | null,
+  viewport: BrowserViewport,
+): { x: number; y: number } | null {
+  if (!image) return null;
+  const fitted = image.getFittedSize(image.width, image.height);
+  if (fitted.width <= 0 || fitted.height <= 0) return null;
+  const localX = event.x - image.screenX;
+  const localY = event.y - image.screenY;
+  const offsetX = Math.floor((image.width - fitted.width) / 2);
+  const offsetY = Math.floor((image.height - fitted.height) / 2);
+  if (localX < offsetX || localY < offsetY) return null;
+  if (localX >= offsetX + fitted.width || localY >= offsetY + fitted.height) return null;
+  // Cells cover an area, so aim at the middle: using the top-left corner biases
+  // clicks upward and misses small controls on a scaled page.
+  return {
+    x: clamp(((localX - offsetX + 0.5) / fitted.width) * viewport.width, 0, viewport.width - 1),
+    y: clamp(((localY - offsetY + 0.5) / fitted.height) * viewport.height, 0, viewport.height - 1),
+  };
+}
 interface ActionItem {
   label: string;
   hint: string;
@@ -79,6 +107,9 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
   const [linkCursor, setLinkCursor] = useState(false);
   const [spinnerFrame, setSpinnerFrame] = useState(0);
   const inputRef = useRef<InputRenderable | null>(null);
+  const imageRef = useRef<ImageRenderable | null>(null);
+  const lastClickRef = useRef({ x: 0, y: 0, at: 0 });
+  const lastHoverRef = useRef(0);
   // Key handlers can run before React commits the focus state, so the
   // authoritative field state is a ref (and Enter must not also open a
   // bookmark from the blank start screen).
@@ -124,7 +155,9 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       ? "error"
       : loading
         ? "loading"
-        : "reader";
+        : snapshot.visual
+          ? "viewport"
+          : "reader";
   const modeColor =
     mode === "error" ? theme.danger : mode === "loading" || mode === "starting" ? theme.accent : theme.muted;
 
@@ -161,10 +194,37 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
 
   useEffect(() => () => browser.dispose(), [browser]);
 
+  // Match the logical page to the cell area's aspect so the rendered frame
+  // fills the viewport instead of letterboxing with wide side margins.
+  const syncViewport = useCallback(() => {
+    const image = imageRef.current;
+    if (!image || image.width <= 0 || image.height <= 0) return;
+    const targetAspect = image.width / (image.height * 2);
+    const nextWidth = clamp(Math.round(image.width * (1280 / 120)), 320, 1600);
+    const nextHeight = clamp(Math.round(nextWidth / targetAspect), 200, 1000);
+    const widthDelta = Math.abs(nextWidth - snapshot.viewport.width) / nextWidth;
+    const heightDelta = Math.abs(nextHeight - snapshot.viewport.height) / nextHeight;
+    if (widthDelta < 0.06 && heightDelta < 0.06) return;
+    browser.setViewport({ width: nextWidth, height: nextHeight });
+  }, [browser, snapshot.viewport.height, snapshot.viewport.width]);
+
+  // A resize changes the image's fitted cell area, so repaint after it settles.
+  useEffect(() => {
+    if (!active || !snapshot.visual) return;
+    const timer = setTimeout(() => browser.refreshPreview(), 120);
+    return () => clearTimeout(timer);
+  }, [active, browser, snapshot.visual, width, height]);
+
+  useEffect(() => {
+    if (!active || !snapshot.visual || !tab?.preview) return;
+    const timer = setTimeout(() => syncViewport(), 0);
+    return () => clearTimeout(timer);
+  }, [active, snapshot.visual, tab?.preview, syncViewport, width, height]);
+
   useEffect(() => {
     setMenuOpen(false);
     setLinkCursor(false);
-  }, [tab?.id]);
+  }, [tab?.id, snapshot.visual]);
 
   useEffect(() => {
     if (!active && addressFocusedRef.current) setAddressFocus(false);
@@ -314,6 +374,73 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     navigateTo("about:blank");
   }, [navigateTo]);
 
+  const toggleReader = useCallback(() => {
+    if (isBlank) {
+      onNotice("Open a page before switching views");
+      return;
+    }
+    closePopups();
+    setAddressFocus(false);
+    const visual = browser.toggleVisual();
+    onNotice(visual ? "Rendered viewport" : "Reader view");
+  }, [browser, closePopups, isBlank, onNotice, setAddressFocus]);
+
+  const refreshViewport = useCallback(() => {
+    closePopups();
+    setAddressFocus(false);
+    if (browser.refreshPreview()) onNotice("Rendering viewport");
+    else if (isBlank) onNotice("Open a page before rendering the viewport");
+    else onNotice("Press v for the rendered viewport first");
+  }, [browser, closePopups, isBlank, onNotice, setAddressFocus]);
+
+  const clickPage = useCallback(
+    (event: MouseEvent) => {
+      const point = imagePoint(event, imageRef.current, snapshot.viewport);
+      if (!point) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closePopups();
+      setAddressFocus(false);
+      const now = Date.now();
+      const previous = lastClickRef.current;
+      const double = now - previous.at < 400 && Math.abs(point.x - previous.x) < 8 && Math.abs(point.y - previous.y) < 8;
+      lastClickRef.current = { ...point, at: now };
+      browser.click(point.x, point.y, {
+        button: event.button === 2 ? 2 : event.button === 1 ? 1 : 0,
+        double,
+      });
+    },
+    [browser, closePopups, setAddressFocus, snapshot.viewport],
+  );
+
+  const hoverPage = useCallback(
+    (event: MouseEvent) => {
+      const now = Date.now();
+      if (now - lastHoverRef.current < 80) return;
+      const point = imagePoint(event, imageRef.current, snapshot.viewport);
+      if (!point) return;
+      lastHoverRef.current = now;
+      event.stopPropagation();
+      browser.hover(point.x, point.y);
+    },
+    [browser, snapshot.viewport],
+  );
+
+  const scrollPage = useCallback(
+    (event: MouseEvent) => {
+      const point = imagePoint(event, imageRef.current, snapshot.viewport);
+      if (!point || !event.scroll) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closePopups();
+      const step = Math.max(1, event.scroll.delta) * 120;
+      const deltaX = event.scroll.direction === "left" ? -step : event.scroll.direction === "right" ? step : 0;
+      const deltaY = event.scroll.direction === "up" ? -step : event.scroll.direction === "down" ? step : 0;
+      browser.wheel(point.x, point.y, deltaX, deltaY);
+    },
+    [browser, closePopups, snapshot.viewport],
+  );
+
   const toggleBookmark = useCallback(() => {
     const url = tab?.url;
     if (!url || url === "about:blank") {
@@ -392,6 +519,18 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
       hint: "b",
       disabled: isBlank,
       run: toggleBookmark,
+    },
+    {
+      label: snapshot.visual ? "Reader view" : "Rendered viewport",
+      hint: "v",
+      disabled: isBlank,
+      run: toggleReader,
+    },
+    {
+      label: "Render viewport again",
+      hint: "Shift+V",
+      disabled: !snapshot.visual || isBlank || tab?.status !== "ready",
+      run: refreshViewport,
     },
     { label: "Open in a browser", hint: "o", disabled: isBlank, run: openInBrowser },
     { label: "Reload", hint: "r", disabled: isBlank, run: reloadPage },
@@ -484,6 +623,16 @@ export function BrowserView({ active, config, onNotice, onHelp, request, onReque
     if (/^[1-9]$/.test(name)) {
       key.stopPropagation();
       browser.activateIndex(Number(name) - 1);
+      return;
+    }
+    if (name === "v" && key.shift) {
+      key.stopPropagation();
+      refreshViewport();
+      return;
+    }
+    if (name === "v") {
+      key.stopPropagation();
+      toggleReader();
       return;
     }
     if (name === "m") {
@@ -938,7 +1087,7 @@ function Toolbar({
         minWidth={12}
         height={3}
         border
-        borderStyle="single"
+        borderStyle="rounded"
         borderColor={addressFocused ? theme.accent : theme.border}
         backgroundColor={theme.surfaceSoft}
         paddingLeft={1}
@@ -1164,7 +1313,7 @@ function FloatingMenu({
       height={height}
       zIndex={60}
       border
-      borderStyle="single"
+      borderStyle="rounded"
       borderColor={theme.borderActive}
       backgroundColor={theme.surface}
       flexDirection="column"
@@ -1278,7 +1427,7 @@ function NewTabPage({
           height={3}
           flexShrink={0}
           border
-          borderStyle="single"
+          borderStyle="rounded"
           borderColor={addressFocused ? theme.accent : theme.border}
           backgroundColor={theme.surfaceSoft}
           paddingLeft={2}

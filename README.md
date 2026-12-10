@@ -5,7 +5,7 @@
     </td>
     <td valign="middle">
       <h1>Mimir</h1>
-      <p>A keyboard-first terminal workspace for Linux: real shells first, the state of the machine one keystroke away, and one flat top bar for everything else.</p>
+      <p>A keyboard-first workspace for Linux: real shells, focused tools, and session context in one calm place.</p>
     </td>
   </tr>
 </table>
@@ -14,15 +14,17 @@
 
 Mimir is a **TUI workspace, not a terminal emulator**. It orchestrates tools you
 already use: shells and Neovim run in real PTYs, mpv plays video in its own
-window, documents open in their own applications. The browser is the exception
-with its own in-process engine, and Firefox is always opt-in.
+window, documents open in their own applications. Browser search results open
+in the desktop browser already installed on your system.
 
 ## Why it is shaped this way
 
-- **One bar, one rail.** The top bar is a flat list in the order the work
-  happens, Terminal first. Only System has a rail: Overview, Processes,
-  Containers and Network, so the machine views share one place without becoming
-  four more destinations, and every other section gets the full width.
+- **Navigation stays out of the way.** Work and Leisure, their sections, and
+  session switching live in a compact top bar and palette. There is no persistent
+  sidebar; the workspace keeps the terminal canvas open.
+- **Two modes, one workspace.** Work contains the developer tools. Leisure
+  contains Movies and future downtime features. Each mode remembers its last
+  section; the palette only offers actions for the mode that is open.
 - **Health is a color with a number.** Green is normal, yellow wants a glance,
   orange is busy, red needs attention, with the same thresholds for every theme,
   and the value and bar always visible so color is never the only signal.
@@ -32,6 +34,8 @@ with its own in-process engine, and Firefox is always opt-in.
 - **Settings are a document.** The config editor shows the file as it is, warns
   about problems, validates before writing, and the app reloads without a
   restart.
+- **The default interface is monochrome.** Rounded surfaces and quiet contrast
+  make active sections clear without keeping a navigation sidebar on screen.
 
 ## Sections
 
@@ -43,11 +47,16 @@ with its own in-process engine, and Firefox is always opt-in.
 | System · Containers | Docker control room: state, CPU/memory, logs, start/stop/pause/restart/remove, exec; `l` opens lazydocker for resources |
 | System · Network | Interfaces, addresses, route, DNS, live throughput |
 | Files | Real filesystem with inline image and MP4/H.264 previews |
-| Browser | In-process engine, reader-first pages, an opt-in interactive viewport and grouped bookmarks |
+| Browser | Work mode: compact web search, bookmarks and browser handoff |
 | Notes | Markdown, text, documents, drawings and images |
-| Movies | luffy search, fzf picker, mpv playback |
+| Tasks | Work mode: searchable board and list with priorities, dates, projects and details |
+| Movies | Leisure mode: luffy search, fzf picker, mpv playback |
 | Identities | Local account and AI-model inventory, metadata only (palette only) |
 | Settings | In-app config editor with validation (`Ctrl+,`, palette only) |
+
+Work is the default mode. Switch to Leisure from the mode control in the top
+bar or the command palette. The selected mode and each mode's last section are
+saved in `$XDG_STATE_HOME/mimir/mode.json`.
 
 Identities and Settings have no top-bar slot: the palette opens them. The
 **Current Project** is context rather than a section: the palette switches
@@ -134,7 +143,7 @@ for the full storage map.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+6` | Go to a top tab (`Alt+1` is Terminal) |
+| `Alt+1` … `Alt+6` | Go to a section in the current mode (`Alt+1` is first) |
 | `[` / `]` | Next / previous System view |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous top tab |
 | `Alt+N` | New session beside the current one |
@@ -170,8 +179,8 @@ Bug reports, focused patches and new sections are welcome. Start with
 - Attaching a second Mimir to a running one (layouts are snapshots, not sockets).
 - Desktop notifications; attention markers are in-TUI only.
 - Per-project configuration files.
-- Native text selection, uploads, drag-and-drop in the Browser viewport; reader
-  view remains the selectable text path.
+- Embedded web pages, cookies and browser history; Browser is a search and
+  desktop-browser handoff surface.
 - Inline PDF rendering and audio playback in Files.
 - An internet speed/latency test; Network reports live interface counters.
 - Built-in image, volume, network, Compose and build management. Containers

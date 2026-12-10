@@ -95,10 +95,10 @@ deletes a key it does not understand.
 | `keyboard.timerSkip` | Skips to the next session (`alt+]`). |
 | `keyboard.timerReset` | Resets to a fresh focus session (`alt+r`). |
 | `keyboard.tabSlots` | One chord per top-bar section (six). Extra slots are ignored. |
-| `browser.command` | External opener used by `o`. |
-| `browser.bookmarks` | Order is kept. `group` is free text; entries are grouped in the start screen in order of first appearance. |
-| `browser.shortcuts` | Bookmark URLs pinned to the new tab, in order. They refer to entries in `bookmarks`. |
-| `browser.faviconFallback` | When `true`, a site with no drawable icon is looked up through Google's favicon service. Set `false` to keep bookmark hostnames local. |
+| `browser.command` | External browser launcher. `$BROWSER` wins when installed, then `browser.command`, then `xdg-open`. |
+| `browser.bookmarks` | Quick links shown on the Browser start screen, in config order. |
+| `browser.shortcuts` | Legacy setting retained when reading older config files; the search view does not use pinned shortcuts. |
+| `browser.faviconFallback` | Legacy setting retained when reading older config files; the search view does not fetch favicons. |
 | `editor.command` | `auto` resolves `$VISUAL`, `$EDITOR`, then `nvim`, `vim`, `nano`. |
 | `notes.directory` | `auto` is `$XDG_DATA_HOME/mimir/notes`; the two spaces live below it. A path may start with `~`. |
 | `notes.personal.directory` | Folder for the Personal notebook. `auto` is `<notes.directory>/personal`. Its password option encrypts text at rest. |

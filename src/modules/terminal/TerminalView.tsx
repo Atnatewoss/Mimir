@@ -84,7 +84,7 @@ function PaneTree({
     const frame = showBorders
       ? {
           border: true,
-          borderStyle: "single" as const,
+          borderStyle: "rounded" as const,
           borderColor: active ? theme.borderActive : theme.border,
           title: ` ${title} `,
           titleColor: active ? theme.fg : theme.dim,
@@ -150,7 +150,7 @@ function SplitHint({ prefix }: { prefix: string }) {
       bottom={1}
       flexDirection="column"
       border
-      borderStyle="single"
+      borderStyle="rounded"
       borderColor={theme.border}
       backgroundColor={theme.surfaceSoft}
       paddingX={1}

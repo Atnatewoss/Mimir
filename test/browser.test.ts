@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { BrowserWorkspace } from "../src/modules/browser/browser-workspace";
 import type {
   BrowserBackend,
+  BrowserClickOptions,
   BrowserPage,
   BrowserPageHandle,
+  BrowserViewport,
   StorageState,
   TabState,
 } from "../src/services/browser/backend";
@@ -84,6 +86,22 @@ class FakePage implements BrowserPageHandle {
 
   exportState(): TabState {
     return this.state;
+  }
+
+  setViewport(_viewport: BrowserViewport): void {}
+
+  click(_x: number, _y: number, _options?: BrowserClickOptions): void {}
+
+  move(_x: number, _y: number): void {}
+
+  wheel(_x: number, _y: number, _deltaX: number, _deltaY: number): void {}
+
+  async settle(): Promise<BrowserPage> {
+    return pageFor(this.state.url);
+  }
+
+  async screenshot(_width: number, _height: number): Promise<Uint8Array> {
+    return new Uint8Array();
   }
 
   dispose(): void {

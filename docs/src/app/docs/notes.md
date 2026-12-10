@@ -24,6 +24,10 @@ long ago it changed (`now`, `12m`, `3h`, `yesterday`, `Mar 4`). A file sitting
 in the root is listed before the subfolders, and an empty folder still shows its
 heading, so the rail always says which folder is being read.
 
+Press `/` to search the current notebook by title, folder, date metadata or the
+first line of note text. The list filters as you type; `Enter` or `Esc` returns
+to the rail, and `j` / `k` moves through the matches.
+
 The right-hand pane is the note: a breadcrumb with the folder, the title, a
 quiet line with the format and the date, and the text in one measured column
 instead of stretching across a wide terminal.
@@ -149,6 +153,7 @@ URL) in the Browser section.
 | `d` | Today's journal (Personal) |
 | `t` / `a` / `m` | Today, Attendance, Meetings (Work) |
 | `j` / `k` | Move through the rail |
+| `/` | Search this notebook |
 | `g` / `Shift+G` | First / last row |
 | `Enter` / `e` | Open or edit the selected entry |
 | `n` | New note |

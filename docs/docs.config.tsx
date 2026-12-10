@@ -71,6 +71,7 @@ export default defineDocs({
     { slug: "browser" },
     { slug: "files" },
     { slug: "notes" },
+    { slug: "kanban" },
     { slug: "movies" },
     { slug: "project" },
     { slug: "vault" },

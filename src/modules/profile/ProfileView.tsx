@@ -588,7 +588,7 @@ export function ProfileView({ active, onNotice, onHelp }: ModuleProps) {
           <box flexDirection="column" width={wide ? undefined : "100%"} flexGrow={1} paddingRight={wide ? 2 : 0}>
             <box
               border
-              borderStyle="single"
+              borderStyle="rounded"
               borderColor={searchFocus ? theme.borderActive : theme.border}
               backgroundColor={theme.surface}
               height={3}

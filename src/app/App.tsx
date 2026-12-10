@@ -45,13 +45,15 @@ import {
 } from "../services/timer/timer";
 import {
   DEFAULT_TAB,
+  tabsForMode,
+  tabAvailableInMode,
   SYSTEM_TABS,
-  TOP_TABS,
   isSystemTab,
   labelForTab,
   railLabelForTab,
   topTabFor,
   type TabId,
+  type AppMode,
   type TopTabId,
 } from "../types/tab";
 import { StatusBar, type StatusHint } from "./layout/StatusBar";
@@ -71,6 +73,7 @@ import { SessionSwitcher } from "./overlays/SessionSwitcher";
 import { StickyNote } from "./overlays/StickyNote";
 import { FocusTimer } from "./overlays/FocusTimer";
 import { applyTheme, nextTheme, theme, themeList, themes } from "./theme";
+import { loadModeState, saveModeState } from "../services/state/mode-store";
 
 type Overlay =
   | { kind: "none" }
@@ -123,7 +126,9 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const { width, height } = useTerminalDimensions();
   const snapshot = useSyncExternalStore(workspace.subscribe, workspace.getSnapshot, workspace.getSnapshot);
 
-  const [activeTab, setActiveTab] = useState<TabId>(DEFAULT_TAB);
+  const [modeState, setModeState] = useState(() => loadModeState());
+  const mode = modeState.mode;
+  const [activeTab, setActiveTab] = useState<TabId>(() => modeState.lastTab[modeState.mode] ?? DEFAULT_TAB);
   // Remembered so System returns to the view you were reading, not always to
   // the overview.
   const [systemTab, setSystemTab] = useState<TabId>("system");
@@ -151,6 +156,17 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   // `theme` is mutated in place; previews need a render without a new theme name.
   const [, setThemeTick] = useState(0);
   const [savedLayouts, setSavedLayouts] = useState<NamedLayout[]>(() => loadLayouts());
+
+  useEffect(() => {
+    try {
+      saveModeState({
+        ...modeState,
+        lastTab: { ...modeState.lastTab, [modeState.mode]: activeTab },
+      });
+    } catch {
+      // A mode preference is helpful but never blocks the workspace.
+    }
+  }, [activeTab, modeState]);
 
   // --- screen time --------------------------------------------------------
 
@@ -359,17 +375,38 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   }, [config]);
 
   const selectTab = useCallback((tab: TabId) => {
+    if (!tabAvailableInMode(tab, modeState.mode)) return;
     if (isSystemTab(tab)) setSystemTab(tab);
     setActiveTab(tab);
+    setModeState((current) => ({
+      ...current,
+      lastTab: { ...current.lastTab, [current.mode]: tab },
+    }));
     setOverlay({ kind: "none" });
-  }, []);
+  }, [modeState.mode]);
+
+  const selectMode = useCallback((nextMode: AppMode) => {
+    if (nextMode === modeState.mode) return;
+    const nextTab = modeState.lastTab[nextMode];
+    const nextState = { ...modeState, mode: nextMode };
+    setModeState(nextState);
+    setActiveTab(tabAvailableInMode(nextTab, nextMode) ? nextTab : tabsForMode(nextMode)[0]!.id);
+    setStickyOpen(false);
+    setTimerOpen(false);
+    setOverlay({ kind: "none" });
+  }, [modeState]);
 
   const selectTopTab = useCallback(
     (top: TopTabId) => {
+      if (!tabAvailableInMode(top, modeState.mode)) return;
       setActiveTab(top === "system" ? systemTab : top);
+      setModeState((current) => ({
+        ...current,
+        lastTab: { ...current.lastTab, [current.mode]: top === "system" ? systemTab : top },
+      }));
       setOverlay({ kind: "none" });
     },
-    [systemTab],
+    [modeState.mode, systemTab],
   );
 
   const openBrowser = useCallback(
@@ -387,17 +424,18 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
 
   const stepTab = useCallback(
     (delta: number) => {
-      const current = TOP_TABS.findIndex((tab) => tab.id === topTabFor(activeTab));
-      if (current < 0) {
+      const tabs = tabsForMode(modeState.mode);
+      const currentModeIndex = tabs.findIndex((tab) => tab.id === topTabFor(activeTab));
+      if (currentModeIndex < 0) {
         // Settings lives outside the row; stepping from it lands at an end.
-        const edge = delta > 0 ? TOP_TABS[0] : TOP_TABS.at(-1);
+        const edge = delta > 0 ? tabs[0] : tabs.at(-1);
         if (edge) selectTopTab(edge.id);
         return;
       }
-      const next = TOP_TABS[(current + delta + TOP_TABS.length) % TOP_TABS.length];
+      const next = tabs[(currentModeIndex + delta + tabs.length) % tabs.length];
       if (next) selectTopTab(next.id);
     },
-    [activeTab, selectTopTab],
+    [activeTab, modeState.mode, selectTopTab],
   );
 
   // The System rail has no Alt slots of its own; brackets move within it.
@@ -768,7 +806,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           workspace.cycleSession(-1);
           break;
         case "sessionSwitcher":
-          openSwitcher();
+          if (mode === "work") openSwitcher();
           break;
         case "renameSession":
           openRename();
@@ -780,7 +818,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           break;
       }
     },
-    [openRename, openSwitcher, requestClosePane, workspace],
+    [mode, openRename, openSwitcher, requestClosePane, workspace],
   );
 
   const runGlobal = useCallback(
@@ -793,7 +831,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           stepTab(-1);
           break;
         case "tabSlot": {
-          const tab = TOP_TABS[slot ?? 0];
+          const tab = tabsForMode(modeState.mode)[slot ?? 0];
           if (tab) selectTopTab(tab.id);
           break;
         }
@@ -818,7 +856,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           if (activeTab === "terminal") void copySelection();
           break;
         case "sessionSwitcher":
-          openSwitcher();
+          if (mode === "work") openSwitcher();
           break;
         case "help":
           setOverlay({ kind: "help" });
@@ -833,27 +871,34 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           requestQuit();
           break;
         case "stickyNote":
-          toggleStickyNote();
+          if (mode === "work") toggleStickyNote();
           break;
         case "focusTimer":
-          toggleFocusTimer();
+          if (mode === "work") toggleFocusTimer();
           break;
         case "timerToggle":
-          setTimerOpen(true);
-          handleTimerToggle();
+          if (mode === "work") {
+            setTimerOpen(true);
+            handleTimerToggle();
+          }
           break;
         case "timerSkip":
-          setTimerOpen(true);
-          handleTimerAdvance();
+          if (mode === "work") {
+            setTimerOpen(true);
+            handleTimerAdvance();
+          }
           break;
         case "timerReset":
-          setTimerOpen(true);
-          handleTimerReset();
+          if (mode === "work") {
+            setTimerOpen(true);
+            handleTimerReset();
+          }
           break;
       }
     },
     [
       activeTab,
+      mode,
       copySelection,
       handleTimerAdvance,
       handleTimerReset,
@@ -880,6 +925,12 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     // Actions first; section navigation follows. The palette opens on work you
     // can start here, and Alt slots already cover the sections.
     const items: PaletteItem[] = [
+      {
+        id: "switch-mode",
+        label: mode === "work" ? "Switch to Leisure" : "Switch to Work",
+        hint: mode === "work" ? "movies and downtime" : "projects and tools",
+        run: () => selectMode(mode === "work" ? "leisure" : "work"),
+      },
       {
         id: "new-session",
         label: project ? `New shell in ${projectName(project)}` : "New shell",
@@ -916,6 +967,12 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         run: () => chooseProject(null),
       });
     }
+    items.push({
+      id: "tasks",
+      label: "Tasks: open board",
+      hint: "to do · in progress · done · tags",
+      run: () => selectTab("tasks"),
+    });
     items.push({
       id: "vault",
       label: "Vault: Bitwarden secrets…",
@@ -979,7 +1036,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       hint: savedLayouts.length === 0 ? "none saved" : `${savedLayouts.length} saved`,
       run: openLayoutPicker,
     });
-    TOP_TABS.forEach((tab, index) => {
+    tabsForMode(mode).forEach((tab, index) => {
       const slot = config.keyboard.tabSlots[index];
       items.push({
         id: `tab-${tab.id}`,
@@ -1070,14 +1127,25 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     toggleStickyNote,
     toggleTheme,
     workspace,
+    mode,
+    selectMode,
   ]);
 
   const paletteMatches = useMemo(() => {
     if (overlay.kind !== "palette") return [];
     const needle = overlay.query.trim().toLowerCase();
-    if (!needle) return paletteItems;
-    return paletteItems.filter((item) => `${item.label} ${item.hint ?? ""}`.toLowerCase().includes(needle));
-  }, [overlay, paletteItems]);
+    const scoped = paletteItems.filter((item) => {
+      if (["switch-mode", "settings", "help", "quit"].includes(item.id)) return true;
+      if (item.id === "theme-next" || item.id.startsWith("theme-")) return true;
+      if (item.id.startsWith("tab-")) {
+        const tab = item.id.slice(4) as TabId;
+        return tabAvailableInMode(tab, mode);
+      }
+      return mode === "work";
+    });
+    if (!needle) return scoped;
+    return scoped.filter((item) => `${item.label} ${item.hint ?? ""}`.toLowerCase().includes(needle));
+  }, [mode, overlay, paletteItems]);
 
   const paletteIndex =
     overlay.kind === "palette" ? Math.min(overlay.index, Math.max(0, paletteMatches.length - 1)) : 0;
@@ -1128,7 +1196,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
       if (key.eventType === "release") return;
       const name = key.name.toLowerCase();
 
-      // The project panel and the vault are modal and handle their own keys;
+      // Palette-only panels are modal and handle their own keys;
       // they stop them from reaching the shell behind it.
       if (overlay.kind === "project" || overlay.kind === "vault") return;
 
@@ -1384,9 +1452,10 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const activeSession = snapshot.sessions.find((session) => session.active);
   const tabLabel = labelForTab(activeTab).toLowerCase();
   const moduleLabel: Record<string, string> = {
-    browser: "tinybrowser · reader first",
+    browser: "web search · desktop browser handoff",
     files: "device files · media preview",
     notes: "markdown and documents",
+    tasks: "local task board",
     system: "/proc · /sys · machine health",
     network: "interfaces · live throughput",
     processes: "running tasks · memory use",
@@ -1417,10 +1486,11 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           { keys: "Ctrl+Tab", label: "sections" },
           { keys: formatChord(config.keyboard.quit), label: "quit" },
         ];
-
   return (
     <box flexDirection="column" width="100%" height="100%" backgroundColor={theme.bg}>
       <TabBar
+        mode={mode}
+        onModeChange={selectMode}
         activeTab={activeTab}
         onSelect={selectTopTab}
         attention={{ terminal: snapshot.sessions.some((session) => session.attention !== "none") }}
@@ -1438,7 +1508,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         focusTimerOpen={timerOpen}
         onToggleFocusTimer={toggleFocusTimer}
       />
-      <box flexDirection="row" flexGrow={1} minWidth={1}>
+      <box flexDirection="column" flexGrow={1} minWidth={1} minHeight={1} border borderStyle="rounded" borderColor={theme.border} backgroundColor={theme.bg}>
         {isSystemTab(activeTab) ? <SystemRail activeTab={activeTab} onSelect={selectTab} /> : null}
         <Workspace
         activeTab={activeTab}
@@ -1508,7 +1578,7 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
           onNotice={showNotice}
         />
       ) : null}
-      {overlay.kind === "help" ? <HelpOverlay config={config} height={height} /> : null}
+      {overlay.kind === "help" ? <HelpOverlay config={config} height={height} mode={mode} /> : null}
       {overlay.kind === "switcher" ? <SessionSwitcher sessions={snapshot.sessions} index={switcherIndex} /> : null}
       {overlay.kind === "rename" ? (
         <RenameDialog

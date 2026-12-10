@@ -72,7 +72,7 @@ export function StickyNote({
       zIndex={9}
       flexDirection="column"
       border
-      borderStyle="single"
+      borderStyle="rounded"
       borderColor={theme.accent}
       backgroundColor={theme.surface}
     >

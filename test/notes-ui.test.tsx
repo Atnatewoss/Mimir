@@ -46,21 +46,20 @@ async function renderNotes(config: MimirConfig, width = 112, height = 34) {
   return { setup, renderOnce, waitFor };
 }
 
-test("personal and work are separate notebooks in one rail", async () => {
+test("Personal and Work are separate notebooks in one navigation rail", async () => {
   const personal = mkdtempSync(join(tmpdir(), "mimir-notes-personal-"));
   const work = mkdtempSync(join(tmpdir(), "mimir-notes-work-"));
   const { setup, waitFor } = await renderNotes(configFor(personal, work));
   try {
     const start = await waitFor((frame) => frame.includes("NOTES") && frame.includes("Journal"));
-    expect(start).toContain("personal");
-    expect(start).toContain("work");
-    expect(start).toContain("no password");
+    expect(start).toContain("Personal");
+    expect(start).toContain("Work");
 
     // w moves to the work notebook, which carries the day, the week and the timesheet.
     await setup.mockInput.pressKey("w");
     const workFrame = await waitFor((frame) => frame.includes("Attendance") && frame.includes("Meetings"));
     expect(workFrame).toContain("Today");
-    expect(workFrame).toContain("160h target");
+    expect(workFrame).toContain("0m / 160h");
 
     // The journal hotkey lives in Personal and creates today's file.
     await setup.mockInput.pressKey("p");
@@ -214,7 +213,7 @@ test("a password-locked personal space hides its notes behind the prompt", async
   try {
     const frame = await waitFor((text) => text.includes("Personal is locked"));
     expect(frame).toContain("encrypted");
-    expect(frame).toContain("Press Enter or Shift+P");
+    expect(frame).toContain("Enter to unlock");
 
     // Work stays readable without a password.
     await setup.mockInput.pressKey("w");

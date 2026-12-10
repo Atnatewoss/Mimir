@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { KeyEvent } from "@opentui/core";
 import { DEFAULT_CONFIG, normalizeConfig } from "../src/core/config";
-import { TOP_TABS } from "../src/types/tab";
+import { MODE_TABS } from "../src/types/tab";
 import { configIssues } from "../src/core/config-check";
 import { Keymap, parseChord, PrefixController } from "../src/core/keyboard-manager";
 import { isWorkspaceState } from "../src/modules/terminal/terminal-manager";
@@ -11,6 +11,8 @@ import { deleteLayout, loadLayouts, saveLayout } from "../src/services/state/lay
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+const TAB_SLOT_COUNT = Math.max(...Object.values(MODE_TABS).map((tabs) => tabs.length));
 
 function key(
   name: string,
@@ -115,7 +117,7 @@ describe("config", () => {
     expect(config.notes.directory).toBe("auto");
     expect(config.keyboard.commandPalette).toBe("alt+p");
     expect(config.keyboard.settings).toBe("ctrl+,");
-    expect(config.keyboard.tabSlots).toHaveLength(TOP_TABS.length);
+    expect(config.keyboard.tabSlots).toHaveLength(TAB_SLOT_COUNT);
     expect(config.ui.theme).toBe("dark");
   });
 
@@ -126,7 +128,7 @@ describe("config", () => {
 
   test("adds default slots for tabs a saved config predates", () => {
     const config = normalizeConfig({ keyboard: { tabSlots: ["alt+1"] } });
-    expect(config.keyboard.tabSlots).toEqual(TOP_TABS.map((_, index) => `alt+${index + 1}`));
+    expect(config.keyboard.tabSlots).toEqual(Array.from({ length: TAB_SLOT_COUNT }, (_, index) => `alt+${index + 1}`));
   });
 
   test("keeps five saved tab slots and adds the newer tabs", () => {
@@ -157,7 +159,7 @@ describe("config", () => {
       "alt+minus",
       "alt+plus",
     ];
-    expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual(TOP_TABS.map((_, index) => saved[index]!));
+    expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual(Array.from({ length: TAB_SLOT_COUNT }, (_, index) => saved[index]!));
   });
 
   test("upgrades the previous default bookmarks but keeps a curated list", () => {
