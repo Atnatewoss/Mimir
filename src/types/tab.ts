@@ -13,7 +13,6 @@
  */
 export type TabId =
   | "terminal"
-  | "browser"
   | "notes"
   | "tasks"
   | "system"
@@ -33,7 +32,7 @@ export type AppMode = "work" | "leisure";
 
 /** Destinations are mode scoped, not merely hidden in the top bar. */
 export const MODE_TABS: Readonly<Record<AppMode, readonly TopTabId[]>> = {
-  work: ["terminal", "system", "files", "browser", "notes", "tasks"],
+  work: ["terminal", "system", "files", "notes", "tasks"],
   leisure: ["movies"],
 };
 
@@ -71,7 +70,6 @@ export const SECTIONS: readonly TabDefinition[] = [
   { id: "network", label: "Network" },
   { id: "screentime", label: "Screen time" },
   { id: "files", label: "Files" },
-  { id: "browser", label: "Browser" },
   { id: "notes", label: "Notes" },
   { id: "tasks", label: "Tasks" },
   { id: "movies", label: "Movies" },
@@ -88,7 +86,6 @@ export const TOP_TABS: readonly TopTabDefinition[] = [
   { id: "terminal", label: "Terminal" },
   { id: "system", label: "System" },
   { id: "files", label: "Files" },
-  { id: "browser", label: "Browser" },
   { id: "notes", label: "Notes" },
   { id: "tasks", label: "Tasks" },
   { id: "movies", label: "Movies" },
@@ -105,7 +102,6 @@ export const TAB_GLYPHS: Partial<Record<TabId, string>> = {
   screentime: "◷",
   settings: "⚙",
   files: "▢",
-  browser: "◍",
   notes: "✎",
   tasks: "☷",
   movies: "▶",

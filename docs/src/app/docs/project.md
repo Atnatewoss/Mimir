@@ -50,10 +50,10 @@ project. It reads; it never writes.
 
 | Keys | Action |
 | --- | --- |
-| `o` / `Enter` | Open the repository on GitHub in Browser |
+| `o` / `Enter` | Copy the repository URL |
 | `p` | Recent pull requests, open and closed, through `gh` |
 | `d` | Working-tree diff: status, staged and unstaged stats, patch |
-| `f` | GitHub's fork page |
+| `f` | Copy GitHub's fork URL |
 | `y` / `c` | Copy the path / clone URL |
 | `r` | Read git status again |
 | `j` / `k` | Move in a list, scroll a diff |
@@ -66,12 +66,11 @@ panel simply has less to say.
 ## What stays outside Mimir
 
 - Cloning, fetching, pulling, pushing, committing and branch operations.
-- Creating a fork: the `f` key hands you GitHub's fork page.
+- Creating a fork: the `f` key copies GitHub's fork URL.
 - GitHub authentication: it stays in `gh`. Mimir never reads a token.
 
 Remote GitHub repository discovery from the old Repos section is gone. A project
-is local; listing an owner's repositories was not project context, and the
-Browser already covers GitHub.
+is local; listing an owner's repositories was not project context.
 
 ## Files
 

@@ -1,6 +1,6 @@
 ---
 title: "Configuration"
-description: "The config.json shape, defaults, validation rules, notes directory and browser bookmark options for Mimir."
+description: "The config.json shape, defaults, validation rules and first-run Notes root selection for Mimir."
 ---
 
 # Configuration
@@ -45,31 +45,18 @@ deletes a key it does not understand.
     "timerToggle": "alt+0",
     "timerSkip": "alt+]",
     "timerReset": "alt+r",
-    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4",
-                 "alt+5", "alt+6"]
-  },
-  "browser": {
-    "command": "xdg-open",
-    "shortcuts": [],
-    "faviconFallback": true,
-    "bookmarks": [
-      { "title": "ChatGPT", "url": "https://chatgpt.com", "group": "AI" }
-    ]
+    "tabSlots": ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5"]
   },
   "editor": { "command": "auto" },
   "notes": {
     "directory": "auto",
+    "rootConfigured": false,
     "personal": { "directory": "auto" },
     "work": {
       "directory": "auto",
+      "plannerEnabled": false,
       "monthlyHours": 160,
-      "meetings": [
-        { "title": "Team sync", "days": ["mon", "fri"],
-          "start": "07:00", "end": "08:00" },
-        { "title": "Daily standup",
-          "days": ["mon", "tue", "wed", "thu", "fri"],
-          "start": "13:30", "end": "13:45" }
-      ]
+      "meetings": []
     }
   },
   "stickyNote": { "directory": "auto" },
@@ -94,17 +81,15 @@ deletes a key it does not understand.
 | `keyboard.timerToggle` | Starts, pauses or resumes the timer session (`alt+0`). |
 | `keyboard.timerSkip` | Skips to the next session (`alt+]`). |
 | `keyboard.timerReset` | Resets to a fresh focus session (`alt+r`). |
-| `keyboard.tabSlots` | One chord per top-bar section (six). Extra slots are ignored. |
-| `browser.command` | External browser launcher. `$BROWSER` wins when installed, then `browser.command`, then `xdg-open`. |
-| `browser.bookmarks` | Quick links shown on the Browser start screen, in config order. |
-| `browser.shortcuts` | Legacy setting retained when reading older config files; the search view does not use pinned shortcuts. |
-| `browser.faviconFallback` | Legacy setting retained when reading older config files; the search view does not fetch favicons. |
+| `keyboard.tabSlots` | One chord per top-bar Work section (five). Extra slots are ignored. |
 | `editor.command` | `auto` resolves `$VISUAL`, `$EDITOR`, then `nvim`, `vim`, `nano`. |
-| `notes.directory` | `auto` is `$XDG_DATA_HOME/mimir/notes`; the two spaces live below it. A path may start with `~`. |
-| `notes.personal.directory` | Folder for the Personal notebook. `auto` is `<notes.directory>/personal`. Its password option encrypts text at rest. |
-| `notes.work.directory` | Folder for the Work notebook. `auto` is `<notes.directory>/work`. |
-| `notes.work.monthlyHours` | Hours the month is expected to reach (1-400, default 160). The attendance panel subtracts the time worked from it. |
-| `notes.work.meetings` | Recurring meetings: `title`, three-letter `days`, and `start` / `end` as `HH:MM`. An empty list means none. |
+| `notes.directory` | Root chosen the first time Notes opens. A path may start with `~`. |
+| `notes.rootConfigured` | Set by the first-run folder picker. Existing explicit note paths count as configured during migration. |
+| `notes.personal.directory` | Personal notebook. The first-run root is opened directly, so existing Markdown vaults are read in place. |
+| `notes.work.directory` | Work notebook. The first-run default is a separate `Work` folder below the chosen root. |
+| `notes.work.plannerEnabled` | Opt in to the day, week, quarter, attendance and meetings template. Default is `false`. |
+| `notes.work.monthlyHours` | Hours the optional planner expects in a month (1-400, default 160). |
+| `notes.work.meetings` | Optional planner meetings: `title`, three-letter `days`, and `start` / `end` as `HH:MM`. Default is empty. |
 | `stickyNote.directory` | Where daily note files are written. `auto` uses the notes directory. A path may start with `~`. |
 | `timer.focusDuration` | Focus session length in minutes (1-120). Default is 25. |
 | `timer.breakDuration` | Break session length in minutes (1-60). Default is 5. |
@@ -126,16 +111,17 @@ shell) are shown above the buffer and do not block saving.
 ## Validation rules
 
 - Chords must parse (`modifier+key`, one key).
-- `tabSlots` is padded to the number of top-bar sections (six), so a saved
+- `tabSlots` is padded to the number of top-bar Work sections (five), so a saved
   file keeps its chords when the bar changes without being rewritten.
 - Numbers are clamped rather than rejected.
 - Bookmarks missing a title or URL are dropped.
 
 ## Notes directory
 
-Point `notes.directory` at an existing folder (Obsidian vault, Nextcloud
-folder, a repo) and Mimir lists the note file types it knows from it. It does
-not index nested folders; the directory is the list.
+On the first visit, Notes asks you to choose an existing folder. Choosing an
+Obsidian vault or repository opens its Markdown files in place. The choice is
+saved in this config. Later, `f` can point either notebook at another folder.
+Paths beginning with `~` expand to your home directory.
 
 ## Daily note
 

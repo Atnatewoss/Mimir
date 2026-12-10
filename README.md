@@ -14,8 +14,7 @@
 
 Mimir is a **TUI workspace, not a terminal emulator**. It orchestrates tools you
 already use: shells and Neovim run in real PTYs, mpv plays video in its own
-window, documents open in their own applications. Browser search results open
-in the desktop browser already installed on your system.
+window, and documents open in their own applications.
 
 ## Why it is shaped this way
 
@@ -47,7 +46,6 @@ in the desktop browser already installed on your system.
 | System · Containers | Docker control room: state, CPU/memory, logs, start/stop/pause/restart/remove, exec; `l` opens lazydocker for resources |
 | System · Network | Interfaces, addresses, route, DNS, live throughput |
 | Files | Real filesystem with inline image and MP4/H.264 previews |
-| Browser | Work mode: compact web search, bookmarks and browser handoff |
 | Notes | Markdown, text, documents, drawings and images |
 | Tasks | Work mode: searchable board and list with priorities, dates, projects and details |
 | Movies | Leisure mode: luffy search, fzf picker, mpv playback |
@@ -77,7 +75,6 @@ Deeper notes live on the docs site at
 [system](https://mimir.atnatewos.dev/docs/system) ·
 [containers](https://mimir.atnatewos.dev/docs/containers) ·
 [notes](https://mimir.atnatewos.dev/docs/notes) ·
-[browser](https://mimir.atnatewos.dev/docs/browser) ·
 [files](https://mimir.atnatewos.dev/docs/files) ·
 [movies](https://mimir.atnatewos.dev/docs/movies) ·
 [project](https://mimir.atnatewos.dev/docs/project) ·
@@ -110,8 +107,7 @@ chmod +x mimir-linux-x64
 ./mimir-linux-x64
 ```
 
-The compiled binary is about 150 MB because Bun embeds the runtime and the
-Browser WASM modules. Building from source is below.
+The compiled binary includes the Bun runtime. Building from source is below.
 
 ## Run
 
@@ -143,8 +139,8 @@ for the full storage map.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+6` | Go to a section in the current mode (`Alt+1` is first) |
-| `[` / `]` | Next / previous System view |
+| `Alt+1` to `Alt+5` | Go to a Work section; Movies is `Alt+1` in Leisure |
+| `[` / `]` | Move between the current section's views |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous top tab |
 | `Alt+N` | New session beside the current one |
 | `Alt+P` | Command palette (actions, sections, identities, projects) |
@@ -179,8 +175,6 @@ Bug reports, focused patches and new sections are welcome. Start with
 - Attaching a second Mimir to a running one (layouts are snapshots, not sockets).
 - Desktop notifications; attention markers are in-TUI only.
 - Per-project configuration files.
-- Embedded web pages, cookies and browser history; Browser is a search and
-  desktop-browser handoff surface.
 - Inline PDF rendering and audio playback in Files.
 - An internet speed/latency test; Network reports live interface counters.
 - Built-in image, volume, network, Compose and build management. Containers

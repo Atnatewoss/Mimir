@@ -128,24 +128,17 @@ export function HelpOverlay({ config, height, mode }: HelpOverlayProps) {
         <HintRow keys="Space · m" label="play/pause video · mute" />
 
         <box height={1} />
-        <text fg={theme.fgStrong}>Browser</text>
-        <HintRow keys="/ · u · Esc" label="focus search · edit search · leave the field" />
-        <HintRow keys="j k · ↑ ↓" label="select a search result" />
-        <HintRow keys="Enter · o" label="open selected result in desktop browser" />
-        <HintRow keys="r" label="repeat the search" />
-
-        <box height={1} />
         <text fg={theme.fgStrong}>Notes</text>
-        <HintRow keys="p · w" label="Personal · Work" />
+        <HintRow keys="[ · ]" label="Personal · Work" />
         <HintRow keys="/" label="search this notebook" />
-        <HintRow keys="d · t · a · m" label="journal · today · attendance · meetings (in their space)" />
+        <HintRow keys="t · a · m" label="today · attendance · meetings (planner template)" />
         <HintRow keys="j k · g G" label="move · first / last" />
         <HintRow keys="Enter / e · n" label="edit in place · new note" />
-        <HintRow keys="f" label="choose the folder the notebook reads" />
+        <HintRow keys="f" label="choose the folder this notebook reads" />
         <HintRow keys="i · o" label="clock in · clock out now (Work timesheet)" />
         <HintRow keys="Shift+I · Shift+O" label="clock in or out at a time you type" />
-        <HintRow keys="[ ]" label="previous / next month, week or meeting" />
-        <HintRow keys="l · Shift+P" label="open the note's link · set the Personal password" />
+        <HintRow keys=", · ." label="previous / next month, week or meeting (planner template)" />
+        <HintRow keys="l · Shift+P" label="copy the note's link · set the Personal password" />
         <HintRow keys="o · x" label="open in its app · open in $EDITOR" />
         <HintRow keys="Ctrl+S · Esc" label="save · leave the editor" />
         <HintRow keys="r" label="refresh the clock, the list and the totals" />
@@ -182,7 +175,7 @@ export function HelpOverlay({ config, height, mode }: HelpOverlayProps) {
         {mode === "work" ? <>
         <box height={1} />
         <text fg={theme.fgStrong}>Tasks</text>
-        <HintRow keys="v · /" label="Board/List · filter tasks" />
+        <HintRow keys="[ · ] · /" label="Board/List · filter tasks" />
         <HintRow keys="h l · j k" label="columns · tasks" />
         <HintRow keys="Space · x" label="move status · mark done" />
         <HintRow keys="n · e · t" label="new · title · comma-separated tags" />
@@ -198,6 +191,7 @@ export function HelpOverlay({ config, height, mode }: HelpOverlayProps) {
         </> : null}
 
         <box height={1} />
+        <text fg={theme.dim}>Alt+1-5 sections · Ctrl+Tab previous/next · [ ] within the current section.</text>
         <text fg={theme.dim}>Mode: {mode === "work" ? "Work" : "Leisure"}. Switch from the top bar or command palette.</text>
         <text fg={theme.dim}>Sections: {tabs.map((tab) => tab.label).join(", ")}.</text>
         <text fg={theme.dim}>Settings and Help are available in both modes.</text>

@@ -43,17 +43,15 @@ function relativeTime(at: number): string {
 export interface ProjectPanelProps {
   path: string;
   onClose: () => void;
-  onOpenBrowser: (url: string) => void;
   onNotice: (message: string) => void;
 }
 
 /**
  * The Current Project in one place: working-tree state, last commit, working
- * diff and recent pull requests. Read-only by design - Mimir hands repository
- * and pull-request pages to the Browser section instead of becoming a Git
- * client. Opened from the palette and the project picker.
+ * diff and recent pull requests. Read-only by design. Repository URLs are
+ * copied so project work stays in the workspace.
  */
-export function ProjectPanel({ path, onClose, onOpenBrowser, onNotice }: ProjectPanelProps) {
+export function ProjectPanel({ path, onClose, onNotice }: ProjectPanelProps) {
   const renderer = useRenderer();
   const [info, setInfo] = useState<LocalRepo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -92,15 +90,16 @@ export function ProjectPanel({ path, onClose, onOpenBrowser, onNotice }: Project
     };
   }, [loadInfo]);
 
-  const openUrl = useCallback(
-    (url: string, label: string) => {
+  const copyUrl = useCallback(
+    async (url: string, label: string) => {
       if (!url) {
         onNotice(`No ${label} for this project`);
         return;
       }
-      onOpenBrowser(url);
+      const result = await copyText(renderer, url);
+      onNotice(result === "failed" ? "Could not copy link" : `Copied ${label} link`);
     },
-    [onNotice, onOpenBrowser],
+    [onNotice, renderer],
   );
 
   const copy = useCallback(
@@ -168,7 +167,7 @@ export function ProjectPanel({ path, onClose, onOpenBrowser, onNotice }: Project
     if (mode === "prs") {
       if (name === "j" || name === "down") setPrIndex((index) => Math.min(prs.length - 1, index + 1));
       else if (name === "k" || name === "up") setPrIndex((index) => Math.max(0, index - 1));
-      else if (name === "return" && prs[prIndex]) openUrl(prs[prIndex]!.url, "pull request URL");
+      else if (name === "return" && prs[prIndex]) void copyUrl(prs[prIndex]!.url, "pull request");
       return;
     }
 
@@ -188,11 +187,11 @@ export function ProjectPanel({ path, onClose, onOpenBrowser, onNotice }: Project
         void loadDiff();
         break;
       case "f":
-        openUrl(info?.remoteUrl ? forkUrl(info.remoteUrl) : "", "GitHub remote");
+        void copyUrl(info?.remoteUrl ? forkUrl(info.remoteUrl) : "", "fork");
         break;
       case "o":
       case "return":
-        openUrl(info?.remoteUrl ?? "", "GitHub remote");
+        void copyUrl(info?.remoteUrl ?? "", "repository");
         break;
       case "y":
         void copy(path, "path");
@@ -323,10 +322,10 @@ export function ProjectPanel({ path, onClose, onOpenBrowser, onNotice }: Project
       <box height={1} />
       <text fg={theme.dim}>
         {mode === "prs"
-          ? "j/k move · Enter open in Browser · Esc back"
+          ? "j/k move · Enter copy URL · Esc back"
           : mode === "diff"
             ? "j/k scroll · g/G top/bottom · Esc back"
-            : "o open · p pull requests · d diff · f fork · y path · c clone · r refresh"}
+            : "o copy URL · p pull requests · d diff · f fork URL · y path · c clone · r refresh"}
       </text>
       <text fg={theme.dim}>{mode === "repo" ? "Esc closes the panel" : "Esc goes back one level"}</text>
     </OverlayFrame>

@@ -14,8 +14,9 @@ function configFor(personal: string, work: string): MimirConfig {
     ui: { ...DEFAULT_CONFIG.ui, hintsDismissed: true },
     notes: {
       directory: personal,
+      rootConfigured: true,
       personal: { directory: personal },
-      work: { ...DEFAULT_CONFIG.notes.work, directory: work },
+      work: { ...DEFAULT_CONFIG.notes.work, directory: work, plannerEnabled: true },
     },
   };
 }
@@ -51,24 +52,65 @@ test("Personal and Work are separate notebooks in one navigation rail", async ()
   const work = mkdtempSync(join(tmpdir(), "mimir-notes-work-"));
   const { setup, waitFor } = await renderNotes(configFor(personal, work));
   try {
-    const start = await waitFor((frame) => frame.includes("NOTES") && frame.includes("Journal"));
+    const start = await waitFor((frame) => frame.includes("NOTES") && frame.includes("No notes yet"));
     expect(start).toContain("Personal");
     expect(start).toContain("Work");
+    expect(start).not.toContain("Attendance");
 
     // w moves to the work notebook, which carries the day, the week and the timesheet.
-    await setup.mockInput.pressKey("w");
+    await setup.mockInput.pressKey("]");
     const workFrame = await waitFor((frame) => frame.includes("Attendance") && frame.includes("Meetings"));
     expect(workFrame).toContain("Today");
     expect(workFrame).toContain("0m / 160h");
 
     // The journal hotkey lives in Personal and creates today's file.
-    await setup.mockInput.pressKey("p");
-    await waitFor((frame) => frame.includes("Journal"));
+    await setup.mockInput.pressKey("[");
+    await waitFor((frame) => frame.includes("Personal"));
     await setup.mockInput.pressKey("d");
     await waitFor((frame) => frame.includes("Morning"));
     expect(existsSync(journalPath(personal, new Date()))).toBe(true);
   } finally {
     await setup.dispose();
+  }
+}, 30_000);
+
+test("first Notes use chooses and remembers an existing Markdown root", async () => {
+  const home = mkdtempSync(join(tmpdir(), "mimir-notes-home-"));
+  const vault = join(home, "Obsidian vault");
+  mkdirSync(vault);
+  writeFileSync(join(vault, "welcome.md"), "# Welcome\n\nOpened in place\n", "utf8");
+  const configHome = mkdtempSync(join(tmpdir(), "mimir-notes-config-"));
+  const previousHome = process.env.HOME;
+  const previousConfigHome = process.env.XDG_CONFIG_HOME;
+  process.env.HOME = home;
+  process.env.XDG_CONFIG_HOME = configHome;
+  const config = {
+    ...DEFAULT_CONFIG,
+    notes: { ...DEFAULT_CONFIG.notes, rootConfigured: false },
+  };
+  const { setup, waitFor } = await renderNotes(config);
+  try {
+    const prompt = await waitFor((frame) => frame.includes("Choose your Notes folder"));
+    expect(prompt).not.toContain("welcome.md");
+
+    await setup.mockInput.pressKey("j");
+    await setup.mockInput.pressEnter();
+    await waitFor((frame) => frame.includes("Obsidian vault"));
+    await setup.mockInput.pressKey("c");
+
+    const opened = await waitFor((frame) => frame.includes("Welcome") && frame.includes("Opened in place"));
+    expect(opened).toContain("Personal");
+    const saved = JSON.parse(readFileSync(join(configHome, "mimir", "config.json"), "utf8"));
+    expect(saved.notes.rootConfigured).toBe(true);
+    expect(saved.notes.directory).toBe(vault);
+    expect(saved.notes.personal.directory).toBe(vault);
+    expect(saved.notes.work.directory).toBe(join(vault, "Work"));
+  } finally {
+    await setup.dispose();
+    if (previousHome === undefined) delete process.env.HOME;
+    else process.env.HOME = previousHome;
+    if (previousConfigHome === undefined) delete process.env.XDG_CONFIG_HOME;
+    else process.env.XDG_CONFIG_HOME = previousConfigHome;
   }
 }, 30_000);
 
@@ -160,7 +202,7 @@ test("clocking in writes today's timesheet row and shows the month", async () =>
   const { setup, waitFor } = await renderNotes(configFor(personal, workDir));
   try {
     await waitFor((frame) => frame.includes("NOTES"));
-    await setup.mockInput.pressKey("w");
+    await setup.mockInput.pressKey("]");
     await setup.mockInput.pressKey("a");
     const attendance = await waitFor((frame) => frame.includes("Attendance ·") && frame.includes("target"));
     expect(attendance).toContain("clock now");
@@ -182,7 +224,7 @@ test("shift clock in takes a time you type", async () => {
   const { setup, waitFor } = await renderNotes(configFor(personal, workDir));
   try {
     await waitFor((frame) => frame.includes("NOTES"));
-    await setup.mockInput.pressKey("w");
+    await setup.mockInput.pressKey("]");
     await setup.mockInput.pressKey("a");
     await waitFor((frame) => frame.includes("Attendance ·"));
 
@@ -216,20 +258,22 @@ test("a password-locked personal space hides its notes behind the prompt", async
     expect(frame).toContain("Enter to unlock");
 
     // Work stays readable without a password.
-    await setup.mockInput.pressKey("w");
+    await setup.mockInput.pressKey("]");
     const workFrame = await waitFor((text) => text.includes("Attendance") && text.includes("Today"));
     expect(workFrame).not.toContain("Personal is locked");
 
     // Enter asks for the password, and the right one opens the notebook.
-    await setup.mockInput.pressKey("p");
+    await setup.mockInput.pressKey("[");
     await waitFor((text) => text.includes("Personal is locked"));
     await setup.mockInput.pressEnter();
     await waitFor((text) => text.includes("Enter to confirm"));
     await setup.mockInput.typeText("open sesame");
+    await waitFor((text) => text.includes("●●●●●●●●●●"));
     await setup.mockInput.pressEnter();
-    const unlocked = await waitFor((text) => !text.includes("Personal is locked"));
-    expect(unlocked).toContain("Journal");
-    expect(unlocked).toContain("encrypted");
+    const unlocked = await waitFor((text) => !text.includes("Personal is locked") && !text.includes("Password"));
+    expect(unlocked).not.toContain("Journal");
+    expect(unlocked).toContain("No notes yet");
+    expect(unlocked).not.toContain("Personal is locked");
   } finally {
     await setup.dispose();
   }

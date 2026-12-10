@@ -233,6 +233,11 @@ export function KanbanPanel({ active, onClose, onNotice }: KanbanPanelProps) {
       onClose();
       return;
     }
+    if (name === "[" || name === "]") {
+      key.stopPropagation();
+      setView((value) => value === "board" ? "list" : "board");
+      return;
+    }
     if (name === "h" || name === "left") {
       key.stopPropagation();
       moveColumn(-1);
@@ -256,11 +261,6 @@ export function KanbanPanel({ active, onClose, onNotice }: KanbanPanelProps) {
     if (name === "/") {
       key.stopPropagation();
       setFilterFocused(true);
-      return;
-    }
-    if (name === "v") {
-      key.stopPropagation();
-      setView((value) => value === "board" ? "list" : "board");
       return;
     }
     if (name === "n") {
@@ -393,7 +393,7 @@ export function KanbanPanel({ active, onClose, onNotice }: KanbanPanelProps) {
       )}
       <box height={1} />
       <text fg={error ? theme.danger : theme.dim}>
-        {error ?? "n new · / filter · j/k select · h/l move · Space advance · e edit · x done · ? keys"}
+        {error ?? "[ ] board/list · n new · / filter · j/k select · h/l columns · Space advance · e edit · x done · ? keys"}
       </text>
     </box>
   );

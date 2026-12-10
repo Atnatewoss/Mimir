@@ -6,7 +6,7 @@ description: "Every Mimir chord: top tabs, System views, the Terminal prefix, sp
 # Navigation and keys
 
 Mimir has two modes. **Work** is the default and contains Terminal, System,
-Files, Browser, Notes and Tasks. **Leisure** contains Movies. A compact top bar
+Files, Notes and Tasks. **Leisure** contains Movies. A compact top bar
 holds the mode switch and current mode's sections at every terminal width. The
 command palette also changes modes and switches sessions. Each mode remembers
 its last section, and the palette only lists actions for the current mode.
@@ -18,8 +18,8 @@ contrast to mark active controls.
 
 | Keys | Action |
 | --- | --- |
-| `Alt+1` … `Alt+6` | Go to a section in the current mode (`Alt+1` is first) |
-| `[` / `]` | Previous / next System view |
+| `Alt+1` to `Alt+5` | Go to a Work section (`Alt+1` is first); Leisure has Movies on `Alt+1` |
+| `[` / `]` | Move between the current section's views |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous top tab |
 | `Alt+P` | Command palette (actions, vault, sections, identities, projects, layouts, themes, sessions) |
 | `Ctrl+,` | Settings |
@@ -35,10 +35,9 @@ contrast to mark active controls.
 `?` shows global keys and keys for the current mode. The list scrolls with the
 arrows, `PgUp`/`PgDn` or the wheel.
 
-Clicking a top-bar tab works too. `System` remembers the last view you were on,
-so returning to it does not reset to Overview. The System views have no `Alt`
-slots of their own: the top bar uses those, and brackets are quicker than counting
-rows.
+Clicking a top-bar tab works too. The same brackets move through System views,
+Notes spaces, and the Tasks Board/List. `System` remembers its last view, so
+returning to it does not reset to Overview. `j` / `k` moves within lists.
 
 Settings is global configuration, not a destination. It has no top-bar slot; it
 opens with `Ctrl+,` or from the palette and shows a quiet `⚙ settings` marker
@@ -113,8 +112,8 @@ section: there is no Project tab.
 | --- | --- |
 | Palette → `Project: switch…` | Pick a recent project, a checkout below the local parent, or type a path |
 | Palette → `Project: status, diff, pull requests` | Open the project panel |
-| Panel `o` / `Enter` | Open the repository on GitHub in Browser |
-| Panel `p` / `d` / `f` | Pull requests / working-tree diff / fork page |
+| Panel `o` / `Enter` | Copy the repository URL |
+| Panel `p` / `d` / `f` | Pull requests / working-tree diff / copy fork URL |
 | Panel `y` / `c` | Copy the path / clone URL |
 | Panel `r` | Read git status again |
 | Panel `Esc` | Back one level, then close |
@@ -144,21 +143,22 @@ or locks it. See [Vault](/docs/vault).
 
 ### Notes
 
-Notes are two notebooks: Personal, which can carry a password and encrypt its
-text at rest, and Work, which adds the day, week, quarter, timesheet and meeting
-views. The full workflow is in [Notes](/docs/notes).
+Notes has Personal and Work notebooks. The first visit asks for an existing
+folder, which is read in place as Personal; Work is a separate plain folder.
+The day, week, quarter, attendance and meeting pages are an optional Work
+template. The full workflow is in [Notes](/docs/notes).
 
 | Keys | Action |
 | --- | --- |
-| `p` / `w` | Personal / Work |
-| `d` | Today's journal (Personal) |
-| `t` / `a` / `m` | Today / Attendance / Meetings (Work) |
+| `[` / `]` | Personal / Work |
+| `d` | Create today's journal note in Personal |
+| `t` / `a` / `m` | Today / Attendance / Meetings when the Work planner is enabled |
 | `j` / `k` / `g` / `Shift+G` | Move, first, last |
 | `e` / `Enter` | Edit the selected entry in place |
 | `n` | New note |
 | `i` / `o`, `Shift+I` / `Shift+O` | Clock in or out now, or at a time you type (Work timesheet) |
-| `[` / `]` | Previous / next month, week or meeting |
-| `l` | Open the note's first link in Browser |
+| `,` / `.` | Previous / next month, week or meeting in the planner |
+| `l` | Copy the note's first link |
 | `Shift+P` | Set the Personal password |
 | `o` / `x` | Open the file in its app / in `$EDITOR` |
 | `Ctrl+S` | Save while editing |
@@ -205,13 +205,12 @@ The table is read-only. Mimir never sends signals; use the shell for that.
 | `Ctrl+S` | Validate and save the config |
 | `r` | Reload the file from disk |
 
-### Browser, Files, Movies
+### Files and Movies
 
 Identities is a section without a top-bar slot: `Alt+P` then `Identities` opens
-it. Each section lists its keys in the footer and in `?`. The full browser
-workflow is in [Browser](/docs/browser); Movies is in [Movies](/docs/movies);
-project inspection is in [Project](/docs/project); the Bitwarden panel is in
-[Vault](/docs/vault).
+it. Each section lists its keys in the footer and in `?`. Movies is in
+[Movies](/docs/movies); project inspection is in [Project](/docs/project); the
+Bitwarden panel is in [Vault](/docs/vault).
 
 ## Kitty keyboard protocol
 

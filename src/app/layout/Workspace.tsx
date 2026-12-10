@@ -3,7 +3,6 @@ import type { MimirConfig } from "../../core/config";
 import type { TerminalSnapshot, TerminalWorkspace } from "../../modules/terminal/terminal-manager";
 import type { TerminalPaneHandle } from "../../modules/terminal/TerminalPane";
 import { TerminalView } from "../../modules/terminal/TerminalView";
-import { SearchBrowserView } from "../../modules/browser/SearchBrowserView";
 import { FilesView } from "../../modules/files/FilesView";
 import { MoviesView } from "../../modules/movies/MoviesView";
 import { NotesView } from "../../modules/notes/NotesView";
@@ -17,7 +16,6 @@ import type { ScreenTimeRecord, ScreenTimeDay } from "../../services/screentime/
 import { ConfigView } from "../../modules/config/ConfigView";
 import { KanbanPanel } from "../../modules/kanban/KanbanPanel";
 import type { TabId } from "../../types/tab";
-import type { BrowserRequest } from "../modules/types";
 import { SectionBoundary } from "../ErrorBoundary";
 
 export interface ScreenTimeCallbacks {
@@ -38,9 +36,6 @@ export interface WorkspaceProps {
   onNotice: (message: string) => void;
   onHelp: () => void;
   onSelectTab: (tab: TabId) => void;
-  browserRequest: BrowserRequest | null;
-  onBrowserRequestHandled: () => void;
-  onOpenBrowser: (url: string) => void;
   screenTime: ScreenTimeCallbacks;
 }
 
@@ -111,7 +106,6 @@ export function Workspace(props: WorkspaceProps) {
     onNotice: props.onNotice,
     onHelp: props.onHelp,
     onOpenTerminal: () => props.onSelectTab("terminal"),
-    onOpenBrowser: props.onOpenBrowser,
     onOpenSection: props.onSelectTab,
   };
 
@@ -129,16 +123,6 @@ export function Workspace(props: WorkspaceProps) {
           registerPane={props.registerPane}
         />
       </Layer>
-      {mounted.has("browser") ? (
-        <Layer visible={activeTab === "browser"}>
-          <SearchBrowserView
-            active={activeTab === "browser"}
-            {...moduleProps}
-            request={props.browserRequest}
-            onRequestHandled={props.onBrowserRequestHandled}
-          />
-        </Layer>
-      ) : null}
       {mounted.has("files") ? (
         <Layer visible={activeTab === "files"}>
           <FilesView active={activeTab === "files"} {...moduleProps} />

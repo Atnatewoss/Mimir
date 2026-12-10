@@ -98,7 +98,7 @@ the user explicitly unlocks a session it will own.
 
 - `bw login`, `bw logout`, `bw sync` and account or server changes.
 - Editing, creating, deleting, sharing and attachments.
-- Auto-fill and browser integration.
+- Browser extension auto-fill and integration.
 - Storing secrets anywhere in Mimir, the config, workspace state or notes.
 
 If `bw` is missing the panel says so instead of pretending to unlock. If the

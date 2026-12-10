@@ -25,7 +25,7 @@ test.skipIf(!hasGit)(
     const path = repo();
     let closed = 0;
     const setup = await testRender(
-      <ProjectPanel path={path} onClose={() => (closed += 1)} onOpenBrowser={() => {}} onNotice={() => {}} />,
+      <ProjectPanel path={path} onClose={() => (closed += 1)} onNotice={() => {}} />,
       { width: 90, height: 30 },
     );
     const { mockInput, captureCharFrame, renderOnce } = setup;
