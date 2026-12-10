@@ -18,7 +18,7 @@ test("kanban keyboard creates a tagged in-progress task", async () => {
   let closed = 0;
   const notices: string[] = [];
   const setup = await testRender(
-    <KanbanPanel onClose={() => (closed += 1)} onNotice={(message) => notices.push(message)} />,
+    <KanbanPanel active onClose={() => (closed += 1)} onNotice={(message) => notices.push(message)} />,
     { width: 110, height: 32 },
   );
   const { mockInput, renderOnce, captureCharFrame } = setup;

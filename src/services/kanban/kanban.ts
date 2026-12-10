@@ -5,6 +5,8 @@ import { stateDirectory } from "../state/session-store";
 
 export const KANBAN_STATUSES = ["todo", "in-progress", "done"] as const;
 export type KanbanStatus = (typeof KANBAN_STATUSES)[number];
+export const TASK_PRIORITIES = ["low", "normal", "high"] as const;
+export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
 export const KANBAN_STATUS_LABELS: Record<KanbanStatus, string> = {
   todo: "To do",
@@ -17,6 +19,10 @@ export interface KanbanTask {
   title: string;
   status: KanbanStatus;
   tags: string[];
+  priority: TaskPriority;
+  dueDate: string | null;
+  project: string;
+  description: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -52,6 +58,10 @@ export function createKanbanTask(title: string, now = Date.now()): KanbanTask {
     title: trimmed.slice(0, TITLE_LIMIT),
     status: "todo",
     tags: [],
+    priority: "normal",
+    dueDate: null,
+    project: "",
+    description: "",
     createdAt: now,
     updatedAt: now,
   };
@@ -64,6 +74,16 @@ export function nextKanbanStatus(status: KanbanStatus): KanbanStatus {
 
 function isStatus(value: unknown): value is KanbanStatus {
   return typeof value === "string" && (KANBAN_STATUSES as readonly string[]).includes(value);
+}
+
+function isPriority(value: unknown): value is TaskPriority {
+  return typeof value === "string" && (TASK_PRIORITIES as readonly string[]).includes(value);
+}
+
+function normalizeDueDate(value: unknown): string | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null;
 }
 
 function normalizeTask(raw: unknown): KanbanTask | null {
@@ -80,6 +100,10 @@ function normalizeTask(raw: unknown): KanbanTask | null {
     title,
     status: entry.status,
     tags: normalizeTags(entry.tags),
+    priority: isPriority(entry.priority) ? entry.priority : "normal",
+    dueDate: normalizeDueDate(entry.dueDate),
+    project: typeof entry.project === "string" ? entry.project.trim().slice(0, 120) : "",
+    description: typeof entry.description === "string" ? entry.description.slice(0, 12_000) : "",
     createdAt: entry.createdAt,
     updatedAt: entry.updatedAt,
   };
