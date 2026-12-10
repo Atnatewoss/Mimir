@@ -23,7 +23,7 @@ export function OverlayFrame({ title, width, children }: OverlayFrameProps) {
       <box
         flexDirection="column"
         border
-        borderStyle="single"
+        borderStyle="rounded"
         borderColor={theme.borderActive}
         backgroundColor={theme.surface}
         paddingLeft={2}

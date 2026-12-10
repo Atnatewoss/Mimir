@@ -25,7 +25,7 @@ export function PromptDialog({ title, label, placeholder, value, onChange, onSub
     <OverlayFrame title={title} width={48}>
       <text fg={theme.muted}>{label}</text>
       <box height={1} />
-      <box border borderStyle="single" borderColor={theme.borderActive} paddingLeft={1} paddingRight={1}>
+      <box border borderStyle="rounded" borderColor={theme.borderActive} paddingLeft={1} paddingRight={1}>
         <input ref={inputRef} value={value} focused onInput={onChange} onSubmit={onSubmit} placeholder={placeholder} />
       </box>
       <box height={1} />

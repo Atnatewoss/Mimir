@@ -1,7 +1,7 @@
 import { useTerminalDimensions } from "@opentui/react";
 import logoSource from "../../../docs/images/logo-badge-round.png" with { type: "file" };
 import { theme } from "../theme";
-import { TOP_TABS, topTabFor, type TabId, type TopTabId } from "../../types/tab";
+import { tabsForMode, topTabFor, type AppMode, type TabId, type TopTabId } from "../../types/tab";
 
 export interface TabBarProject {
   name: string;
@@ -10,6 +10,8 @@ export interface TabBarProject {
 }
 
 export interface TabBarProps {
+  mode: AppMode;
+  onModeChange: (mode: AppMode) => void;
   activeTab: TabId;
   onSelect: (tab: TopTabId) => void;
   /** Tabs with unseen work; shown as a dot so attention is visible anywhere. */
@@ -24,12 +26,10 @@ export interface TabBarProps {
   onToggleFocusTimer: () => void;
 }
 
-/**
- * Top-level navigation: one flat row. The right edge carries two small toggle
- * buttons: "n" (daily note) and "t" (focus timer). They highlight when the
- * respective panel is open.
- */
+/** Mode selector and compact navigation for the current workspace. */
 export function TabBar({
+  mode,
+  onModeChange,
   activeTab,
   onSelect,
   attention,
@@ -40,16 +40,35 @@ export function TabBar({
   onToggleFocusTimer,
 }: TabBarProps) {
   const { width } = useTerminalDimensions();
-  const numbered = width < 100;
+  const numbered = width < 88;
   const activeTop = topTabFor(activeTab);
+  const tabs = tabsForMode(mode);
 
   return (
     <box flexDirection="column" flexShrink={0}>
       <box flexDirection="row" height={1} paddingLeft={1} paddingRight={1} alignItems="center">
         <image source={logoSource} width={2} height={1} fit="fit" />
         <text fg={theme.fgStrong}> mimir</text>
-        <box width={2} />
-        {TOP_TABS.map((tab, index) => {
+        <box width={1} />
+        {(["work", "leisure"] as const).map((item) => {
+          const active = item === mode;
+          const label = item === "work" ? "Work" : "Leisure";
+          return (
+            <box
+              key={item}
+              paddingLeft={1}
+              paddingRight={1}
+              backgroundColor={active ? theme.accentSoft : undefined}
+              onMouseDown={() => onModeChange(item)}
+            >
+              <text fg={active ? theme.fgStrong : theme.muted}>
+                {label}
+              </text>
+            </box>
+          );
+        })}
+        <box width={1} />
+        {tabs.map((tab, index) => {
           const active = tab.id === activeTop;
           const badge = attention?.[tab.id] === true;
           return (
@@ -57,7 +76,7 @@ export function TabBar({
               key={tab.id}
               paddingLeft={1}
               paddingRight={1}
-              backgroundColor={active ? theme.surface : undefined}
+              backgroundColor={active ? theme.accentSoft : undefined}
               onMouseDown={() => onSelect(tab.id)}
             >
               <text fg={active ? theme.fgStrong : theme.muted}>
@@ -72,7 +91,7 @@ export function TabBar({
 
         {activeTab === "settings" ? (
           <text fg={theme.accent}>⚙ settings</text>
-        ) : project && !numbered ? (
+        ) : mode === "work" && project && !numbered ? (
           <text fg={theme.dim}>
             <span fg={theme.dim}>⑂ </span>
             {project.name}
@@ -81,33 +100,33 @@ export function TabBar({
           </text>
         ) : null}
 
-        <box width={1} />
-
-        {/* daily note toggle */}
-        <box
-          paddingLeft={1}
-          paddingRight={1}
-          backgroundColor={stickyNoteOpen ? theme.surface : undefined}
-          onMouseDown={(event) => {
-            event.stopPropagation();
-            onToggleStickyNote();
-          }}
-        >
-          <text fg={stickyNoteOpen ? theme.accent : theme.muted}>n</text>
-        </box>
-
-        {/* focus timer toggle */}
-        <box
-          paddingLeft={1}
-          paddingRight={1}
-          backgroundColor={focusTimerOpen ? theme.surface : undefined}
-          onMouseDown={(event) => {
-            event.stopPropagation();
-            onToggleFocusTimer();
-          }}
-        >
-          <text fg={focusTimerOpen ? theme.accent : theme.muted}>t</text>
-        </box>
+        {mode === "work" ? (
+          <>
+            <box width={1} />
+            <box
+              paddingLeft={1}
+              paddingRight={1}
+              backgroundColor={stickyNoteOpen ? theme.surface : undefined}
+              onMouseDown={(event) => {
+                event.stopPropagation();
+                onToggleStickyNote();
+              }}
+            >
+              <text fg={stickyNoteOpen ? theme.accent : theme.muted}>n</text>
+            </box>
+            <box
+              paddingLeft={1}
+              paddingRight={1}
+              backgroundColor={focusTimerOpen ? theme.surface : undefined}
+              onMouseDown={(event) => {
+                event.stopPropagation();
+                onToggleFocusTimer();
+              }}
+            >
+              <text fg={focusTimerOpen ? theme.accent : theme.muted}>t</text>
+            </box>
+          </>
+        ) : null}
       </box>
       <text fg={theme.border}>{"─".repeat(Math.max(1, width))}</text>
     </box>

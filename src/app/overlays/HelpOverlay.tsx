@@ -2,7 +2,7 @@ import type { ScrollBoxRenderable } from "@opentui/core";
 import { useKeyboard } from "@opentui/react";
 import { useRef } from "react";
 import { formatChord, type MimirConfig } from "../../core/config";
-import { TOP_TABS } from "../../types/tab";
+import { tabsForMode, type AppMode } from "../../types/tab";
 import { theme } from "../theme";
 import { HintRow, OverlayFrame } from "./OverlayFrame";
 
@@ -10,6 +10,7 @@ export interface HelpOverlayProps {
   config: MimirConfig;
   /** Terminal height. The list scrolls when the sections do not fit. */
   height: number;
+  mode: AppMode;
 }
 
 /**
@@ -17,13 +18,14 @@ export interface HelpOverlayProps {
  * order, then the palette-only sections. The list is longer than most terminals,
  * so it scrolls instead of clipping the last sections.
  */
-export function HelpOverlay({ config, height }: HelpOverlayProps) {
+export function HelpOverlay({ config, height, mode }: HelpOverlayProps) {
   const keys = config.keyboard;
   const prefix = formatChord(config.terminal.prefix);
   const scroll = useRef<ScrollBoxRenderable | null>(null);
   // Border and padding take five rows; keep at least a few rows of list.
   const rows = Math.max(6, height - 6);
   const page = Math.max(2, rows - 2);
+  const tabs = tabsForMode(mode);
 
   useKeyboard((key) => {
     if (key.eventType === "release") return;
@@ -49,21 +51,22 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
         <text fg={theme.fgStrong}>Global</text>
         <HintRow keys={formatChord(keys.nextTab)} label="next tab" />
         <HintRow keys={formatChord(keys.prevTab)} label="previous tab" />
-        <HintRow keys={`Alt+1 … Alt+${TOP_TABS.length}`} label="go to top tab (Alt+1 is Terminal)" />
+        <HintRow keys={tabs.length === 1 ? "Alt+1" : `Alt+1 … Alt+${tabs.length}`} label={`go to ${mode} section${tabs.length === 1 ? ` (${tabs[0]?.label})` : ""}`} />
         <HintRow keys="Ctrl+Tab · Ctrl+Shift+Tab" label="next / previous top tab" />
-        <HintRow keys={formatChord(keys.commandPalette)} label="palette: actions, sections, themes, identities" />
+        <HintRow keys={formatChord(keys.commandPalette)} label="palette: actions for this mode" />
         <HintRow keys={formatChord(keys.toggleTheme)} label="cycle themes" />
         <HintRow keys={formatChord(keys.settings)} label="settings (outside the top bar)" />
-        <HintRow keys={formatChord(keys.stickyNote)} label="daily note: open or minimize" />
-        <HintRow keys={formatChord(keys.focusTimer)} label="focus timer: open or minimize" />
-        <HintRow keys={formatChord(keys.newSession)} label="new session" />
-        <HintRow keys={formatChord(keys.closeSession)} label="close session" />
-        <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" />
-        <HintRow keys={formatChord(keys.copySelection)} label="copy selection" />
+        {mode === "work" ? <HintRow keys={formatChord(keys.stickyNote)} label="daily note: open or minimize" /> : null}
+        {mode === "work" ? <HintRow keys={formatChord(keys.focusTimer)} label="focus timer: open or minimize" /> : null}
+        {mode === "work" ? <HintRow keys={formatChord(keys.newSession)} label="new session" /> : null}
+        {mode === "work" ? <HintRow keys={formatChord(keys.closeSession)} label="close session" /> : null}
+        {mode === "work" ? <HintRow keys={formatChord(keys.sessionSwitcher)} label="session switcher" /> : null}
+        {mode === "work" ? <HintRow keys={formatChord(keys.copySelection)} label="copy selection" /> : null}
         <HintRow keys={formatChord(keys.quit)} label="quit mimir" />
         <HintRow keys="? · Esc" label="this help · close an overlay or leave a field" />
         <HintRow keys="↑ ↓ · PgUp PgDn" label="scroll this list" />
 
+        {mode === "work" ? <>
         <box height={1} />
         <text fg={theme.fgStrong}>Daily note</text>
         <HintRow keys={formatChord(keys.stickyNote)} label="open or minimize the panel" />
@@ -126,16 +129,15 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
 
         <box height={1} />
         <text fg={theme.fgStrong}>Browser</text>
-        <HintRow keys="Esc · u / · Ctrl+L" label="close a menu · address bar" />
-        <HintRow keys="h l · r · o" label="back / forward · reload · open in a browser" />
-        <HintRow keys="t w · [ ] · 1…9" label="new / close tab · switch tabs" />
-        <HintRow keys="j k · ↵" label="step through links · follow one" />
-        <HintRow keys="←→↑↓ · ↵" label="shortcuts on the new tab · open one" />
-        <HintRow keys="Shift+P · a" label="pin a shortcut · all bookmarks" />
+        <HintRow keys="/ · u · Esc" label="focus search · edit search · leave the field" />
+        <HintRow keys="j k · ↑ ↓" label="select a search result" />
+        <HintRow keys="Enter · o" label="open selected result in desktop browser" />
+        <HintRow keys="r" label="repeat the search" />
 
         <box height={1} />
         <text fg={theme.fgStrong}>Notes</text>
         <HintRow keys="p · w" label="Personal · Work" />
+        <HintRow keys="/" label="search this notebook" />
         <HintRow keys="d · t · a · m" label="journal · today · attendance · meetings (in their space)" />
         <HintRow keys="j k · g G" label="move · first / last" />
         <HintRow keys="Enter / e · n" label="edit in place · new note" />
@@ -149,13 +151,18 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
         <HintRow keys="r" label="refresh the clock, the list and the totals" />
 
         <box height={1} />
+        </> : null}
+
+        {mode === "leisure" ? <>
         <text fg={theme.fgStrong}>Movies</text>
         <HintRow keys="/ · s" label="search · series on / off" />
         <HintRow keys="Tab · j k h l" label="collection · move through posters" />
         <HintRow keys="Enter" label="find a stream, then mpv plays" />
         <HintRow keys="Ctrl+Alt+X" label="stop the player and picker" />
         <HintRow keys="Esc" label="leave a search field" />
+        </> : null}
 
+        {mode === "work" ? <>
         <box height={1} />
         <text fg={theme.fgStrong}>Identities (Alt+P)</text>
         <HintRow keys="n · e" label="new account · edit" />
@@ -164,6 +171,7 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
         <HintRow keys="/ · Esc" label="filter · leave the field" />
         <HintRow keys="Tab · 1 2 3" label="Accounts · AI Models · Settings" />
         <HintRow keys="Ctrl+S" label="save an account form" />
+        </> : null}
 
         <box height={1} />
         <text fg={theme.fgStrong}>Settings (Ctrl+,)</text>
@@ -171,11 +179,14 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
         <HintRow keys="r" label="reload the file from disk" />
         <HintRow keys="Esc" label="leave the editor" />
 
+        {mode === "work" ? <>
         <box height={1} />
-        <text fg={theme.fgStrong}>Kanban</text>
+        <text fg={theme.fgStrong}>Tasks</text>
+        <HintRow keys="v · /" label="Board/List · filter tasks" />
         <HintRow keys="h l · j k" label="columns · tasks" />
         <HintRow keys="Space · x" label="move status · mark done" />
         <HintRow keys="n · e · t" label="new · title · comma-separated tags" />
+        <HintRow keys="p · d · g · m" label="priority · due date · project · details" />
         <HintRow keys="Esc" label="close" />
 
         <box height={1} />
@@ -184,12 +195,12 @@ export function HelpOverlay({ config, height }: HelpOverlayProps) {
         <HintRow keys="Enter · u · t" label="copy password · username · TOTP" />
         <HintRow keys="l · r" label="lock · refresh" />
         <HintRow keys="Esc" label="back to the list, then close" />
+        </> : null}
 
         <box height={1} />
-        <text fg={theme.dim}>
-          Top tabs: Terminal, System (Overview, Processes, Containers, Network), Files, Browser, Notes, Movies.
-        </text>
-        <text fg={theme.dim}>Identities and Settings open from the palette; Vault, Projects, Kanban are palette panels.</text>
+        <text fg={theme.dim}>Mode: {mode === "work" ? "Work" : "Leisure"}. Switch from the top bar or command palette.</text>
+        <text fg={theme.dim}>Sections: {tabs.map((tab) => tab.label).join(", ")}.</text>
+        <text fg={theme.dim}>Settings and Help are available in both modes.</text>
         <text fg={theme.dim}>? works outside the shell; inside a shell use {prefix} ?</text>
         <text fg={theme.dim}>Esc closes overlays, never your shell.</text>
       </scrollbox>

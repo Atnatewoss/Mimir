@@ -15,6 +15,7 @@ export type TabId =
   | "terminal"
   | "browser"
   | "notes"
+  | "tasks"
   | "system"
   | "processes"
   | "containers"
@@ -27,6 +28,26 @@ export type TabId =
 
 export const SYSTEM_TABS = ["system", "processes", "containers", "network", "screentime"] as const;
 export type SystemTabId = (typeof SYSTEM_TABS)[number];
+
+export type AppMode = "work" | "leisure";
+
+/** Destinations are mode scoped, not merely hidden in the top bar. */
+export const MODE_TABS: Readonly<Record<AppMode, readonly TopTabId[]>> = {
+  work: ["terminal", "system", "files", "browser", "notes", "tasks"],
+  leisure: ["movies"],
+};
+
+export function tabsForMode(mode: AppMode): readonly TopTabDefinition[] {
+  const allowed = MODE_TABS[mode];
+  return TOP_TABS.filter((tab) => allowed.includes(tab.id));
+}
+
+export function tabAvailableInMode(tab: TabId, mode: AppMode): boolean {
+  if (tab === "settings") return true;
+  if (tab === "profile") return mode === "work";
+  if (isSystemTab(tab)) return mode === "work";
+  return MODE_TABS[mode].includes(tab as TopTabId);
+}
 
 /** The sections that get a permanent slot in the top bar. */
 export type TopTabId = Exclude<TabId, "processes" | "containers" | "network" | "settings">;
@@ -52,6 +73,7 @@ export const SECTIONS: readonly TabDefinition[] = [
   { id: "files", label: "Files" },
   { id: "browser", label: "Browser" },
   { id: "notes", label: "Notes" },
+  { id: "tasks", label: "Tasks" },
   { id: "movies", label: "Movies" },
   { id: "profile", label: "Identities" },
   { id: "settings", label: "Settings" },
@@ -68,6 +90,7 @@ export const TOP_TABS: readonly TopTabDefinition[] = [
   { id: "files", label: "Files" },
   { id: "browser", label: "Browser" },
   { id: "notes", label: "Notes" },
+  { id: "tasks", label: "Tasks" },
   { id: "movies", label: "Movies" },
 ];
 
@@ -84,6 +107,7 @@ export const TAB_GLYPHS: Partial<Record<TabId, string>> = {
   files: "▢",
   browser: "◍",
   notes: "✎",
+  tasks: "☷",
   movies: "▶",
   profile: "◉",
 };
