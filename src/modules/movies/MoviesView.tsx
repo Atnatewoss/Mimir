@@ -28,6 +28,8 @@ interface MoviePlayer {
   title: string;
 }
 
+type PlayerStatus = "starting" | "interactive" | "slow";
+
 interface CinemaSelection {
   title: string;
   year: number | null;
@@ -43,6 +45,24 @@ const SCROLLBAR_OPTIONS = {
 
 function artKey(pick: { query: string; kind: "Film" | "Series" }): string {
   return `${pick.kind}:${pick.query.trim().toLowerCase()}`;
+}
+
+function terminalTail(chunks: readonly Uint8Array[]): string {
+  const byteLength = chunks.reduce((total, chunk) => total + chunk.byteLength, 0);
+  if (byteLength === 0) return "";
+  const joined = new Uint8Array(byteLength);
+  let offset = 0;
+  for (const chunk of chunks) {
+    joined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(joined)
+    .replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, " ")
+    .replace(/\x1b\][^\x07]*(?:\x07|\x1b\\)/g, " ")
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(-420);
 }
 
 /**
@@ -69,6 +89,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
   const [deps, setDeps] = useState<MovieDependencyStatus>(() => moviesDependencies());
   const [player, setPlayer] = useState<MoviePlayer | null>(null);
   const [playerOutput, setPlayerOutput] = useState(false);
+  const [playerStatus, setPlayerStatus] = useState<PlayerStatus>("starting");
   const [artwork, setArtwork] = useState<Record<string, MovieArtwork>>(() => {
     const seed: Record<string, MovieArtwork> = {};
     for (const entry of MOVIE_COLLECTIONS) {
@@ -80,6 +101,9 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
     return seed;
   });
   const playerRef = useRef<MoviePlayer | null>(null);
+  const playerOutputRef = useRef<Uint8Array[]>([]);
+  const playerOutputSize = useRef(0);
+  const playerSlowRef = useRef(false);
   const queryRef = useRef<InputRenderable | null>(null);
   const seasonRef = useRef<InputRenderable | null>(null);
   const episodesRef = useRef<InputRenderable | null>(null);
@@ -167,19 +191,48 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
       return;
     }
     setPlayerOutput(player.session.hasOutput);
-    return player.session.onActivity(() => setPlayerOutput(true));
+    if (player.session.hasOutput) setPlayerStatus("interactive");
+    const timeout = setTimeout(() => {
+      if (playerRef.current?.session !== player.session || player.session.hasOutput) return;
+      playerSlowRef.current = true;
+      setPlayerStatus("slow");
+    }, 15_000);
+    const stopActivity = player.session.onActivity(() => {
+      setPlayerOutput(true);
+      setPlayerStatus("interactive");
+    });
+    return () => {
+      clearTimeout(timeout);
+      stopActivity();
+    };
   }, [player]);
 
   useEffect(() => {
     if (!player) return;
-    const stop = player.session.onExit(() => {
+    let handled = false;
+    const reportExit = (code: number | null) => {
+      if (handled) return;
+      handled = true;
       // A manual close already cleared the player; do not report it twice.
       if (playerRef.current?.session !== player.session) return;
       playerRef.current = null;
       player.session.dispose();
       setPlayer(null);
-      onNotice("luffy closed · back to Movies");
-    });
+      setPlayerStatus("starting");
+      const output = terminalTail(playerOutputRef.current);
+      playerOutputRef.current = [];
+      playerOutputSize.current = 0;
+      const result = code === 0
+        ? "luffy exited without opening playback."
+        : `luffy exited with status ${code ?? "unknown"}.`;
+      const guidance = output
+        ? `${result} ${output}`
+        : `${result} Update luffy, then run the same search with luffy --debug in Terminal.`;
+      setError(guidance);
+      onNotice(code === 0 ? "luffy finished without starting playback" : `luffy failed (${code ?? "unknown exit"})`);
+    };
+    const stop = player.session.onExit(reportExit);
+    if (player.session.isExited) reportExit(player.session.status);
     return stop;
   }, [onNotice, player]);
 
@@ -222,6 +275,9 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
     playerRef.current = null;
     current.session.dispose();
     setPlayer(null);
+    setPlayerStatus("starting");
+    playerOutputRef.current = [];
+    playerOutputSize.current = 0;
     onNotice("luffy closed · back to Movies");
   }, [onNotice]);
 
@@ -294,9 +350,23 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
         cols: Math.max(40, width - 8),
         rows: Math.max(12, height - 8),
       });
+      playerOutputRef.current = [];
+      playerOutputSize.current = 0;
+      playerSlowRef.current = false;
+      session.onActivity((data) => {
+        const maximum = 16 * 1024;
+        const chunk = data.byteLength > maximum ? data.slice(data.byteLength - maximum) : data.slice();
+        playerOutputRef.current.push(chunk);
+        playerOutputSize.current += chunk.byteLength;
+        while (playerOutputSize.current > maximum && playerOutputRef.current.length > 1) {
+          const removed = playerOutputRef.current.shift();
+          playerOutputSize.current -= removed?.byteLength ?? 0;
+        }
+      });
       const next: MoviePlayer = { session, title: target };
       playerRef.current = next;
       setPlayerOutput(false);
+      setPlayerStatus("starting");
       setPlayer(next);
       setError(null);
       changeFocus(null);
@@ -392,12 +462,17 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
   });
 
   if (player) {
+    const playerLabel = playerStatus === "starting"
+      ? "searching"
+      : playerStatus === "interactive"
+        ? "picker active"
+        : "still waiting";
     return (
       <box flexGrow={1} flexDirection="column" paddingLeft={2} paddingRight={2} paddingTop={1}>
         <box flexDirection="row" height={1} flexShrink={0}>
           <text fg={theme.accent}>◍</text>
           <text fg={theme.fgStrong}> MIMIR CINEMA</text>
-          <text fg={theme.dim}> · searching</text>
+          <text fg={theme.dim}> · {playerLabel}</text>
           <box flexGrow={1} />
           <text fg={theme.muted}>{truncate(player.title, Math.max(12, width - 46))}</text>
           <box width={2} />
@@ -413,7 +488,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
           flexGrow={1}
           minHeight={1}
           border
-          borderStyle="single"
+          borderStyle="rounded"
           borderColor={theme.borderActive}
           backgroundColor={theme.bg}
           paddingLeft={1}
@@ -430,8 +505,17 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
             />
           ) : (
             <box flexGrow={1} flexDirection="column" justifyContent="center" alignItems="center">
-              <text fg={theme.accent}>starting luffy…</text>
-              <text fg={theme.muted}>{truncate(`searching for ${player.title}`, contentWidth)}</text>
+              <text fg={playerStatus === "slow" ? theme.danger : theme.accent}>
+                {playerStatus === "slow" ? "luffy has not shown results yet" : "starting luffy..."}
+              </text>
+              <text fg={theme.muted}>
+                {truncate(
+                  playerStatus === "slow"
+                    ? "The provider may be slow or unreachable. Wait, or close the picker and try luffy --debug in Terminal."
+                    : `searching for ${player.title}`,
+                  contentWidth,
+                )}
+              </text>
             </box>
           )}
         </box>
@@ -468,7 +552,7 @@ export function MoviesView({ active, config, onNotice, onHelp }: ModuleProps) {
 
       <box
         border
-        borderStyle="single"
+        borderStyle="rounded"
         borderColor={focus === "query" ? theme.borderActive : theme.border}
         backgroundColor={theme.surface}
         height={3}
@@ -721,7 +805,7 @@ function PosterCard({
       flexShrink={0}
       flexDirection="column"
       border
-      borderStyle="single"
+      borderStyle="rounded"
       borderColor={borderColor}
       backgroundColor={selected ? theme.surface : theme.surfaceSoft}
       onMouseOver={() => setHover(true)}
@@ -824,7 +908,7 @@ function DetailPanel({
       flexShrink={0}
       flexDirection="column"
       border
-      borderStyle="single"
+      borderStyle="rounded"
       borderColor={theme.border}
       backgroundColor={theme.surfaceSoft}
     >
