@@ -1,178 +1,559 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="516" viewBox="0 0 880 516" role="img">
-<rect width="880" height="516" fill="#0e1014"/>
-<rect x="0" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="8" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
+<rect width="880" height="516" fill="#111315"/>
+<rect x="0" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
 <rect x="16" y="0" width="8" height="17" fill="rgb(32 36 44)"/>
-<rect x="24" y="0" width="48" height="17" fill="rgb(14 16 20)"/>
-<rect x="72" y="0" width="24" height="17" fill="rgb(14 16 20)"/>
-<rect x="96" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="104" y="0" width="72" height="17" fill="rgb(14 16 20)"/>
-<rect x="176" y="0" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="192" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="200" y="0" width="56" height="17" fill="rgb(14 16 20)"/>
-<rect x="256" y="0" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="272" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="280" y="0" width="48" height="17" fill="rgb(14 16 20)"/>
-<rect x="328" y="0" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="344" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="352" y="0" width="64" height="17" fill="rgb(14 16 20)"/>
-<rect x="416" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="424" y="0" width="8" height="17" fill="rgb(22 26 33)"/>
-<rect x="432" y="0" width="8" height="17" fill="rgb(22 26 33)"/>
-<rect x="440" y="0" width="48" height="17" fill="rgb(22 26 33)"/>
-<rect x="488" y="0" width="8" height="17" fill="rgb(22 26 33)"/>
-<rect x="496" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="504" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="512" y="0" width="56" height="17" fill="rgb(14 16 20)"/>
-<rect x="568" y="0" width="264" height="17" fill="rgb(14 16 20)"/>
-<rect x="832" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="840" y="0" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="856" y="0" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="864" y="0" width="16" height="17" fill="rgb(14 16 20)"/>
+<rect x="24" y="0" width="48" height="17" fill="rgb(17 19 21)"/>
+<rect x="72" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="80" y="0" width="8" height="17" fill="rgb(48 51 56)"/>
+<rect x="88" y="0" width="32" height="17" fill="rgb(48 51 56)"/>
+<rect x="120" y="0" width="8" height="17" fill="rgb(48 51 56)"/>
+<rect x="128" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="136" y="0" width="56" height="17" fill="rgb(17 19 21)"/>
+<rect x="192" y="0" width="24" height="17" fill="rgb(17 19 21)"/>
+<rect x="216" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="224" y="0" width="72" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="0" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="0" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="328" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="336" y="0" width="56" height="17" fill="rgb(17 19 21)"/>
+<rect x="392" y="0" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="408" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="416" y="0" width="48" height="17" fill="rgb(17 19 21)"/>
+<rect x="464" y="0" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="480" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="488" y="0" width="48" height="17" fill="rgb(17 19 21)"/>
+<rect x="536" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="544" y="0" width="8" height="17" fill="rgb(48 51 56)"/>
+<rect x="552" y="0" width="8" height="17" fill="rgb(48 51 56)"/>
+<rect x="560" y="0" width="48" height="17" fill="rgb(48 51 56)"/>
+<rect x="608" y="0" width="8" height="17" fill="rgb(48 51 56)"/>
+<rect x="616" y="0" width="216" height="17" fill="rgb(17 19 21)"/>
+<rect x="832" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="840" y="0" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="864" y="0" width="16" height="17" fill="rgb(17 19 21)"/>
 <text x="8" y="14" fill="rgb(13 13 13)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">▗</text>
 <text x="16" y="14" fill="rgb(14 14 14)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">▄</text>
-<text x="24" y="14" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> mimir</text>
-<text x="96" y="14" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">1</text>
-<text x="104" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="72" lengthAdjust="spacingAndGlyphs"> Terminal</text>
-<text x="192" y="14" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">2</text>
-<text x="200" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs"> System</text>
-<text x="272" y="14" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">3</text>
-<text x="280" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> Files</text>
-<text x="344" y="14" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">4</text>
-<text x="352" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs"> Browser</text>
-<text x="432" y="14" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">5</text>
-<text x="440" y="14" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> Notes</text>
-<text x="504" y="14" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">6</text>
-<text x="512" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs"> Movies</text>
-<text x="832" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">n</text>
-<text x="856" y="14" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">t</text>
-<rect x="0" y="17" width="880" height="17" fill="rgb(14 16 20)"/>
-<text x="0" y="31" fill="rgb(35 40 51)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="880" lengthAdjust="spacingAndGlyphs">──────────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
-<rect x="0" y="34" width="880" height="17" fill="rgb(14 16 20)"/>
-<rect x="0" y="51" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="16" y="51" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="24" y="51" width="48" height="17" fill="rgb(14 16 20)"/>
-<rect x="72" y="51" width="40" height="17" fill="rgb(14 16 20)"/>
-<rect x="112" y="51" width="64" height="17" fill="rgb(14 16 20)"/>
-<rect x="176" y="51" width="72" height="17" fill="rgb(14 16 20)"/>
-<rect x="248" y="51" width="440" height="17" fill="rgb(14 16 20)"/>
-<rect x="688" y="51" width="176" height="17" fill="rgb(14 16 20)"/>
-<rect x="864" y="51" width="16" height="17" fill="rgb(14 16 20)"/>
-<text x="16" y="65" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">◆</text>
-<text x="24" y="65" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> NOTES</text>
-<text x="72" y="65" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="40" lengthAdjust="spacingAndGlyphs">  /  </text>
-<text x="112" y="65" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs">personal</text>
-<text x="176" y="65" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="72" lengthAdjust="spacingAndGlyphs">  ·  work</text>
-<text x="688" y="65" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="176" lengthAdjust="spacingAndGlyphs">no password · Personal</text>
-<rect x="0" y="68" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="16" y="68" width="464" height="17" fill="rgb(14 16 20)"/>
-<rect x="480" y="68" width="144" height="17" fill="rgb(14 16 20)"/>
-<rect x="624" y="68" width="240" height="17" fill="rgb(14 16 20)"/>
-<rect x="864" y="68" width="16" height="17" fill="rgb(14 16 20)"/>
-<text x="16" y="82" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="464" lengthAdjust="spacingAndGlyphs">p/w space · d journal · n new · f folder · e edit · l link</text>
-<text x="624" y="82" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="240" lengthAdjust="spacingAndGlyphs">/tmp/mimir-docs/notes/personal</text>
-<rect x="0" y="85" width="880" height="17" fill="rgb(14 16 20)"/>
-<rect x="0" y="102" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="16" y="102" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="24" y="102" width="64" height="17" fill="rgb(14 16 20)"/>
-<rect x="88" y="102" width="96" height="17" fill="rgb(14 16 20)"/>
-<rect x="184" y="102" width="80" height="17" fill="rgb(14 16 20)"/>
-<rect x="264" y="102" width="32" height="17" fill="rgb(14 16 20)"/>
-<rect x="296" y="102" width="64" height="17" fill="rgb(14 16 20)"/>
-<rect x="360" y="102" width="480" height="17" fill="rgb(14 16 20)"/>
-<rect x="840" y="102" width="24" height="17" fill="rgb(14 16 20)"/>
-<rect x="864" y="102" width="16" height="17" fill="rgb(14 16 20)"/>
-<text x="24" y="116" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs"> Journal</text>
-<text x="184" y="116" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="80" lengthAdjust="spacingAndGlyphs">Tue, Dec 8</text>
-<text x="296" y="116" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs">personal</text>
-<text x="840" y="116" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="24" lengthAdjust="spacingAndGlyphs">now</text>
-<rect x="0" y="119" width="880" height="17" fill="rgb(14 16 20)"/>
-<rect x="0" y="136" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="16" y="136" width="88" height="17" fill="rgb(14 16 20)"/>
-<rect x="104" y="136" width="192" height="17" fill="rgb(14 16 20)"/>
-<rect x="296" y="136" width="48" height="17" fill="rgb(14 16 20)"/>
-<rect x="344" y="136" width="536" height="17" fill="rgb(14 16 20)"/>
-<text x="16" y="150" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="88" lengthAdjust="spacingAndGlyphs">  NOTES · 3</text>
-<text x="296" y="150" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs">keymap</text>
-<rect x="0" y="153" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="16" y="153" width="8" height="17" fill="rgb(22 26 33)"/>
-<rect x="24" y="153" width="56" height="17" fill="rgb(22 26 33)"/>
-<rect x="80" y="153" width="160" height="17" fill="rgb(22 26 33)"/>
-<rect x="240" y="153" width="24" height="17" fill="rgb(22 26 33)"/>
-<rect x="264" y="153" width="32" height="17" fill="rgb(14 16 20)"/>
-<rect x="296" y="153" width="328" height="17" fill="rgb(14 16 20)"/>
-<rect x="624" y="153" width="256" height="17" fill="rgb(14 16 20)"/>
-<text x="16" y="167" fill="rgb(122 162 247)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">▌</text>
-<text x="24" y="167" fill="rgb(232 234 240)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs"> keymap</text>
-<text x="240" y="167" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="24" lengthAdjust="spacingAndGlyphs">now</text>
-<text x="296" y="167" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="328" lengthAdjust="spacingAndGlyphs">Markdown · Dec 8, 2026 · 02:02 PM · 111 B</text>
-<rect x="0" y="170" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="16" y="170" width="200" height="17" fill="rgb(22 26 33)"/>
-<rect x="216" y="170" width="48" height="17" fill="rgb(22 26 33)"/>
-<rect x="264" y="170" width="616" height="17" fill="rgb(14 16 20)"/>
-<text x="16" y="184" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="200" lengthAdjust="spacingAndGlyphs">   Alt+1 to Alt+6 switch </text>
-<rect x="0" y="187" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="16" y="187" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="24" y="187" width="64" height="17" fill="rgb(14 16 20)"/>
-<rect x="88" y="187" width="152" height="17" fill="rgb(14 16 20)"/>
-<rect x="240" y="187" width="24" height="17" fill="rgb(14 16 20)"/>
-<rect x="264" y="187" width="32" height="17" fill="rgb(14 16 20)"/>
-<rect x="296" y="187" width="568" height="17" fill="rgb(14 16 20)"/>
-<rect x="864" y="187" width="16" height="17" fill="rgb(14 16 20)"/>
-<text x="24" y="201" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs"> release</text>
-<text x="240" y="201" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="24" lengthAdjust="spacingAndGlyphs">now</text>
-<text x="296" y="201" fill="rgb(35 40 51)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="568" lengthAdjust="spacingAndGlyphs">───────────────────────────────────────────────────────────────────────</text>
-<rect x="0" y="204" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="16" y="204" width="216" height="17" fill="rgb(14 16 20)"/>
-<rect x="232" y="204" width="648" height="17" fill="rgb(14 16 20)"/>
-<text x="16" y="218" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="216" lengthAdjust="spacingAndGlyphs">   [ ] Audio tracks on the </text>
-<rect x="0" y="221" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="16" y="221" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="24" y="221" width="64" height="17" fill="rgb(14 16 20)"/>
-<rect x="88" y="221" width="152" height="17" fill="rgb(14 16 20)"/>
-<rect x="240" y="221" width="24" height="17" fill="rgb(14 16 20)"/>
-<rect x="264" y="221" width="32" height="17" fill="rgb(14 16 20)"/>
-<rect x="296" y="221" width="152" height="17" fill="rgb(14 16 20)"/>
-<rect x="448" y="221" width="432" height="17" fill="rgb(14 16 20)"/>
-<text x="24" y="235" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs"> welcome</text>
-<text x="240" y="235" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="24" lengthAdjust="spacingAndGlyphs">now</text>
-<text x="296" y="235" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="152" lengthAdjust="spacingAndGlyphs">Keys worth learning</text>
-<rect x="0" y="238" width="16" height="17" fill="rgb(14 16 20)"/>
-<rect x="16" y="238" width="232" height="17" fill="rgb(14 16 20)"/>
-<rect x="248" y="238" width="632" height="17" fill="rgb(14 16 20)"/>
-<text x="16" y="252" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="232" lengthAdjust="spacingAndGlyphs">   One window for the shell, </text>
-<rect x="0" y="255" width="296" height="17" fill="rgb(14 16 20)"/>
-<rect x="296" y="255" width="256" height="17" fill="rgb(14 16 20)"/>
-<rect x="552" y="255" width="328" height="17" fill="rgb(14 16 20)"/>
-<text x="296" y="269" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="256" lengthAdjust="spacingAndGlyphs">- Alt+1 to Alt+6 switch sections</text>
-<rect x="0" y="272" width="296" height="17" fill="rgb(14 16 20)"/>
-<rect x="296" y="272" width="224" height="17" fill="rgb(14 16 20)"/>
-<rect x="520" y="272" width="360" height="17" fill="rgb(14 16 20)"/>
-<text x="296" y="286" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="224" lengthAdjust="spacingAndGlyphs">- Ctrl+Tab cycles everything</text>
-<rect x="0" y="289" width="296" height="17" fill="rgb(14 16 20)"/>
-<rect x="296" y="289" width="200" height="17" fill="rgb(14 16 20)"/>
-<rect x="496" y="289" width="384" height="17" fill="rgb(14 16 20)"/>
-<text x="296" y="303" fill="rgb(200 204 214)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="200" lengthAdjust="spacingAndGlyphs">- Alt+P opens the palette</text>
-<rect x="0" y="306" width="880" height="17" fill="rgb(14 16 20)"/>
-<rect x="0" y="323" width="880" height="17" fill="rgb(14 16 20)"/>
-<rect x="0" y="340" width="880" height="17" fill="rgb(14 16 20)"/>
-<rect x="0" y="357" width="880" height="17" fill="rgb(14 16 20)"/>
-<rect x="0" y="374" width="880" height="17" fill="rgb(14 16 20)"/>
-<rect x="0" y="391" width="880" height="17" fill="rgb(14 16 20)"/>
-<rect x="0" y="408" width="880" height="17" fill="rgb(14 16 20)"/>
-<rect x="0" y="425" width="880" height="17" fill="rgb(14 16 20)"/>
-<rect x="0" y="442" width="880" height="17" fill="rgb(14 16 20)"/>
-<rect x="0" y="459" width="296" height="17" fill="rgb(14 16 20)"/>
-<rect x="296" y="459" width="280" height="17" fill="rgb(14 16 20)"/>
-<rect x="576" y="459" width="304" height="17" fill="rgb(14 16 20)"/>
-<text x="296" y="473" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="280" lengthAdjust="spacingAndGlyphs">Enter edit · l open link · j k move</text>
-<rect x="0" y="476" width="880" height="17" fill="rgb(14 16 20)"/>
-<text x="0" y="490" fill="rgb(35 40 51)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="880" lengthAdjust="spacingAndGlyphs">──────────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
-<rect x="0" y="493" width="8" height="17" fill="rgb(14 16 20)"/>
-<rect x="8" y="493" width="352" height="17" fill="rgb(14 16 20)"/>
-<rect x="360" y="493" width="272" height="17" fill="rgb(14 16 20)"/>
-<rect x="632" y="493" width="240" height="17" fill="rgb(14 16 20)"/>
-<rect x="872" y="493" width="8" height="17" fill="rgb(14 16 20)"/>
-<text x="8" y="507" fill="rgb(109 116 130)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="352" lengthAdjust="spacingAndGlyphs">? shortcuts   Ctrl+Tab sections   Alt+Q quit</text>
-<text x="632" y="507" fill="rgb(74 80 92)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="240" lengthAdjust="spacingAndGlyphs">notes · markdown and documents</text>
+<text x="24" y="14" fill="rgb(240 241 242)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> mimir</text>
+<text x="88" y="14" fill="rgb(240 241 242)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="32" lengthAdjust="spacingAndGlyphs">Work</text>
+<text x="136" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs">Leisure</text>
+<text x="216" y="14" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">1</text>
+<text x="224" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="72" lengthAdjust="spacingAndGlyphs"> Terminal</text>
+<text x="296" y="14" fill="rgb(225 227 229)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs"> ●</text>
+<text x="328" y="14" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">2</text>
+<text x="336" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs"> System</text>
+<text x="408" y="14" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">3</text>
+<text x="416" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> Files</text>
+<text x="480" y="14" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">4</text>
+<text x="488" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> Notes</text>
+<text x="552" y="14" fill="rgb(225 227 229)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">5</text>
+<text x="560" y="14" fill="rgb(240 241 242)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> Tasks</text>
+<text x="832" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">n</text>
+<text x="856" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">t</text>
+<rect x="0" y="17" width="880" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="31" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="880" lengthAdjust="spacingAndGlyphs">──────────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<rect x="0" y="34" width="880" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="48" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="880" lengthAdjust="spacingAndGlyphs">╭────────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
+<rect x="0" y="51" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="51" width="864" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="51" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="65" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="65" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="68" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="68" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="68" width="40" height="17" fill="rgb(17 19 21)"/>
+<rect x="64" y="68" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="72" y="68" width="8" height="17" fill="rgb(48 51 56)"/>
+<rect x="80" y="68" width="40" height="17" fill="rgb(48 51 56)"/>
+<rect x="120" y="68" width="8" height="17" fill="rgb(48 51 56)"/>
+<rect x="128" y="68" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="136" y="68" width="32" height="17" fill="rgb(17 19 21)"/>
+<rect x="168" y="68" width="24" height="17" fill="rgb(17 19 21)"/>
+<rect x="192" y="68" width="112" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="68" width="472" height="17" fill="rgb(17 19 21)"/>
+<rect x="776" y="68" width="80" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="68" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="68" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="82" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="82" fill="rgb(240 241 242)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="40" lengthAdjust="spacingAndGlyphs">Tasks</text>
+<text x="80" y="82" fill="rgb(240 241 242)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="40" lengthAdjust="spacingAndGlyphs">Board</text>
+<text x="136" y="82" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="32" lengthAdjust="spacingAndGlyphs">List</text>
+<text x="192" y="82" fill="rgb(102 102 102)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="112" lengthAdjust="spacingAndGlyphs">/ filter tasks</text>
+<text x="776" y="82" fill="rgb(225 227 229)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="80" lengthAdjust="spacingAndGlyphs">+ new task</text>
+<text x="872" y="82" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="85" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="85" width="864" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="85" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="99" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="99" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="102" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="102" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="102" width="272" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="102" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="102" width="272" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="102" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="102" width="272" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="102" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="102" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="116" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="116" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="272" lengthAdjust="spacingAndGlyphs">╭────────────────────────────────╮</text>
+<text x="304" y="116" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="272" lengthAdjust="spacingAndGlyphs">╭────────────────────────────────╮</text>
+<text x="584" y="116" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="272" lengthAdjust="spacingAndGlyphs">╭────────────────────────────────╮</text>
+<text x="872" y="116" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="119" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="119" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="119" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="119" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="119" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="119" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="119" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="119" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="119" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="119" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="119" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="119" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="119" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="119" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="119" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="133" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="133" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="288" y="133" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="133" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="133" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="133" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="133" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="133" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="136" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="40" y="136" width="40" height="17" fill="rgb(17 19 21)"/>
+<rect x="80" y="136" width="184" height="17" fill="rgb(17 19 21)"/>
+<rect x="264" y="136" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="280" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="320" y="136" width="88" height="17" fill="rgb(17 19 21)"/>
+<rect x="408" y="136" width="136" height="17" fill="rgb(17 19 21)"/>
+<rect x="544" y="136" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="560" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="600" y="136" width="32" height="17" fill="rgb(17 19 21)"/>
+<rect x="632" y="136" width="192" height="17" fill="rgb(17 19 21)"/>
+<rect x="824" y="136" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="840" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="136" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="136" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="150" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="150" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="40" y="150" fill="rgb(240 241 242)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="40" lengthAdjust="spacingAndGlyphs">To do</text>
+<text x="264" y="150" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">02</text>
+<text x="288" y="150" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="150" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="320" y="150" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="88" lengthAdjust="spacingAndGlyphs">In progress</text>
+<text x="544" y="150" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">00</text>
+<text x="568" y="150" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="150" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="600" y="150" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="32" lengthAdjust="spacingAndGlyphs">Done</text>
+<text x="824" y="150" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs">00</text>
+<text x="848" y="150" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="150" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="153" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="153" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="153" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="153" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="153" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="153" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="153" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="153" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="153" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="153" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="153" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="153" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="153" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="153" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="153" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="167" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="167" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="288" y="167" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="167" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="167" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="167" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="167" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="167" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="170" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="40" y="170" width="8" height="17" fill="rgb(21 24 27)"/>
+<rect x="48" y="170" width="56" height="17" fill="rgb(21 24 27)"/>
+<rect x="104" y="170" width="176" height="17" fill="rgb(21 24 27)"/>
+<rect x="280" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="320" y="170" width="64" height="17" fill="rgb(17 19 21)"/>
+<rect x="384" y="170" width="184" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="600" y="170" width="64" height="17" fill="rgb(17 19 21)"/>
+<rect x="664" y="170" width="184" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="170" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="170" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="184" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="184" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="48" y="184" fill="rgb(199 201 204)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs">new tsk</text>
+<text x="288" y="184" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="184" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="320" y="184" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs">No tasks</text>
+<text x="568" y="184" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="184" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="600" y="184" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs">No tasks</text>
+<text x="848" y="184" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="184" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="187" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="40" y="187" width="8" height="17" fill="rgb(21 24 27)"/>
+<rect x="48" y="187" width="64" height="17" fill="rgb(21 24 27)"/>
+<rect x="112" y="187" width="168" height="17" fill="rgb(21 24 27)"/>
+<rect x="280" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="187" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="187" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="187" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="201" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="201" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="48" y="201" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs"> · #work</text>
+<text x="288" y="201" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="201" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="201" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="201" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="201" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="201" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="204" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="204" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="204" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="204" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="204" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="204" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="204" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="204" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="204" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="204" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="204" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="204" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="204" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="204" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="204" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="218" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="218" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="288" y="218" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="218" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="218" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="218" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="218" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="218" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="221" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="221" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="221" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="221" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="40" y="221" width="8" height="17" fill="rgb(48 51 56)"/>
+<rect x="48" y="221" width="48" height="17" fill="rgb(48 51 56)"/>
+<rect x="96" y="221" width="184" height="17" fill="rgb(48 51 56)"/>
+<rect x="280" y="221" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="221" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="221" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="221" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="221" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="221" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="221" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="221" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="221" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="221" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="221" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="221" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="235" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="235" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="48" y="235" fill="rgb(240 241 242)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs">task-2</text>
+<text x="288" y="235" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="235" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="235" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="235" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="235" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="235" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="238" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="238" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="238" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="238" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="40" y="238" width="8" height="17" fill="rgb(48 51 56)"/>
+<rect x="48" y="238" width="120" height="17" fill="rgb(48 51 56)"/>
+<rect x="168" y="238" width="112" height="17" fill="rgb(48 51 56)"/>
+<rect x="280" y="238" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="238" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="238" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="238" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="238" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="238" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="238" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="238" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="238" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="238" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="238" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="238" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="252" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="252" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="48" y="252" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="120" lengthAdjust="spacingAndGlyphs"> · #in-progress</text>
+<text x="288" y="252" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="252" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="252" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="252" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="252" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="252" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="255" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="255" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="255" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="255" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="255" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="255" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="255" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="255" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="255" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="255" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="255" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="255" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="255" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="255" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="255" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="269" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="269" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="288" y="269" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="269" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="269" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="269" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="269" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="269" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="272" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="272" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="272" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="272" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="272" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="272" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="272" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="272" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="272" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="272" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="272" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="272" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="272" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="272" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="272" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="286" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="286" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="288" y="286" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="286" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="286" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="286" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="286" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="286" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="289" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="289" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="289" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="289" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="289" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="289" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="289" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="289" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="289" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="289" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="289" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="289" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="289" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="289" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="289" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="303" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="303" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="288" y="303" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="303" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="303" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="303" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="303" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="303" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="306" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="306" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="306" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="306" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="306" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="306" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="306" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="306" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="306" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="306" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="306" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="306" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="306" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="306" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="306" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="320" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="320" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="288" y="320" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="320" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="320" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="320" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="320" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="320" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="323" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="323" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="323" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="323" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="323" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="323" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="323" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="323" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="323" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="323" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="323" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="323" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="323" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="323" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="323" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="337" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="337" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="288" y="337" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="337" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="337" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="337" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="337" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="337" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="340" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="340" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="340" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="340" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="340" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="340" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="340" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="340" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="340" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="340" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="340" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="340" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="340" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="340" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="340" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="354" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="354" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="288" y="354" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="354" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="354" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="354" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="354" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="354" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="357" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="357" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="357" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="357" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="357" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="357" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="357" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="357" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="357" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="357" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="357" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="357" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="357" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="357" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="357" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="371" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="371" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="288" y="371" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="371" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="371" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="371" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="371" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="371" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="374" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="374" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="374" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="32" y="374" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="288" y="374" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="374" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="374" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="312" y="374" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="568" y="374" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="374" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="374" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="374" width="256" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="374" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="374" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="374" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="388" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="388" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="288" y="388" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="304" y="388" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="568" y="388" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="584" y="388" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="848" y="388" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="388" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="391" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="391" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="391" width="272" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="391" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="391" width="272" height="17" fill="rgb(17 19 21)"/>
+<rect x="576" y="391" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="584" y="391" width="272" height="17" fill="rgb(17 19 21)"/>
+<rect x="856" y="391" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="391" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="405" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="405" fill="rgb(85 89 95)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="272" lengthAdjust="spacingAndGlyphs">╰────────────────────────────────╯</text>
+<text x="304" y="405" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="272" lengthAdjust="spacingAndGlyphs">╰────────────────────────────────╯</text>
+<text x="584" y="405" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="272" lengthAdjust="spacingAndGlyphs">╰────────────────────────────────╯</text>
+<text x="872" y="405" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="408" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="408" width="864" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="408" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="422" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="422" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="425" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="425" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="24" y="425" width="824" height="17" fill="rgb(17 19 21)"/>
+<rect x="848" y="425" width="24" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="425" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="439" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="24" y="439" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="824" lengthAdjust="spacingAndGlyphs">[ ] board/list · n new · / filter · j/k select · h/l columns · Space advance · e edit · x done · ? keys</text>
+<text x="872" y="439" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="442" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="442" width="864" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="442" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="456" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<text x="872" y="456" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
+<rect x="0" y="459" width="880" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="473" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="880" lengthAdjust="spacingAndGlyphs">╰────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<rect x="0" y="476" width="880" height="17" fill="rgb(17 19 21)"/>
+<text x="0" y="490" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="880" lengthAdjust="spacingAndGlyphs">──────────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<rect x="0" y="493" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="8" y="493" width="352" height="17" fill="rgb(17 19 21)"/>
+<rect x="360" y="493" width="320" height="17" fill="rgb(17 19 21)"/>
+<rect x="680" y="493" width="192" height="17" fill="rgb(17 19 21)"/>
+<rect x="872" y="493" width="8" height="17" fill="rgb(17 19 21)"/>
+<text x="8" y="507" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="352" lengthAdjust="spacingAndGlyphs">? shortcuts   Ctrl+Tab sections   Alt+Q quit</text>
+<text x="680" y="507" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="192" lengthAdjust="spacingAndGlyphs">tasks · local task board</text>
 </svg>

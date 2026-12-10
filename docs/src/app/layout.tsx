@@ -4,7 +4,7 @@ import "./globals.css";
 const siteUrl = "https://mimir.atnatewos.dev";
 const repoUrl = "https://github.com/Atnatewoss/Mimir";
 const description =
-  "Mimir is a keyboard-first terminal workspace for Linux. Real shells and Neovim run in PTYs, and system health, files, browser, notes, movies and projects share one flat top bar.";
+  "Mimir is a keyboard-first terminal workspace for Linux. Real shells and Neovim run in PTYs, with system health, files, notes, movies and projects in one compact workspace.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

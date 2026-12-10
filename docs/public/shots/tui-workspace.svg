@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" role="img" aria-labelledby="title desc">
   <title id="title">Mimir TUI workspace architecture</title>
-  <desc id="desc">The terminal renderer and app shell route keyboard input through core keymaps to mounted modules and palette-only panels. Modules call services. Services use local state, operating-system process adapters, external tools, and optional network-backed features. TerminalWorkspace owns pane layout and PTY sessions. Kanban changes are written atomically when made. Shutdown restores the terminal, persists layout, and disposes process groups.</desc>
+  <desc id="desc">The terminal renderer and app shell route keyboard input through core keymaps to mounted modules and palette-only panels. Modules call services. Services use local state, operating-system process adapters and external tools. TerminalWorkspace owns pane layout and PTY sessions. Kanban changes are written atomically when made. Shutdown restores the terminal, persists layout, and disposes process groups.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
       <path d="M0,0 L0,6 L9,3 z" fill="#475569" />
@@ -54,7 +54,6 @@
   <rect class="box" x="680" y="95" width="230" height="285" />
   <text class="heading" x="698" y="124">src/modules</text>
   <text class="label" x="698" y="151">Terminal · splits · PTY views</text>
-  <text class="label" x="698" y="173">Browser · reader</text>
   <text class="label" x="698" y="195">Notes · documents</text>
   <text class="label" x="698" y="217">Files · previews</text>
   <text class="label" x="698" y="239">System · processes</text>
@@ -71,7 +70,6 @@
   <text class="label" x="968" y="195">config · themes</text>
   <text class="label" x="968" y="217">session · layout state</text>
   <text class="label" x="968" y="239">notes · files</text>
-  <text class="label" x="968" y="261">browser engine</text>
   <text class="label" x="968" y="283">project · repos · vault</text>
   <text class="label" x="968" y="305">Kanban store</text>
   <text class="small" x="968" y="332">no views imported</text>

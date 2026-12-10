@@ -51,6 +51,10 @@ test("kanban keyboard creates a tagged in-progress task", async () => {
     await mockInput.pressEnter();
     await waitFor((frame) => frame.includes("#work #in-progress") && !frame.includes("edit tags"));
 
+    await mockInput.pressKey("]");
+    await waitFor((frame) => frame.includes("TODO · Review Kanban board"));
+    await mockInput.pressKey("[");
+
     await mockInput.pressKey(" ");
     await waitFor((frame) => frame.includes("In progress (1)"));
 
