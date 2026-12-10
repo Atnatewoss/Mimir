@@ -20,6 +20,7 @@ test.skipIf(!hasShell)(
       ui: { ...DEFAULT_CONFIG.ui, hintsDismissed: true },
       notes: {
         directory: notes,
+        rootConfigured: true,
         personal: { directory: join(notes, "personal") },
         work: { ...DEFAULT_CONFIG.notes.work, directory: join(notes, "work") },
       },
@@ -70,7 +71,7 @@ test.skipIf(!hasShell)(
       frame = await waitFor((f) => f.includes("Go to Notes"));
       await renderOnce();
       await mockInput.pressEnter();
-      frame = await waitFor((f) => f.includes("NOTES") && f.includes("Journal"));
+      frame = await waitFor((f) => f.includes("NOTES") && f.includes("No notes yet"));
       expect(frame).toContain("Personal");
 
       await mockInput.pressKey("n");

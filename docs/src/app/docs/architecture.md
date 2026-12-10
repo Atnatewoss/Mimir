@@ -14,11 +14,11 @@ Mimir decides where they run and how their output is shown.
 ```
 src/app          Shell: section state, rail, status bar, module layers, overlays
 src/core         Config, config checks, chords, keymap, prefix state machine
-src/modules      terminal/ (PTY + split layout), browser/, notes/, system/,
+src/modules      terminal/ (PTY + split layout), notes/, system/,
                  files/, network/, movies/, profile/, project/, vault/, config/,
                  kanban/
-src/services     process (PTY, /proc), config/state stores, web search,
-                 files, network, movies, profile, project, vault (bw CLI),
+src/services     process (PTY, /proc), config/state stores, files, network,
+                 movies, profile, project, vault (bw CLI),
                  kanban, repos (git reads), integrations
 src/types        Shared section and session types
 test/            Unit tests and in-process UI tests
@@ -38,8 +38,8 @@ Leisure contains Movies. The active mode and each mode's last section are saved
 in `$XDG_STATE_HOME/mimir/mode.json`.
 
 - `SECTIONS` - every section id and its label.
-- `TOP_TABS` - the mode destinations. Work has Terminal, System, Files, Browser,
-  Notes and Tasks. Leisure has Movies. `Alt` slots are numbered within the mode.
+- `TOP_TABS` - the mode destinations. Work has Terminal, System, Files, Notes
+  and Tasks. Leisure has Movies. `Alt` slots are numbered within the mode.
 - `SYSTEM_TABS` - the views inside System: Overview, Processes, Containers,
   Network and Screen time. They use a compact rail inside the System workspace.
 - `TAB_GLYPHS` - one glyph per section, for the rail.
@@ -123,7 +123,6 @@ Nothing polls in the background:
 - Network samples once a second only while visible.
 - Weather is fetched while System is visible and a location is set, cached for
   ten minutes. With no location Mimir makes no request.
-- Browser makes a request only after the user submits a search.
 
 ## Shutdown
 

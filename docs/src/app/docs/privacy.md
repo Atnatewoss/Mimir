@@ -14,16 +14,12 @@ its own behalf, and each one is tied to something you opened.
 | Where | Destination | What is sent | When |
 | --- | --- | --- | --- |
 | System weather | `wttr.in` | The location you typed, or nothing | Only after you set a location with `l` |
-| Browser search | DuckDuckGo | The search query and normal request metadata | Only after you submit a query |
 | Movies | `en.wikipedia.org` | The film or series title | When artwork is resolved |
 | Movies playback | The provider `luffy` uses | A search term | When you search |
 
 Weather is opt-in: with no saved location, the System view makes no request and
 shows `Set a location with l to load weather`. An earlier build resolved the
 caller's approximate position from their IP address; that is no longer used.
-
-Browser does not load bookmark pages, fetch favicons, or store cookies. Search
-results and bookmarks open in the desktop browser you configured.
 
 `git`, `gh`, `docker`, `bw` and `xdg-open` make their own network calls when you
 use them. Those belong to the tool that owns the credentials, not to Mimir.
@@ -34,7 +30,7 @@ Mimir keeps state under the XDG directories. None of it is uploaded.
 
 | Path | Contents |
 | --- | --- |
-| `$XDG_CONFIG_HOME/mimir/config.json` | Settings, bookmarks, chords |
+| `$XDG_CONFIG_HOME/mimir/config.json` | Settings and chords |
 | `$XDG_CONFIG_HOME/mimir/repos.json` | The local parent folder for projects |
 | `$XDG_CONFIG_HOME/mimir/weather.json` | The weather location, if set |
 | `$XDG_CONFIG_HOME/mimir/themes/` | Theme plugins you added |

@@ -17,10 +17,6 @@ const sections = [
     copy: "Your real filesystem, with inline image and MP4/H.264 previews. Documents keep their bytes and open in their own application.",
   },
   {
-    name: "Browser",
-    copy: "An in-process engine with grouped bookmarks and a text reader. A real browser is one key away.",
-  },
-  {
     name: "Notes",
     copy: "Markdown and text open in an editor inside Mimir. Dates read Oct 20, 2026.",
   },
@@ -62,8 +58,8 @@ const principles = [
 ];
 
 const keys = [
-  ["Alt+1 to Alt+6", "Go to a top tab, Terminal first"],
-  ["[ / ]", "Next or previous System view"],
+  ["Alt+1 to Alt+5", "Go to a Work section, Terminal first"],
+  ["[ / ]", "Switch the current section view"],
   ["Ctrl+Tab", "Cycle the top bar"],
   ["Alt+N", "New session beside the current one"],
   ["Alt+P", "Command palette: actions, sections, identities, projects"],
@@ -78,7 +74,7 @@ const faqs = [
   {
     question: "Is Mimir a terminal emulator?",
     answer:
-      "No. Mimir is a terminal workspace for Linux. Real shells and Neovim run in PTYs, mpv plays video in its own window, and documents open in their own applications. The in-process browser is the exception.",
+      "No. Mimir is a terminal workspace for Linux. Real shells and Neovim run in PTYs, mpv plays video in its own window, and documents open in their own applications.",
   },
   {
     question: "Does Mimir replace tmux or a terminal multiplexer?",
@@ -98,7 +94,7 @@ const faqs = [
   {
     question: "Can I change the keys, theme and configuration?",
     answer:
-      "Yes. Mimir reads config.json, validates it in the Settings section and reloads it without a restart. Chords, notes directory, browser bookmarks and JSON theme plugins are configurable.",
+      "Yes. Mimir reads config.json, validates it in the Settings section and reloads it without a restart. Chords, notes root and JSON theme plugins are configurable.",
   },
 ];
 
@@ -271,14 +267,14 @@ export default function HomePage() {
             <p className="intro">
               <strong>Mimir is a TUI workspace, not a terminal emulator.</strong> It orchestrates
               the tools you already use: shells and Neovim run in real PTYs, mpv plays video in its
-              own window, documents open in their own applications. The browser is the exception
+              own window, documents open in their own applications.
               with its own in-process engine.
             </p>
 
             <dl className="stats">
               <div>
                 <dt>Top tabs</dt>
-                <dd>6</dd>
+                <dd>5</dd>
                 <span>Terminal first</span>
               </div>
               <div>
@@ -409,8 +405,7 @@ bun run build`}</code>
           <aside className="status">
             <p>
               <strong>Early, and honest about it.</strong> Mimir is a young project. Layouts are
-              snapshots, not sockets, and desktop notifications are in-TUI only. The Browser cannot
-              select text, upload or drag and drop yet, and Files does not render PDFs inline.
+              snapshots, not sockets, and desktop notifications are in-TUI only. Files does not render PDFs inline.
               Everything missing is reported where it is used.
             </p>
           </aside>

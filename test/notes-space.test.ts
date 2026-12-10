@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DEFAULT_CONFIG, normalizeConfig } from "../src/core/config";
+import { normalizeConfig } from "../src/core/config";
 import {
   decryptText,
   encryptDirectory,
@@ -154,13 +154,14 @@ describe("note drafts", () => {
 });
 
 describe("notes config", () => {
-  test("defaults follow the two notebooks with the stated meetings", () => {
+  test("defaults to an unconfigured root and a plain Work notebook", () => {
     const config = normalizeConfig({});
+    expect(config.notes.rootConfigured).toBe(false);
     expect(config.notes.personal.directory).toBe("auto");
     expect(config.notes.work.directory).toBe("auto");
+    expect(config.notes.work.plannerEnabled).toBe(false);
     expect(config.notes.work.monthlyHours).toBe(160);
-    expect(config.notes.work.meetings).toEqual(DEFAULT_CONFIG.notes.work.meetings);
-    expect(config.notes.work.meetings.map((meeting) => meeting.start)).toEqual(["07:00", "13:30"]);
+    expect(config.notes.work.meetings).toEqual([]);
   });
 
   test("keeps a chosen folder and drops unusable meetings", () => {
@@ -179,6 +180,7 @@ describe("notes config", () => {
       },
     });
     expect(config.notes.personal.directory).toBe("~/private");
+    expect(config.notes.rootConfigured).toBe(true);
     expect(config.notes.work.directory).toBe("/mnt/work");
     expect(config.notes.work.monthlyHours).toBe(120);
     expect(config.notes.work.meetings).toEqual([
@@ -188,5 +190,11 @@ describe("notes config", () => {
 
   test("an explicit empty meeting list means no meetings", () => {
     expect(normalizeConfig({ notes: { work: { meetings: [] } } }).notes.work.meetings).toEqual([]);
+  });
+
+  test("keeps the planner as an explicit Work template", () => {
+    const config = normalizeConfig({ notes: { work: { plannerEnabled: true, meetings: [{ title: "Review", days: ["fri"], start: "10:00", end: "10:30" }] } } });
+    expect(config.notes.work.plannerEnabled).toBe(true);
+    expect(config.notes.work.meetings).toEqual([{ title: "Review", days: ["fri"], start: "10:00", end: "10:30" }]);
   });
 });

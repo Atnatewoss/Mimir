@@ -103,7 +103,7 @@ export function AttendancePanel({ monthTitle, rows, totals, monthlyHours, width 
         <text fg={theme.dim}>{formatBalance(totals.remaining)}</text>
       </box>
       <box height={1} flexShrink={0} />
-      <text fg={theme.dim}>i/o clock now · Shift+I/O a time · [ ] month · e edit the file</text>
+      <text fg={theme.dim}>i/o clock · Shift+I/O set a time · ,/. month · e edit</text>
     </box>
   );
 }
@@ -131,7 +131,7 @@ export function WeekPanel({ weekLabel, range, rows, noteExists }: WeekViewProps)
       <box height={1} />
       <text fg={theme.fgStrong}>{`  ${formatHours(total)} attended this week`}</text>
       <box height={1} />
-      <text fg={theme.dim}>Enter edits this week's note · [ ] previous / next week</text>
+      <text fg={theme.dim}>Enter edits this week's note · ,/. previous / next week</text>
     </box>
   );
 }

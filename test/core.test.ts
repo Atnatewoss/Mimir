@@ -6,7 +6,6 @@ import { configIssues } from "../src/core/config-check";
 import { Keymap, parseChord, PrefixController } from "../src/core/keyboard-manager";
 import { isWorkspaceState } from "../src/modules/terminal/terminal-manager";
 import { applyTheme, nextTheme, theme, themes } from "../src/app/theme";
-import { normalizeTarget } from "../src/services/integrations/url";
 import { deleteLayout, loadLayouts, saveLayout } from "../src/services/state/layout-store";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -112,7 +111,6 @@ describe("config", () => {
 
   test("missing sections fall back to defaults", () => {
     const config = normalizeConfig({});
-    expect(config.browser.bookmarks.length).toBeGreaterThan(0);
     expect(config.editor.command).toBe("auto");
     expect(config.notes.directory).toBe("auto");
     expect(config.keyboard.commandPalette).toBe("alt+p");
@@ -131,16 +129,15 @@ describe("config", () => {
     expect(config.keyboard.tabSlots).toEqual(Array.from({ length: TAB_SLOT_COUNT }, (_, index) => `alt+${index + 1}`));
   });
 
-  test("keeps five saved tab slots and adds the newer tabs", () => {
+  test("keeps the five top-level Work destinations", () => {
     const saved = ["alt+1", "alt+2", "alt+3", "alt+4", "alt+5"];
     expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual([
       ...saved,
-      "alt+6",
     ]);
   });
 
   test("keeps a full set of custom slots", () => {
-    const saved = ["meta+1", "meta+2", "meta+3", "meta+4", "meta+5", "meta+6"];
+    const saved = ["meta+1", "meta+2", "meta+3", "meta+4", "meta+5"];
     expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual(saved);
   });
 
@@ -160,28 +157,6 @@ describe("config", () => {
       "alt+plus",
     ];
     expect(normalizeConfig({ keyboard: { tabSlots: saved } }).keyboard.tabSlots).toEqual(Array.from({ length: TAB_SLOT_COUNT }, (_, index) => saved[index]!));
-  });
-
-  test("upgrades the previous default bookmarks but keeps a curated list", () => {
-    const previousDefaults = [
-      "https://github.com",
-      "https://www.youtube.com",
-      "https://mail.google.com",
-      "https://x.com",
-      "https://discord.com/app",
-      "https://www.reddit.com",
-      "https://cheat.sh",
-      "https://w3m.sourceforge.net",
-      "https://drive.google.com",
-      "https://www.brow.sh",
-    ].map((url) => ({ title: url, url }));
-    const upgraded = normalizeConfig({ browser: { bookmarks: previousDefaults } }).browser.bookmarks;
-    expect(upgraded).toEqual(DEFAULT_CONFIG.browser.bookmarks);
-    expect(upgraded.some((bookmark) => bookmark.url === "https://chat.deepseek.com")).toBe(true);
-    expect(upgraded.some((bookmark) => bookmark.url === "https://calendar.google.com")).toBe(true);
-
-    const curated = [{ title: "Mine", url: "https://example.com" }];
-    expect(normalizeConfig({ browser: { bookmarks: curated } }).browser.bookmarks).toEqual(curated);
   });
 
   test("accepts built-in and plugin theme ids", () => {
@@ -276,13 +251,5 @@ describe("workspace state", () => {
     expect(isWorkspaceState(null)).toBe(false);
     expect(isWorkspaceState({ ...valid, version: 2 })).toBe(false);
     expect(isWorkspaceState({ version: 1, layout: { kind: "pane" } })).toBe(false);
-  });
-});
-
-describe("browser targets", () => {
-  test("normalizes addresses and searches", () => {
-    expect(normalizeTarget("github.com")).toBe("https://github.com");
-    expect(normalizeTarget("https://example.com/a?b=1")).toBe("https://example.com/a?b=1");
-    expect(normalizeTarget("how do loops work")).toBe("https://duckduckgo.com/?q=how%20do%20loops%20work");
   });
 });

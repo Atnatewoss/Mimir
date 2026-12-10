@@ -25,7 +25,7 @@ export default defineDocs({
   metadata: {
     titleTemplate: "%s | Mimir Docs",
     description:
-      "Mimir documentation: navigation and keys, configuration, themes, system views, files, browser, notes, movies, projects, Vault and Identities.",
+      "Mimir documentation: navigation and keys, configuration, themes, system views, files, notes, movies, projects, Vault and Identities.",
     twitterCard: "summary_large_image",
   },
   og: {
@@ -68,7 +68,6 @@ export default defineDocs({
     { slug: "configuration" },
     { slug: "system" },
     { slug: "containers" },
-    { slug: "browser" },
     { slug: "files" },
     { slug: "notes" },
     { slug: "kanban" },

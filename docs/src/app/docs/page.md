@@ -9,8 +9,8 @@ A terminal workspace for Linux with two modes: Work keeps projects and tools
 together; Leisure keeps Movies separate.
 
 Mimir is a TUI workspace, not a terminal emulator. Shells and Neovim run in real
-PTYs, mpv plays video in its own window, documents open in their own
-applications, and Browser search hands pages to your desktop browser.
+PTYs, mpv plays video in its own window, and documents open in their own
+applications. Notes and Tasks stay in the workspace.
 
 ![Mimir on the Terminal section, with the top bar and the session tabs](/shots/terminal.svg)
 
@@ -48,7 +48,6 @@ The full notes are in the sidebar:
 - [Configuration](/docs/configuration)
 - [System](/docs/system)
 - [Containers](/docs/containers)
-- [Browser](/docs/browser)
 - [Files](/docs/files)
 - [Notes](/docs/notes)
 - [Movies](/docs/movies)

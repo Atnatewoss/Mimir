@@ -21,7 +21,6 @@ type ViewMode = "today" | "session" | "history";
 
 const TAB_ORDER: TabId[] = [
   "terminal",
-  "browser",
   "files",
   "notes",
   "movies",

@@ -52,33 +52,6 @@ export interface KeyboardConfig {
   tabSlots: string[];
 }
 
-export interface BrowserBookmark {
-  title: string;
-  url: string;
-  /** Optional heading on the start screen; bookmarks keep their order. */
-  group?: string;
-}
-
-export interface BrowserConfig {
-  /**
-   * Launcher for the explicit "open in a browser" action. `$BROWSER` wins when
-   * it is installed; pages stay in Mimir otherwise.
-   */
-  command: string;
-  bookmarks: BrowserBookmark[];
-  /**
-   * URLs pinned to the new tab, in order. These are references into
-   * `bookmarks`, not a second copy of them; the grid fills the rest of its
-   * slots from the library. Empty means the default selection.
-   */
-  shortcuts: string[];
-  /**
-   * Ask Google's favicon service when a site publishes no icon Mimir can draw.
-   * Turning this off keeps bookmark hostnames on the machine.
-   */
-  faviconFallback: boolean;
-}
-
 export interface EditorConfig {
   /** "auto" picks $EDITOR, then nvim, vim, nano for note handoff. */
   command: string;
@@ -100,6 +73,8 @@ export interface MeetingConfig {
 }
 
 export interface NotesWorkConfig extends NotesSpaceConfig {
+  /** Show the built-in planner as an optional Work template. */
+  plannerEnabled: boolean;
   /** Hours the month is expected to reach, for the remaining-time figure. */
   monthlyHours: number;
   /** Recurring meetings the work week is planned around. */
@@ -107,8 +82,10 @@ export interface NotesWorkConfig extends NotesSpaceConfig {
 }
 
 export interface NotesConfig {
-  /** "auto" uses $XDG_DATA_HOME/mimir/notes; the spaces live below it. */
+  /** "auto" asks for a folder the first time Notes opens. */
   directory: string;
+  /** True after a root was chosen, or migrated from an explicit path. */
+  rootConfigured: boolean;
   personal: NotesSpaceConfig;
   work: NotesWorkConfig;
 }
@@ -143,7 +120,6 @@ function themeName(value: unknown, fallback: ThemeName): ThemeName {
 export interface MimirConfig {
   terminal: TerminalConfig;
   keyboard: KeyboardConfig;
-  browser: BrowserConfig;
   editor: EditorConfig;
   notes: NotesConfig;
   stickyNote: StickyNoteConfig;
@@ -180,7 +156,7 @@ export const DEFAULT_CONFIG: MimirConfig = {
     stickyNote: "alt+k",
     focusTimer: "alt+f",
     // Alt+Space is the desktop's window menu, so the chord never reaches the
-    // terminal. Alt+0 is the digit slot the six tabs leave free.
+    // terminal. Alt+0 is the digit slot the five Work sections leave free.
     timerToggle: "alt+0",
     timerSkip: "alt+]",
     timerReset: "alt+r",
@@ -190,36 +166,6 @@ export const DEFAULT_CONFIG: MimirConfig = {
       "alt+3",
       "alt+4",
       "alt+5",
-      "alt+6",
-    ],
-  },
-  browser: {
-    command: "xdg-open",
-    shortcuts: [],
-    faviconFallback: true,
-    bookmarks: [
-      { title: "ChatGPT", url: "https://chatgpt.com", group: "AI" },
-      { title: "Claude", url: "https://claude.ai", group: "AI" },
-      { title: "Grok", url: "https://grok.com", group: "AI" },
-      { title: "DeepSeek", url: "https://chat.deepseek.com", group: "AI" },
-      { title: "Z.ai · GLM", url: "https://chat.z.ai", group: "AI" },
-      { title: "Google Docs", url: "https://docs.google.com", group: "Docs" },
-      { title: "Google Calendar", url: "https://calendar.google.com", group: "Docs" },
-      { title: "Google Drive", url: "https://drive.google.com", group: "Docs" },
-      { title: "Gmail", url: "https://mail.google.com", group: "Docs" },
-      { title: "MDN", url: "https://developer.mozilla.org", group: "Reference" },
-      { title: "DevDocs", url: "https://devdocs.io", group: "Reference" },
-      { title: "Wikipedia", url: "https://en.wikipedia.org", group: "Reference" },
-      { title: "cheat.sh", url: "https://cheat.sh", group: "Reference" },
-      { title: "GitHub", url: "https://github.com", group: "Work" },
-      { title: "Hacker News", url: "https://news.ycombinator.com", group: "Read" },
-      { title: "Lobsters", url: "https://lobste.rs", group: "Read" },
-      { title: "X", url: "https://x.com", group: "Social" },
-      { title: "Reddit", url: "https://www.reddit.com", group: "Social" },
-      { title: "Discord", url: "https://discord.com/app", group: "Social" },
-      { title: "YouTube", url: "https://www.youtube.com", group: "Social" },
-      { title: "w3m", url: "https://w3m.sourceforge.net", group: "Read" },
-      { title: "Browsh", url: "https://www.brow.sh", group: "Read" },
     ],
   },
   editor: {
@@ -227,14 +173,13 @@ export const DEFAULT_CONFIG: MimirConfig = {
   },
   notes: {
     directory: "auto",
+    rootConfigured: false,
     personal: { directory: "auto" },
     work: {
       directory: "auto",
+      plannerEnabled: false,
       monthlyHours: 160,
-      meetings: [
-        { title: "Team sync", days: ["mon", "fri"], start: "07:00", end: "08:00" },
-        { title: "Daily standup", days: ["mon", "tue", "wed", "thu", "fri"], start: "13:30", end: "13:45" },
-      ],
+      meetings: [],
     },
   },
   stickyNote: {
@@ -259,6 +204,10 @@ function isRecord(value: unknown): value is Unknown {
 
 function str(value: unknown, fallback: string): string {
   return typeof value === "string" && value.trim().length > 0 ? value : fallback;
+}
+
+function configuredPath(value: unknown): boolean {
+  return typeof value === "string" && value.trim().length > 0 && value.trim() !== "auto";
 }
 
 function bool(value: unknown, fallback: boolean): boolean {
@@ -303,43 +252,6 @@ function meetings(value: unknown, fallback: MeetingConfig[]): MeetingConfig[] {
   return list;
 }
 
-function bookmarks(value: unknown, fallback: BrowserBookmark[]): BrowserBookmark[] {
-  if (!Array.isArray(value)) return fallback;
-  const list: BrowserBookmark[] = [];
-  for (const entry of value) {
-    if (!isRecord(entry)) continue;
-    const title = typeof entry.title === "string" ? entry.title.trim() : "";
-    const url = typeof entry.url === "string" ? entry.url.trim() : "";
-    const group = typeof entry.group === "string" ? entry.group.trim().slice(0, 24) : "";
-    if (title && url) list.push({ title, url, ...(group ? { group } : {}) });
-  }
-  return list.length > 0 ? list : fallback;
-}
-
-/** Default lists shipped before the current one, so untouched configs upgrade. */
-const PREVIOUS_DEFAULT_BOOKMARKS: string[][] = [
-  [
-    "https://github.com",
-    "https://www.youtube.com",
-    "https://mail.google.com",
-    "https://x.com",
-    "https://discord.com/app",
-    "https://www.reddit.com",
-  ],
-  [
-    "https://github.com",
-    "https://www.youtube.com",
-    "https://mail.google.com",
-    "https://x.com",
-    "https://discord.com/app",
-    "https://www.reddit.com",
-    "https://cheat.sh",
-    "https://w3m.sourceforge.net",
-    "https://drive.google.com",
-    "https://www.brow.sh",
-  ],
-];
-
 /**
  * The first default was Ctrl+W, which swallows Neovim's window prefix. Configs
  * that still carry that default move to the new one; anything else is kept.
@@ -365,16 +277,6 @@ function migrateTimerToggle(chord: string): string {
   return chord === "alt+space" ? DEFAULT_CONFIG.keyboard.timerToggle : chord;
 }
 
-/** Upgrade an untouched old default list without disturbing a curated one. */
-function migrateDefaultBookmarks(list: BrowserBookmark[]): BrowserBookmark[] {
-  const urls = new Set(list.map((bookmark) => bookmark.url.replace(/\/$/, "")));
-  const untouched = PREVIOUS_DEFAULT_BOOKMARKS.some(
-    (previous) =>
-      previous.length === list.length && previous.every((url) => urls.has(url.replace(/\/$/, ""))),
-  );
-  return untouched ? DEFAULT_CONFIG.browser.bookmarks : list;
-}
-
 function strList(value: unknown, fallback: string[]): string[] {
   if (!Array.isArray(value)) return fallback;
   const list = value.filter((item): item is string => typeof item === "string" && item.length > 0);
@@ -386,7 +288,6 @@ export function normalizeConfig(raw: unknown): MimirConfig {
   const root = isRecord(raw) ? raw : {};
   const terminal = isRecord(root.terminal) ? root.terminal : {};
   const keyboard = isRecord(root.keyboard) ? root.keyboard : {};
-  const browser = isRecord(root.browser) ? root.browser : {};
   const editor = isRecord(root.editor) ? root.editor : {};
   const notes = isRecord(root.notes) ? root.notes : {};
   const stickyNote = isRecord(root.stickyNote) ? root.stickyNote : {};
@@ -430,20 +331,17 @@ export function normalizeConfig(raw: unknown): MimirConfig {
       timerReset: str(keyboard.timerReset, defaults.keyboard.timerReset).toLowerCase(),
       tabSlots: slots.map((slot) => slot.toLowerCase()),
     },
-    browser: {
-      command: str(browser.command, defaults.browser.command),
-      shortcuts: strList(browser.shortcuts, defaults.browser.shortcuts)
-        .filter((url) => /^https?:\/\//i.test(url.trim()))
-        .map((url) => url.trim())
-        .slice(0, 24),
-      bookmarks: migrateDefaultBookmarks(bookmarks(browser.bookmarks, defaults.browser.bookmarks)),
-      faviconFallback: bool(browser.faviconFallback, defaults.browser.faviconFallback),
-    },
     editor: {
       command: str(editor.command, defaults.editor.command),
     },
     notes: {
       directory: str(notes.directory, defaults.notes.directory),
+      rootConfigured: bool(
+        notes.rootConfigured,
+        configuredPath(notes.directory) ||
+          configuredPath(isRecord(notes.personal) ? notes.personal.directory : undefined) ||
+          configuredPath(isRecord(notes.work) ? notes.work.directory : undefined),
+      ),
       personal: {
         directory: str(
           isRecord(notes.personal) ? notes.personal.directory : undefined,
@@ -454,6 +352,10 @@ export function normalizeConfig(raw: unknown): MimirConfig {
         directory: str(
           isRecord(notes.work) ? notes.work.directory : undefined,
           defaults.notes.work.directory,
+        ),
+        plannerEnabled: bool(
+          isRecord(notes.work) ? notes.work.plannerEnabled : undefined,
+          defaults.notes.work.plannerEnabled,
         ),
         monthlyHours: num(
           isRecord(notes.work) ? notes.work.monthlyHours : undefined,

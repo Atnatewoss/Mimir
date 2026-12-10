@@ -8,7 +8,7 @@
  * with `bun scripts/docs-shots.tsx`; it writes `docs/public/shots/*.svg`.
  */
 
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { testRender } from "@opentui/react/test-utils";
@@ -17,11 +17,6 @@ import { App } from "../src/app/App";
 import { DEFAULT_CONFIG, type MimirConfig } from "../src/core/config";
 import { theme } from "../src/app/theme";
 import { TerminalWorkspace } from "../src/modules/terminal/terminal-manager";
-
-// Browser tabs, history and cookies persist under XDG_STATE_HOME. The shots are
-// of a fresh new tab, so the run gets its own state directory instead of
-// inheriting whatever the machine was last browsing.
-process.env.XDG_STATE_HOME = join(tmpdir(), "mimir-docs-state");
 
 // Narrow enough that the text stays readable when the image is scaled into the
 // docs column, wide enough that every section keeps its two-pane layout.
@@ -84,13 +79,6 @@ const SHOTS: Shot[] = [
   },
   { name: "files", keys: [{ type: "key", name: "3", modifiers: { meta: true } }], settleMs: 500 },
   {
-    name: "browser",
-    keys: [{ type: "key", name: "4", modifiers: { meta: true } }],
-    // Icons come from the network the first time and from the cache after, so
-    // give the grid a moment to paint them.
-    settleMs: 3000,
-  },
-  {
     name: "notes",
     keys: [
       { type: "key", name: "5", modifiers: { meta: true } },
@@ -99,7 +87,7 @@ const SHOTS: Shot[] = [
     ],
     settleMs: 700,
   },
-  { name: "movies", keys: [{ type: "key", name: "6", modifiers: { meta: true } }], settleMs: 900 },
+  { name: "movies", keys: [{ type: "key", name: "1", modifiers: { meta: true } }], settleMs: 900 },
   {
     name: "settings",
     keys: [
@@ -217,6 +205,7 @@ const config: MimirConfig = {
   ...DEFAULT_CONFIG,
   ui: { ...DEFAULT_CONFIG.ui, hintsDismissed: true },
   notes: {
+    rootConfigured: true,
     directory: join(scratch, "notes"),
     personal: { directory: join(scratch, "notes", "personal") },
     work: { ...DEFAULT_CONFIG.notes.work, directory: join(scratch, "notes", "work") },
@@ -232,7 +221,7 @@ const seedNotes: Array<[string, string]> = [
   ],
   [
     "keymap.md",
-    "# Keys worth learning\n\n- Alt+1 to Alt+6 switch sections\n- Ctrl+Tab cycles everything\n- Alt+P opens the palette\n",
+    "# Keys worth learning\n\n- Alt+1 to Alt+5 switch Work sections\n- [ and ] switch section views\n- Ctrl+Tab cycles sections\n- Alt+P opens the palette\n",
   ],
   [
     "release.md",
@@ -245,6 +234,7 @@ for (const [name, body] of seedNotes) {
 
 const outputDirectory = join(import.meta.dir, "..", "docs", "public", "shots");
 mkdirSync(outputDirectory, { recursive: true });
+rmSync(join(outputDirectory, "browser.svg"), { force: true });
 
 const projectRoot = join(import.meta.dir, "..");
 const workspace = new TerminalWorkspace(config, projectRoot);

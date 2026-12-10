@@ -8,11 +8,12 @@ import {
 import { useRenderer } from "@opentui/react";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useModuleKeyboard, useModuleSize } from "../../app/modules/hooks";
 import type { ModuleProps } from "../../app/modules/types";
 import { theme } from "../../app/theme";
+import { copyText } from "../../services/clipboard/clipboard";
 import { editorThemeArgs } from "../../services/editor/theme";
 import { openExternal } from "../../services/integrations/exec";
 import { resolveEditor } from "../../services/integrations/editor";
@@ -175,12 +176,13 @@ const DRAFT_DELAY_MS = 300;
  * schedule, then its notes. Everything else (editing, preview, $EDITOR) works
  * the same in both spaces.
  */
-export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenBrowser }: ModuleProps) {
+export function NotesView({ active, config, workspace, onNotice, onHelp }: ModuleProps) {
   const base = useMemo(() => notesDirectory(config.notes.directory), [config.notes.directory]);
   // A notebook can be pointed at a folder that already holds notes. The choice
   // is kept for the session and written to the config, so the next launch opens
   // the same folder rather than asking again.
   const [chosenDirs, setChosenDirs] = useState<Partial<Record<NoteSpaceId, string>>>({});
+  const [rootConfigured, setRootConfigured] = useState(config.notes.rootConfigured);
   const personalDir = useMemo(
     () => chosenDirs.personal ?? spaceDirectory(config, "personal", base, homedir()),
     [base, chosenDirs.personal, config],
@@ -191,6 +193,7 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
   );
   const monthlyHours = config.notes.work.monthlyHours;
   const meetings = config.notes.work.meetings;
+  const plannerEnabled = config.notes.work.plannerEnabled;
 
   const { width, height } = useModuleSize(active);
   const renderer = useRenderer();
@@ -254,11 +257,12 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
   const refresh = useCallback(() => setTick((value) => value + 1), []);
 
   const directory = space === "personal" ? personalDir : workDir;
-  // Week notes, meeting notes, the journal and attendance are navigation in the
-  // rail, so they stay out of the note list itself.
+  const rootSetup = !rootConfigured;
+  // Planner files are reserved only when the user explicitly enables that
+  // template. A plain notebook can open an existing vault without hiding files.
   const skipFolders = useMemo(
-    () => (space === "work" ? ["weeks", "meetings", "attendance"] : ["journal"]),
-    [space],
+    () => (space === "work" && plannerEnabled ? ["weeks", "meetings", "attendance"] : []),
+    [plannerEnabled, space],
   );
 
   useEffect(() => {
@@ -267,8 +271,22 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
   }, [active]);
 
   useEffect(() => {
+    if (!rootConfigured) {
+      setNotes([]);
+      return;
+    }
     setNotes(listNotes(directory, { skip: skipFolders }));
-  }, [directory, skipFolders, tick]);
+  }, [directory, rootConfigured, skipFolders, tick]);
+
+  useEffect(() => {
+    if (config.notes.rootConfigured) setRootConfigured(true);
+  }, [config.notes.rootConfigured]);
+
+  useEffect(() => {
+    if (active && !rootConfigured && !folderPickerRef.current) {
+      updatePicker({ path: process.env.HOME || homedir(), index: 0 });
+    }
+  }, [active, rootConfigured, updatePicker]);
 
   useEffect(() => {
     setEditing(null);
@@ -366,46 +384,33 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
     // An empty folder still gets its heading; a blank rail would not say which
     // folder is being read.
     if (noteRails.length === 0) noteRails.push({ title: "notes · 0", items: [] });
-    if (space === "personal") {
+    if (space === "work" && plannerEnabled) {
       return [
         {
           title: null,
           items: [
+            { id: "today", label: "Today", meta: shortDate(today), selection: { kind: "today" } },
             {
-              id: "journal",
-              label: "Journal",
-              meta: shortDate(today),
-              selection: { kind: "journal" },
+              id: "week",
+              label: weekLabel(weekDate),
+              meta: weekOffset === 0 ? "this week" : weekRangeLabel(weekDate),
+              selection: { kind: "week", offset: weekOffset },
             },
+            { id: "quarter", label: quarterLabel(today), meta: "weeks", selection: { kind: "quarter" } },
+            {
+              id: "attendance",
+              label: "Attendance",
+              meta: `${formatHours(totals.worked)} / ${monthlyHours}h`,
+              selection: { kind: "attendance" },
+            },
+            { id: "meetings", label: "Meetings", meta: `${meetings.length} recurring`, selection: { kind: "meetings" } },
           ],
         },
         ...noteRails,
       ];
     }
-    return [
-      {
-        title: null,
-        items: [
-          { id: "today", label: "Today", meta: shortDate(today), selection: { kind: "today" } },
-          {
-            id: "week",
-            label: weekLabel(weekDate),
-            meta: weekOffset === 0 ? "this week" : weekRangeLabel(weekDate),
-            selection: { kind: "week", offset: weekOffset },
-          },
-          { id: "quarter", label: quarterLabel(today), meta: "weeks", selection: { kind: "quarter" } },
-          {
-            id: "attendance",
-            label: "Attendance",
-            meta: `${formatHours(totals.worked)} / ${monthlyHours}h`,
-            selection: { kind: "attendance" },
-          },
-          { id: "meetings", label: "Meetings", meta: `${meetings.length} recurring`, selection: { kind: "meetings" } },
-        ],
-      },
-      ...noteRails,
-    ];
-  }, [notes, space, today, weekDate, weekOffset, totals.worked, monthlyHours, meetings.length]);
+    return noteRails;
+  }, [notes, space, plannerEnabled, today, weekDate, weekOffset, totals.worked, monthlyHours, meetings.length]);
 
   const filteredRail = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -625,12 +630,25 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
   const chooseFolder = useCallback(
     (path: string) => {
       updatePicker(null);
-      setChosenDirs((current) => ({ ...current, [space]: path }));
+      const workPath = join(path, "Work");
+      if (rootSetup) {
+        setChosenDirs({ personal: path, work: workPath });
+        setRootConfigured(true);
+      } else {
+        setChosenDirs((current) => ({ ...current, [space]: path }));
+      }
       setEditing(null);
       setSelected(0);
       try {
-        const notesConfig =
-          space === "personal"
+        const notesConfig = rootSetup
+          ? {
+              ...config.notes,
+              directory: path,
+              rootConfigured: true,
+              personal: { ...config.notes.personal, directory: path },
+              work: { ...config.notes.work, directory: workPath },
+            }
+          : space === "personal"
             ? { ...config.notes, personal: { ...config.notes.personal, directory: path } }
             : { ...config.notes, work: { ...config.notes.work, directory: path } };
         saveConfig({ ...config, notes: notesConfig });
@@ -640,9 +658,9 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
         return;
       }
       refresh();
-      onNotice(`${spaceLabel(space)} now reads ${path}`);
+      onNotice(rootSetup ? `Notes folder set to ${path}` : `${spaceLabel(space)} now reads ${path}`);
     },
-    [config, onNotice, refresh, space, updatePicker],
+    [config, onNotice, refresh, rootSetup, space, updatePicker],
   );
 
   // --- keys ----------------------------------------------------------------
@@ -726,8 +744,9 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
     if (picker) {
       key.stopPropagation();
       const folders = listFolders(picker.path);
+      if (name === "escape" && rootSetup) return;
       if (name === "escape" || name === "f") {
-        updatePicker(null);
+        if (!rootSetup) updatePicker(null);
         return;
       }
       if (name === "j" || name === "down") {
@@ -793,20 +812,16 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
       return;
     }
 
+    if (name === "[" || name === "]") {
+      key.stopPropagation();
+      setSpace((current) => current === "personal" ? "work" : "personal");
+      return;
+    }
+
     // A locked space owns nothing but navigation: nothing may be created or
     // opened before the key is available, or a plain file would land in an
     // encrypted folder.
     if (spaceLocked) {
-      if (name === "p") {
-        key.stopPropagation();
-        setSpace("personal");
-        return;
-      }
-      if (name === "w") {
-        key.stopPropagation();
-        setSpace("work");
-        return;
-      }
       if (name === "return" || (key.shift && name === "p")) {
         key.stopPropagation();
         setPromptMode("unlock");
@@ -826,16 +841,6 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
       return;
     }
 
-    if (name === "p") {
-      key.stopPropagation();
-      setSpace("personal");
-      return;
-    }
-    if (name === "w") {
-      key.stopPropagation();
-      setSpace("work");
-      return;
-    }
     if (key.shift && name === "p") {
       key.stopPropagation();
       if (space !== "personal") {
@@ -907,8 +912,8 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
       return;
     }
 
-    if (name === "[" || name === "]") {
-      const delta = name === "]" ? 1 : -1;
+    if (name === "," || name === ".") {
+      const delta = name === "." ? 1 : -1;
       if (selection?.kind === "attendance") {
         key.stopPropagation();
         setMonthAnchor((anchor) => shiftMonth(anchor, delta));
@@ -951,9 +956,10 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
 
     if (name === "l") {
       key.stopPropagation();
-      if (linkTarget && onOpenBrowser) {
-        onOpenBrowser(linkTarget);
-        onNotice(`Opened ${linkTarget}`);
+      if (linkTarget) {
+        void copyText(renderer, linkTarget).then((result) => {
+          onNotice(result === "failed" ? "Could not copy link" : "Copied link");
+        });
       } else {
         onNotice("This note has no link to open");
       }
@@ -1349,7 +1355,11 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
               )}
             </>
           ) : (
-            <text fg={theme.dim}>Nothing selected.</text>
+            <box flexDirection="column" flexGrow={1} justifyContent="center" paddingLeft={2}>
+              <text fg={theme.fgStrong}>No notes yet</text>
+              <box height={1} />
+              <text fg={theme.muted}>Press n or choose + New to create a note.</text>
+            </box>
           )}
         </box>
       </box>
@@ -1358,6 +1368,8 @@ export function NotesView({ active, config, workspace, onNotice, onHelp, onOpenB
         <FolderPicker
           path={folderPicker.path}
           selected={folderPicker.index}
+          title={rootSetup ? "Choose your Notes folder" : "Choose a folder"}
+          allowCancel={!rootSetup}
           height={Math.min(20, Math.max(9, height - 6))}
           onSelect={(index) => {
             const current = folderPickerRef.current;
@@ -1382,12 +1394,16 @@ function FolderPicker({
   path,
   selected,
   height,
+  title,
+  allowCancel,
   onSelect,
   onChoose,
 }: {
   path: string;
   selected: number;
   height: number;
+  title: string;
+  allowCancel: boolean;
   onSelect: (index: number) => void;
   onChoose: () => void;
 }) {
@@ -1423,7 +1439,7 @@ function FolderPicker({
         paddingLeft={1}
         paddingRight={1}
       >
-        <text fg={theme.fgStrong}>Choose a folder</text>
+        <text fg={theme.fgStrong}>{title}</text>
         <box flexGrow={1} />
         <text fg={theme.dim}>{clip(path, 44)}</text>
       </box>
@@ -1459,7 +1475,7 @@ function FolderPicker({
       </scrollbox>
       <box height={1} flexShrink={0} flexDirection="row" paddingLeft={1} paddingRight={1}>
         <text fg={theme.dim} wrapMode="none">
-          j k move · enter open · h up · esc cancel
+          j/k move · Enter open · h up {allowCancel ? "· Esc cancel" : "· C choose root"}
         </text>
         <box flexGrow={1} />
         <box onMouseDown={onChoose}>

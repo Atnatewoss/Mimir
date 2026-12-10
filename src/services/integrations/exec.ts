@@ -40,15 +40,3 @@ export function launchDetached(command: string, args: string[], options: LaunchO
 export function openExternal(target: string, command = "xdg-open"): boolean {
   return launchDetached(command, [target]);
 }
-
-/**
- * The browser to hand a URL to: `$BROWSER` when it is installed, then the
- * configured command, then the desktop opener. A configured name that is not on
- * PATH never blocks the handoff.
- */
-export function browserLauncher(configured: string): string | null {
-  const preferred = process.env.BROWSER?.trim().split(/\s+/)[0] ?? "";
-  if (preferred && commandExists(preferred)) return preferred;
-  if (configured && commandExists(configured)) return configured;
-  return commandExists("xdg-open") ? "xdg-open" : null;
-}

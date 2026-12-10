@@ -12,7 +12,6 @@ import {
 } from "../core/keyboard-manager";
 import type { TerminalPaneHandle } from "../modules/terminal/TerminalPane";
 import type { TerminalSessionView, TerminalWorkspace } from "../modules/terminal/terminal-manager";
-import type { BrowserRequest } from "./modules/types";
 import { copyText } from "../services/clipboard/clipboard";
 import { saveConfig } from "../services/config/store";
 import {
@@ -138,8 +137,6 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const [recentProjects, setRecentProjects] = useState<string[]>(() => recentProjectPaths());
   // Where the picker looks for checkouts and how a bare project name resolves.
   const [repoSettings, setRepoSettings] = useState(() => loadRepoSettings());
-  const [browserRequest, setBrowserRequest] = useState<BrowserRequest | null>(null);
-  const browserRequestId = useRef(0);
   const [overlay, setOverlay] = useState<Overlay>({ kind: "none" });
   const [switcherIndex, setSwitcherIndex] = useState(0);
   const [prefixPending, setPrefixPending] = useState(false);
@@ -408,19 +405,6 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
     },
     [modeState.mode, systemTab],
   );
-
-  const openBrowser = useCallback(
-    (url: string) => {
-      const target = url.trim();
-      if (!target) return;
-      browserRequestId.current += 1;
-      setBrowserRequest({ id: browserRequestId.current, url: target });
-      selectTab("browser");
-    },
-    [selectTab],
-  );
-
-  const clearBrowserRequest = useCallback(() => setBrowserRequest(null), []);
 
   const stepTab = useCallback(
     (delta: number) => {
@@ -1452,7 +1436,6 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
   const activeSession = snapshot.sessions.find((session) => session.active);
   const tabLabel = labelForTab(activeTab).toLowerCase();
   const moduleLabel: Record<string, string> = {
-    browser: "web search · desktop browser handoff",
     files: "device files · media preview",
     notes: "markdown and documents",
     tasks: "local task board",
@@ -1522,9 +1505,6 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
         onNotice={showNotice}
         onHelp={() => setOverlay({ kind: "help" })}
         onSelectTab={selectTab}
-        browserRequest={browserRequest}
-        onBrowserRequestHandled={clearBrowserRequest}
-        onOpenBrowser={openBrowser}
         screenTime={{
           getToday: () => screenTimeTracker.current.todaySeconds(),
           getSession: () => screenTimeTracker.current.sessionSeconds_(),
@@ -1565,7 +1545,6 @@ export function App({ config, workspace, onQuit, warning, reload }: AppProps) {
             setOverlay({ kind: "none" });
             focusActivePane();
           }}
-          onOpenBrowser={openBrowser}
           onNotice={showNotice}
         />
       ) : null}

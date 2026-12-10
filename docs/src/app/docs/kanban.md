@@ -6,7 +6,7 @@ description: "Mimir Tasks: a local board and list with filtering, priorities, du
 # Tasks
 
 Tasks is a first-class destination in Work mode. Open it from the top bar or
-press `Alt+6`.
+press `Alt+5`.
 
 Tasks has a three-column **Board** and a compact **List**. Both show the same
 local tasks, with filtering across title, project, tags and details. Tasks are
@@ -18,7 +18,7 @@ yours alone; Mimir does not sync them or share them with a service.
 | --- | --- |
 | `h` / `l`, arrows | move between columns |
 | `j` / `k`, arrows | move between tasks |
-| `v` | switch Board and List |
+| `[` / `]` | switch Board and List |
 | `/` | focus task filter |
 | `n` | new task |
 | `e` | edit the selected task title |
