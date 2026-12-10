@@ -13,22 +13,21 @@
 <rect x="192" y="0" width="24" height="17" fill="rgb(17 19 21)"/>
 <rect x="216" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
 <rect x="224" y="0" width="72" height="17" fill="rgb(17 19 21)"/>
-<rect x="296" y="0" width="16" height="17" fill="rgb(17 19 21)"/>
-<rect x="312" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
-<rect x="320" y="0" width="8" height="17" fill="rgb(48 51 56)"/>
-<rect x="328" y="0" width="8" height="17" fill="rgb(48 51 56)"/>
-<rect x="336" y="0" width="56" height="17" fill="rgb(48 51 56)"/>
-<rect x="392" y="0" width="8" height="17" fill="rgb(48 51 56)"/>
-<rect x="400" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
-<rect x="408" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
-<rect x="416" y="0" width="48" height="17" fill="rgb(17 19 21)"/>
-<rect x="464" y="0" width="16" height="17" fill="rgb(17 19 21)"/>
-<rect x="480" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
-<rect x="488" y="0" width="48" height="17" fill="rgb(17 19 21)"/>
-<rect x="536" y="0" width="16" height="17" fill="rgb(17 19 21)"/>
-<rect x="552" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
-<rect x="560" y="0" width="48" height="17" fill="rgb(17 19 21)"/>
-<rect x="608" y="0" width="224" height="17" fill="rgb(17 19 21)"/>
+<rect x="296" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="304" y="0" width="8" height="17" fill="rgb(48 51 56)"/>
+<rect x="312" y="0" width="8" height="17" fill="rgb(48 51 56)"/>
+<rect x="320" y="0" width="56" height="17" fill="rgb(48 51 56)"/>
+<rect x="376" y="0" width="8" height="17" fill="rgb(48 51 56)"/>
+<rect x="384" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="392" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="400" y="0" width="48" height="17" fill="rgb(17 19 21)"/>
+<rect x="448" y="0" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="464" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="472" y="0" width="48" height="17" fill="rgb(17 19 21)"/>
+<rect x="520" y="0" width="16" height="17" fill="rgb(17 19 21)"/>
+<rect x="536" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
+<rect x="544" y="0" width="48" height="17" fill="rgb(17 19 21)"/>
+<rect x="592" y="0" width="240" height="17" fill="rgb(17 19 21)"/>
 <rect x="832" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
 <rect x="840" y="0" width="16" height="17" fill="rgb(17 19 21)"/>
 <rect x="856" y="0" width="8" height="17" fill="rgb(17 19 21)"/>
@@ -40,15 +39,14 @@
 <text x="136" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs">Leisure</text>
 <text x="216" y="14" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">1</text>
 <text x="224" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="72" lengthAdjust="spacingAndGlyphs"> Terminal</text>
-<text x="296" y="14" fill="rgb(225 227 229)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="16" lengthAdjust="spacingAndGlyphs"> ●</text>
-<text x="328" y="14" fill="rgb(225 227 229)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">2</text>
-<text x="336" y="14" fill="rgb(240 241 242)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs"> System</text>
-<text x="408" y="14" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">3</text>
-<text x="416" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> Files</text>
-<text x="480" y="14" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">4</text>
-<text x="488" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> Notes</text>
-<text x="552" y="14" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">5</text>
-<text x="560" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> Tasks</text>
+<text x="312" y="14" fill="rgb(225 227 229)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">2</text>
+<text x="320" y="14" fill="rgb(240 241 242)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs"> System</text>
+<text x="392" y="14" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">3</text>
+<text x="400" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> Files</text>
+<text x="464" y="14" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">4</text>
+<text x="472" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> Notes</text>
+<text x="536" y="14" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">5</text>
+<text x="544" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs"> Tasks</text>
 <text x="832" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">n</text>
 <text x="856" y="14" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">t</text>
 <rect x="0" y="17" width="880" height="17" fill="rgb(17 19 21)"/>
@@ -108,7 +106,7 @@
 <text x="0" y="116" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="24" y="116" fill="rgb(240 241 242)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs">System</text>
 <text x="88" y="116" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="328" lengthAdjust="spacingAndGlyphs">atnatewos-HP-250-15-6-inch-G9-Notebook-PC</text>
-<text x="416" y="116" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="96" lengthAdjust="spacingAndGlyphs"> · up 5h 58m</text>
+<text x="416" y="116" fill="rgb(105 109 114)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="96" lengthAdjust="spacingAndGlyphs"> · up 6h 19m</text>
 <text x="872" y="116" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
 <rect x="0" y="119" width="8" height="17" fill="rgb(17 19 21)"/>
 <rect x="8" y="119" width="16" height="17" fill="rgb(17 19 21)"/>
@@ -167,16 +165,16 @@
 <rect x="216" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
 <rect x="224" y="187" width="88" height="17" fill="rgb(17 19 21)"/>
 <rect x="312" y="187" width="456" height="17" fill="rgb(17 19 21)"/>
-<rect x="768" y="187" width="32" height="17" fill="rgb(17 19 21)"/>
-<rect x="800" y="187" width="48" height="17" fill="rgb(17 19 21)"/>
+<rect x="768" y="187" width="64" height="17" fill="rgb(17 19 21)"/>
+<rect x="832" y="187" width="16" height="17" fill="rgb(17 19 21)"/>
 <rect x="848" y="187" width="8" height="17" fill="rgb(37 37 39)"/>
 <rect x="856" y="187" width="16" height="17" fill="rgb(17 19 21)"/>
 <rect x="872" y="187" width="8" height="17" fill="rgb(17 19 21)"/>
 <text x="0" y="201" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="24" y="201" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="48" lengthAdjust="spacingAndGlyphs">Memory</text>
-<text x="104" y="201" fill="rgb(244 244 244)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="112" lengthAdjust="spacingAndGlyphs">████████████░░</text>
-<text x="224" y="201" fill="rgb(199 201 204)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="88" lengthAdjust="spacingAndGlyphs">6.3 G/7.4 G</text>
-<text x="768" y="201" fill="rgb(244 244 244)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="32" lengthAdjust="spacingAndGlyphs">high</text>
+<text x="104" y="201" fill="rgb(205 206 208)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="112" lengthAdjust="spacingAndGlyphs">███████████░░░</text>
+<text x="224" y="201" fill="rgb(199 201 204)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="88" lengthAdjust="spacingAndGlyphs">5.9 G/7.4 G</text>
+<text x="768" y="201" fill="rgb(205 206 208)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs">elevated</text>
 <text x="848" y="201" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
 <text x="872" y="201" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
 <rect x="0" y="204" width="8" height="17" fill="rgb(17 19 21)"/>
@@ -187,16 +185,16 @@
 <rect x="216" y="204" width="8" height="17" fill="rgb(17 19 21)"/>
 <rect x="224" y="204" width="80" height="17" fill="rgb(17 19 21)"/>
 <rect x="304" y="204" width="464" height="17" fill="rgb(17 19 21)"/>
-<rect x="768" y="204" width="32" height="17" fill="rgb(17 19 21)"/>
-<rect x="800" y="204" width="48" height="17" fill="rgb(17 19 21)"/>
+<rect x="768" y="204" width="64" height="17" fill="rgb(17 19 21)"/>
+<rect x="832" y="204" width="16" height="17" fill="rgb(17 19 21)"/>
 <rect x="848" y="204" width="8" height="17" fill="rgb(37 37 39)"/>
 <rect x="856" y="204" width="16" height="17" fill="rgb(17 19 21)"/>
 <rect x="872" y="204" width="8" height="17" fill="rgb(17 19 21)"/>
 <text x="0" y="218" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="24" y="218" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="32" lengthAdjust="spacingAndGlyphs">Swap</text>
-<text x="104" y="218" fill="rgb(244 244 244)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="112" lengthAdjust="spacingAndGlyphs">████░░░░░░░░░░</text>
-<text x="224" y="218" fill="rgb(199 201 204)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="80" lengthAdjust="spacingAndGlyphs">4.1 G/15 G</text>
-<text x="768" y="218" fill="rgb(244 244 244)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="32" lengthAdjust="spacingAndGlyphs">high</text>
+<text x="104" y="218" fill="rgb(205 206 208)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="112" lengthAdjust="spacingAndGlyphs">███░░░░░░░░░░░</text>
+<text x="224" y="218" fill="rgb(199 201 204)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="80" lengthAdjust="spacingAndGlyphs">3.8 G/15 G</text>
+<text x="768" y="218" fill="rgb(205 206 208)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs">elevated</text>
 <text x="848" y="218" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
 <text x="872" y="218" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
 <rect x="0" y="221" width="8" height="17" fill="rgb(17 19 21)"/>
@@ -254,10 +252,10 @@
 <rect x="872" y="255" width="8" height="17" fill="rgb(17 19 21)"/>
 <text x="0" y="269" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
 <text x="24" y="269" fill="rgb(150 153 157)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="56" lengthAdjust="spacingAndGlyphs">Battery</text>
-<text x="104" y="269" fill="rgb(205 206 208)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="112" lengthAdjust="spacingAndGlyphs">█████░░░░░░░░░</text>
-<text x="224" y="269" fill="rgb(199 201 204)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="24" lengthAdjust="spacingAndGlyphs">38%</text>
+<text x="104" y="269" fill="rgb(205 206 208)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="112" lengthAdjust="spacingAndGlyphs">████░░░░░░░░░░</text>
+<text x="224" y="269" fill="rgb(199 201 204)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="24" lengthAdjust="spacingAndGlyphs">27%</text>
 <text x="768" y="269" fill="rgb(205 206 208)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="64" lengthAdjust="spacingAndGlyphs">elevated</text>
-<text x="848" y="269" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">█</text>
+<text x="848" y="269" fill="rgb(154 158 163)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">▀</text>
 <text x="872" y="269" fill="rgb(45 48 52)" font-family="Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" xml:space="preserve" textLength="8" lengthAdjust="spacingAndGlyphs">│</text>
 <rect x="0" y="272" width="8" height="17" fill="rgb(17 19 21)"/>
 <rect x="8" y="272" width="840" height="17" fill="rgb(17 19 21)"/>

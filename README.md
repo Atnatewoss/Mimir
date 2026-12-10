@@ -10,7 +10,7 @@
   </tr>
 </table>
 
-![Mimir showing System: its rail, green/yellow health meters, device details, top tasks and weather](docs/images/mimir.png)
+![Mimir Movies in Leisure mode, with the poster shelf and selected title](docs/public/shots/movies.svg)
 
 Mimir is a **TUI workspace, not a terminal emulator**. It orchestrates tools you
 already use: shells and Neovim run in real PTYs, mpv plays video in its own

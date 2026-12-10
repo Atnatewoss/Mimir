@@ -251,14 +251,14 @@ export default function HomePage() {
 
           <figure className="shot">
             <div className="shot-chrome">
-              <span className="shot-title">mimir / system / overview</span>
-              <span className="shot-meta">145 x 44</span>
+              <span className="shot-title">mimir / movies</span>
+              <span className="shot-meta">110 x 30</span>
             </div>
             <img
-              src="/mimir.png"
-              alt="Mimir showing the System overview: its rail, green and yellow health meters, device details, top tasks and weather"
-              width="1450"
-              height="880"
+              src="/shots/movies.svg"
+              alt="Mimir Movies in Leisure mode, with the poster shelf and selected title"
+              width="880"
+              height="516"
               fetchPriority="high"
             />
           </figure>
@@ -268,7 +268,6 @@ export default function HomePage() {
               <strong>Mimir is a TUI workspace, not a terminal emulator.</strong> It orchestrates
               the tools you already use: shells and Neovim run in real PTYs, mpv plays video in its
               own window, documents open in their own applications.
-              with its own in-process engine.
             </p>
 
             <dl className="stats">
