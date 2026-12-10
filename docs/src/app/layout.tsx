@@ -70,7 +70,7 @@ export const metadata: Metadata = {
       codeRepository: repoUrl,
       license: `${repoUrl}/blob/main/LICENSE`,
       image: `${siteUrl}/mimir.png`,
-      screenshot: `${siteUrl}/mimir.png`,
+      screenshot: `${siteUrl}/shots/movies.svg`,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       author: { "@type": "Person", name: "Atnatewos", url: "https://github.com/Atnatewoss" },
       sameAs: [repoUrl],

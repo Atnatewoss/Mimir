@@ -26,6 +26,9 @@ const CELL = 8;
 const LINE = 17;
 const FONT_SIZE = 13;
 
+// Docs captures must not load or overwrite the user's last mode and layout.
+process.env.XDG_STATE_HOME = mkdtempSync(join(tmpdir(), "mimir-docs-state-"));
+
 interface Shot {
   name: string;
   /** Keys to press before the frame is captured. */
@@ -87,7 +90,16 @@ const SHOTS: Shot[] = [
     ],
     settleMs: 700,
   },
-  { name: "movies", keys: [{ type: "key", name: "1", modifiers: { meta: true } }], settleMs: 900 },
+  {
+    name: "movies",
+    keys: [
+      { type: "key", name: "p", modifiers: { meta: true } },
+      { type: "text", text: "Switch to Leisure" },
+      { type: "enter" },
+      { type: "key", name: "1", modifiers: { meta: true } },
+    ],
+    settleMs: 1200,
+  },
   {
     name: "settings",
     keys: [
