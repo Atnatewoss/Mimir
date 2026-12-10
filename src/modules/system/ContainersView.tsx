@@ -385,7 +385,7 @@ export function ContainersView({ active, config, workspace, onNotice, onHelp, on
           flexGrow={1}
           minHeight={1}
           border
-          borderStyle="single"
+          borderStyle="rounded"
           borderColor={theme.borderActive}
           backgroundColor={theme.bg}
           paddingLeft={1}
@@ -563,7 +563,7 @@ export function ContainersView({ active, config, workspace, onNotice, onHelp, on
   );
 
   const logPanel = (
-    <box flexDirection="column" flexGrow={1} minHeight={4} border borderStyle="single" borderColor={theme.border} paddingLeft={1} paddingRight={1}>
+    <box flexDirection="column" flexGrow={1} minHeight={4} border borderStyle="rounded" borderColor={theme.border} paddingLeft={1} paddingRight={1}>
       <box flexDirection="row" height={1} flexShrink={0}>
         <text fg={theme.dim}>LOGS</text>
         <box width={1} />

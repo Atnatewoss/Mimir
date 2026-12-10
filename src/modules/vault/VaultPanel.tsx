@@ -441,7 +441,7 @@ export function VaultPanel({ onClose, onNotice }: VaultPanelProps) {
           <text fg={theme.dim}>Unlock in this window. The key stays in memory and is never written to disk.</text>
           <box height={1} />
           <text fg={theme.muted}>Master password</text>
-          <box border borderStyle="single" borderColor={theme.borderActive} height={3} paddingLeft={1} paddingRight={1}>
+          <box border borderStyle="rounded" borderColor={theme.borderActive} height={3} paddingLeft={1} paddingRight={1}>
             <text fg={theme.fg}>
               {passwordLength === 0 ? <span fg={theme.dim}>type to unlock</span> : null}
               {passwordLength > 0 ? `${"•".repeat(Math.min(passwordLength, 48))}${passwordLength > 48 ? "…" : ""}▏` : "▏"}

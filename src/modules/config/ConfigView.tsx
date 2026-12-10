@@ -157,7 +157,7 @@ export function ConfigView({ active, config, onNotice }: ConfigViewProps) {
 
       <box
         border
-        borderStyle="single"
+        borderStyle="rounded"
         borderColor={dirty ? theme.borderActive : theme.border}
         flexGrow={1}
         minHeight={1}
